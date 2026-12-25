@@ -1,14 +1,15 @@
 // Tiere: wilde Herden, Fangen mit dem Seil, Gehege, Füttern, Produkte und Nachwuchs
 // S.herd = eigene Tiere: k Art, c Farbe, x/y/z Ort, e Zeitpunkt des Produkts (0 = hungrig), n Herzen, g erwachsen ab, l am Seil
 //          l: 1 = am Seil bei der Figur, 2 = angebunden an b [x,y,z]; p Landstück, aus dem es stammt
-//          wool: Fütterungen seit der letzten Schur (nur Schafe)
+//          wool: Fütterungen seit der letzten Schur oder dem letzten Fleisch (Schaf und Schwein)
 // S.loose = freigelassene Tiere, die in der Wildnis weiterleben: k, c, x/y/z, g, p
 // S.gone = {Landstück: [Zeitpunkte, zu denen gefangene Wildtiere nachkommen]}
 
 /* ---------- Aussehen: je Tier wenige zusammengefasste Netze ---------- */
 const COAT={hen:[{},{'#fffaf0':'#d9955a','#f3e6d0':'#b9733f'},{'#fffaf0':'#6b5a55','#f3e6d0':'#4f423f'}],
   cow:[{},{'#a5704a':'#4d4446','#6b4a38':'#3a3234'},{'#fff8ec':'#c98a58','#a5704a':'#a5653a'}],
-  sheep:[{},{'#f2d6bd':'#4d4345','#3a2c26':'#1d1718'},{'#fffaf0':'#b58a64','#f3ead9':'#a67c58','#f2d6bd':'#7a5642','#f8e6d6':'#d9b596'}]}, skin={};
+  sheep:[{},{'#f2d6bd':'#4d4345','#3a2c26':'#1d1718'},{'#fffaf0':'#b58a64','#f3ead9':'#a67c58','#f2d6bd':'#7a5642','#f8e6d6':'#d9b596'}],
+  pig:[{},{'#f7b5b1':'#5b4a4d'},{'#f7b5b0':'#9a6a52','#f7b5b1':'#7d5340','#f9c0ba':'#a87860','#ee9a98':'#7d5340','#ee8f8e':'#c98f7a','#8a5a55':'#4a332a'}]}, skin={};
 function body(k,c){
   if(skin[k+c])return skin[k+c];const g=beast[k](),map=COAT[k][c],kind=o=>Object.keys(GEO).find(n=>GEO[n]===o.geometry);
   const merge=l=>{const m=new Plain;for(const o of l)if(o.isMesh){const h='#'+o.material.color.getHexString(),p=o.position,s=o.scale;m.add(kind(o),map[h]||h,p.x,p.y,p.z,s.x,s.y,s.z,o.rotation.x,o.rotation.z)}return m.geo()};
@@ -26,7 +27,7 @@ function floodPen(x,y,z){
   while(q.length){const[a,h,c]=q.pop();for(const[d,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=a+d,Z=c+e,b=inW(X,Z)?at(X,h,Z):B.stone;if(b===B.part&&PARTS.has(idx(X,h,Z))){const i=PARTS.get(idx(X,h,Z));if(STALL(W[i]))st.add(i)}else if(STALL(b))st.add(idx(X,h,Z));
     if(!inW(X,Z)||cells.has(col(X,Z)))continue;const f=standY(X,Z,h);if(f==null||Math.abs(f-h)>1)continue;if(!owned(X,Z))return null;cells.set(col(X,Z),f);q.push([X,f,Z])}}
   if(cells.size<3)return null;const n=b=>[...st].filter(i=>W[i]===b).length;
-  return{cells,coop:n(B.coop),barn:n(B.barn),fold:n(B.fold),room:cells.size+[...st].reduce((n,i)=>n+(i in S.big?SIZE[W[i]][0]*SIZE[W[i]][1]:0),0)+10*Math.min(3,st.size)}}
+  return{cells,coop:n(B.coop),barn:n(B.barn),fold:n(B.fold),sty:n(B.sty),room:cells.size+[...st].reduce((n,i)=>n+(i in S.big?SIZE[W[i]][0]*SIZE[W[i]][1]:0),0)+10*Math.min(3,st.size)}}
 // Reihenfolge: erst der Stall, dann der Zaun (so groß wie man mag), dann die Tiere. Alle geschlossenen Gehege mit passendem Stall:
 function stalls(k){const b=B[KIND[k].stall],l=[];for(const p of S.land){const[a,c]=pxz(p);for(let y=1;y<H;y++)for(let z=c*P;z<c*P+P;z++)for(let x=a*P;x<a*P+P;x++)if(at(x,y,z)===b)l.push([x,y,z])}return l}
 function pensFor(k,from=stalls(k)){const s=KIND[k].stall,l=[];
@@ -49,13 +50,13 @@ function findPens(){if(pensV===penV)return;pensV=penV;const l=[];for(const a of 
 function nearCell(p,x,z){let b=null,bd=1e9;for(const[c,h]of p.cells){const[X,Z]=unCol(c),d=Math.hypot(X+.5-x,Z+.5-z);if(d<bd){bd=d;b=[X+.5,h,Z+.5]}}return[b,bd]}
 
 /* ---------- Wilde Herden: feste Reviere je Landstück ---------- */
-const HOMES=[['hen','cow','sheep'],['hen'],['sheep'],null,['cow','sheep'],['cow'],['hen'],['sheep'],['hen','cow']], herds={};let near0=null;
+const HOMES=[['hen','cow','sheep'],['hen','pig','hen'],['sheep'],null,['cow','sheep'],['cow'],['hen','pig','hen'],['sheep'],['hen','pig','cow']], herds={};let near0=null;
 // Reviere liegen nie direkt nebeneinander
 const lone=(a,c,r)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j)&&(hash((a+i)*7,(c+j)*11,21)<r||near0[parcel((a+i)*P,(c+j)*P)]))return false;return true};
 function herdAt(p){
   if(p in herds)return herds[p];const[a,c]=pxz(p),X=a*P,Z=c*P,r=hash(a*7,c*11,21);
   if(!near0){const l=PARCELS.filter(q=>q<9&&q!==4&&sellable(q)).sort((u,v)=>hash(u,5,22)-hash(v,5,22));const u=pxz(l[0]),w=l.find(q=>{const v=pxz(q);return Math.max(Math.abs(u[0]-v[0]),Math.abs(u[1]-v[1]))>1})??l[1];near0={[l[0]]:'hen',[w]:'cow'};
-    const far=q=>Object.keys(near0).every(n=>{const[a,c]=pxz(+n),[b,d]=pxz(q);return Math.max(Math.abs(a-b),Math.abs(c-d))>1}),s=PARCELS.filter(q=>{const[a,c]=pxz(q);return Math.max(Math.abs(a-1),Math.abs(c-1))===2&&sellable(q)&&far(q)&&HOMES[bio(a*P+8,c*P+8)]}).sort((u,v)=>hash(u,6,22)-hash(v,6,22));if(s.length)near0[s[0]]='sheep'}   // in der Nähe des Hofs gibt es immer alle Arten
+    const far=q=>Object.keys(near0).every(n=>{const[a,c]=pxz(+n),[b,d]=pxz(q);return Math.max(Math.abs(a-b),Math.abs(c-d))>1});for(const n of['sheep','pig']){const s=PARCELS.filter(q=>{const[a,c]=pxz(q);return Math.max(Math.abs(a-1),Math.abs(c-1))===2&&sellable(q)&&far(q)&&HOMES[bio(a*P+8,c*P+8)]}).sort((u,v)=>hash(u,6,22)-hash(v,6,22));if(s.length)near0[s[0]]=n}}   // in der Nähe des Hofs gibt es immer alle Arten
   let k=near0[p];if(!k&&p>8&&r<.4&&sellable(p)&&lone(a,c,r)){const h=HOMES[bio(X+8,Z+8)];if(h)k=h[hash(a,c,23)*h.length|0]}
   return herds[p]=k?{k,n:near0[p]?2:1+(hash(a,c,24)*2|0),c:hash(a,c,25)*3|0}:null}
 function wildSpot(p,i){const[a,c]=pxz(p);for(let t=0;t<30;t++){const x=a*P+1+(hash(a*3+i,c*5+t,31)*14|0),z=c*P+1+(hash(c*3+i,a*5+t,32)*14|0),g=ground(x,z);if(g.h<WATER+1)continue;const y=standY(x,z,g.h+1);if(y!=null&&Math.abs(y-g.h-1)<2&&!animals.some(o=>o.p===p&&Math.hypot(o.hx-x,o.hz-z)<(t<20?7:4)))return[x+.5,y,z+.5]}return null}
@@ -134,9 +135,12 @@ function runTo(a){let best=null,bs=-1e9;const s0=Math.random()*.4;
 
 /* ---------- Versorgen ---------- */
 // Schafe geben nicht nach jeder Fütterung etwas: Erst wenn die Wolle dick ist, werden sie geschoren
+const foodT=K=>K.eat.map(([f,n])=>n+' '+(f==='carrot'?'Karotten':ITEMS[f].n)).reverse().join(' oder ');
 const mood=r=>r.g>now()?'baby':KIND[r.k].fluff?r.e>now()?'busy':(r.wool||0)>=KIND[r.k].fluff?'ready':'hungry':!r.e?'hungry':r.e<=now()?'ready':'busy';
 const fluffOf=a=>{const r=a.r;if(!r)return a.f?a.f.wool||0:1.6;const K=KIND[a.k];return Math.max(0,(r.wool||0)-(r.e>now()?Math.min(1,(r.e-now())/(K.s*1000)):0))};
 function shear(a,P3){
+  if(a.k==='pig'){   // das Schwein bleibt da und wird nur wieder schlank
+    const n=2+(Math.random()<.5);a.r.wool=0;a.r.e=0;a.m.position.y+=.55;give('meat',n,P3);addXP(12);snd('pop');setTimeout(()=>snd('oink'),160);if(fp)F.swing=.01;tip(`${n} Fleisch für deine Küche! Das Schwein ist wieder schlank und hat Hunger.`);return save()}
   if(!S.tools.shears){snd('no');return tip(`Die Wolle ist dick genug! Zum Scheren brauchst du eine Schere. ${S.lvl<4?'Die gibt es ab Level 4.':'Die machst du an der Werkbank.'}`)}
   const n=3+(Math.random()<.35);a.r.wool=0;a.r.e=0;a.m.position.y+=.55;give('fleece',n,P3);addXP(12);stat('shear');snd('pop');setTimeout(()=>snd('baa'),160);if(fp)F.swing=.01;
   for(let i=0;i<4;i++)setTimeout(()=>floaty('fleece','',[a.x+Math.sin(i*1.6)*.7,a.y+.8,a.z+Math.cos(i*1.6)*.7]),i*70);
@@ -149,9 +153,9 @@ function tapAnimal(a){
   if(m==='busy')return animalSheet(a);
   if(K.fluff&&m==='ready')return shear(a,P3);
   const got=m==='ready';if(got){r.e=0;give(K.out,1,P3);addXP(K.xp);snd('pop')}
-  const f=foodOf(a.k);if(!f){if(!got){snd('no');tip(`${K.your} hat Hunger. Zum Füttern brauchst du ${K.eat.map(([f,n])=>n+' '+ITEMS[f].n).reverse().join(' oder ')}.`)}return}
-  S.inv[f[0]]-=f[1];hotbar();const fast=a.pen?.[K.stall]?.75:1;r.e=now()+K.s*1000*fast*(1-.12*sk('love'));r.n=Math.min(HEARTS,r.n+(f[0]===K.eat[0][0]?2:1));
-  if(K.fluff){r.wool=Math.min(K.fluff,(r.wool||0)+1);if(!S.stats['seen:wolle']){S.stats['seen:wolle']=1;tip('Lecker! Mit jedem Füttern wird die Wolle dicker und das Schaf runder.')}}
+  const f=foodOf(a.k);if(!f){if(!got){snd('no');tip(`${K.your} hat Hunger. Zum Füttern brauchst du ${foodT(K)}.`)}return}
+  S.inv[f[0]]-=f[1];hotbar();const fast=a.pen?.[K.stall]?.75:1;r.e=now()+K.s*1000*fast*(1-.12*sk('love'));r.n=Math.min(HEARTS,r.n+(K.eat[1]&&f[0]===K.eat[0][0]?2:1));
+  if(K.fluff){r.wool=Math.min(K.fluff,(r.wool||0)+1);const w=a.k==='pig'?'seen:bauch':'seen:wolle';if(!S.stats[w]){S.stats[w]=1;tip(K.first)}}
   if(!got)snd(K.snd);floaty('heart','',[a.x,a.y+K.h+(got?.9:.3),a.z]);stat('feed');if(r.n>=HEARTS)breed(a)}
 function whyNot(a){const K=KIND[a.k];findPens();if(!a.pen)return'Nachwuchs gibt es nur in einem geschlossenen Gehege.';
   if(!penMates(a.pen).some(b=>b!==a&&b.k===a.k&&mood(b.r)!=='baby'))return`Für Nachwuchs fehlt noch ${K.two} im Gehege.`;
@@ -160,8 +164,8 @@ function breed(a){const w=whyNot(a);if(w)return tip(w);const K=KIND[a.k],b=penMa
   a.r.n=0;b.r.n=Math.max(0,b.r.n-2);const r={k:a.k,c:Math.random()<.5?a.c:b.c,x:a.x,y:a.y,z:a.z,e:0,n:0,g:now()+K.grow*1000,l:0,t:1};if(K.fluff)r.wool=1;S.herd.push(r);const c=ownAnimal(r);c.pen=a.pen;
   stat('born');addXP(10);snd('level');for(let i=0;i<3;i++)setTimeout(()=>floaty('heart','',[a.x+(i-1)*.5,a.y+K.h,a.z]),i*180);tip(K.baby);save()}
 function animalSheet(a){const r=a.r,K=KIND[a.k],m=mood(r);if(!S.herd.includes(r)||r.l)return closeSheet();const w=whyNot(a);
-  sheet(K.n,`<div class="row">${img(K.out)}<div><b>${ITEMS[K.out].n}</b><small>${K.fluff&&m!=='ready'?`Wolle ${r.wool||0} von ${K.fluff}${m==='busy'?', wächst noch':''}. `:''}${m==='busy'?`${K.fluff?'Wieder hungrig in':'in'} <span data-e="${r.e}">${clock(r.e-now())}</span>`:m==='ready'?K.fluff?'Dick genug zum Scheren':'fertig zum Einsammeln':`Hat Hunger: ${K.eat.map(([f,n])=>n+' '+ITEMS[f].n).reverse().join(' oder ')}`}</small></div>${m==='busy'?'':btn('do','',m==='ready'?K.fluff?'Scheren':'Nehmen':'Füttern',m==='hungry'&&!foodOf(a.k))}</div>
-   <div class="row">${img('heart')}<div><b>Nachwuchs</b><small>${w||`Noch ${HEARTS-r.n}-mal füttern. ${ITEMS[K.eat[0][0]].n} zählt doppelt.`}</small><div class="pips">${Array.from({length:HEARTS},(_,i)=>`<i class="${i<r.n?'on':''}"></i>`).join('')}</div></div></div>
+  sheet(K.n,`<div class="row">${img(K.out)}<div><b>${ITEMS[K.out].n}</b><small>${K.fluff&&m!=='ready'?`${K.meter} ${r.wool||0} von ${K.fluff}. `:''}${m==='busy'?`${K.fluff?'Wieder hungrig in':'in'} <span data-e="${r.e}">${clock(r.e-now())}</span>`:m==='ready'?K.fluff?K.full:'fertig zum Einsammeln':`Hat Hunger: ${foodT(K)}`}</small></div>${m==='busy'?'':btn('do','',m==='ready'?K.fluff?K.take:'Nehmen':'Füttern',m==='hungry'&&!foodOf(a.k))}</div>
+   <div class="row">${img('heart')}<div><b>Nachwuchs</b><small>${w||`Noch ${HEARTS-r.n}-mal füttern.${K.eat[1]?` ${ITEMS[K.eat[0][0]].n} zählt doppelt.`:''}`}</small><div class="pips">${Array.from({length:HEARTS},(_,i)=>`<i class="${i<r.n?'on':''}"></i>`).join('')}</div></div></div>
    ${a.pen?`<p>Gehege: ${penUsed(a.pen)} von ${a.pen.room} Plätzen belegt.</p>`:'<p>Kein geschlossenes Gehege. Zäun das Tier ein, dann gibt es Nachwuchs.</p>'}${S.tools.rope?btn('rope','','Ans Seil nehmen',led().length>=LEASH,'alt big'):''}`,
    d=>{if(d==='do'){tapAnimal(a);if(redraw?.id==='tier')animalSheet(a)}if(d==='rope'){r.l=1;a.pen=null;pensV=-1;closeSheet();tip(`${K.your} folgt dir. Tippe in ein Gehege, um es dort zu lassen.`.replace('um es','um das Tier'))}},view_('tier',()=>animalSheet(a)))}
 function ropeSheet(a){for(const[x,y,z]of[[pos.x,pos.y,pos.z],[a.x,a.y,a.z]]){const p=floodPen(x,y,z);if(p?.[KIND[a.k].stall])return deliver(p)}
@@ -181,7 +185,7 @@ function herdTick(){
   if(!S.stats['seen:hanf']&&!below&&$('#shade').hidden&&[1,6,8].includes(bio(pos.x,pos.z))){const X=Math.floor(pos.x),Y=Math.round(pos.y),Z=Math.floor(pos.z);out:for(let a=-6;a<7;a++)for(let c=-6;c<7;c++)for(let q=-2;q<3;q++)if(at(X+a,Y+q,Z+c)===B.hemp){S.stats['seen:hanf']=1;tip('Hier wächst Vogelhanf! Pflück ihn, aus den Fasern wird ein Seil.');break out}}
   for(const a of animals)if(a.r?.l===2&&!isPost(a.r.b)){a.r.l=1;delete a.r.b}
   findPens();fenced();spawnWild();
-  if((!S.stats['seen:tier']||!S.stats['seen:schaf'])&&!below&&$('#shade').hidden){const a=animals.find(a=>!a.r&&!(S.stats['seen:tier']&&a.k!=='sheep')&&Math.hypot(a.x-pos.x,a.z-pos.z)<9);if(a){S.stats['seen:tier']=1;if(a.k==='sheep')S.stats['seen:schaf']=1;tip(KIND[a.k].wild)}}}
+  if(!below&&$('#shade').hidden){const seen=a=>({sheep:'seen:schaf',pig:'seen:schwein'})[a.k]||'seen:tier',a=animals.find(a=>!a.r&&!S.stats[seen(a)]&&Math.hypot(a.x-pos.x,a.z-pos.z)<9);if(a){S.stats[seen(a)]=1;tip(KIND[a.k].wild)}}}
 function animalsTick(dt,t){
   // Gatter gehen auf, wenn die Figur davorsteht
   let o=null;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const x=Math.floor(pos.x)+a,z=Math.floor(pos.z)+c,y=Math.round(pos.y);if(inW(x,z)&&at(x,y,z)===B.gate&&Math.hypot(x+.5-pos.x,z+.5-pos.z)<1.35)o=idx(x,y,z)}
@@ -212,8 +216,8 @@ function animalsTick(dt,t){
     a.m.position.x=a.x;a.m.position.z=a.z;a.m.position.y+=(a.y-a.m.position.y)*Math.min(1,dt*12);if(Math.abs(a.y-a.m.position.y)>4)a.m.position.y=a.y;
     a.m.L.forEach((l,i)=>l.rotation.x=mv?Math.sin(t*.014*Math.min(1.7,Math.max(1,sp*.8))+i*3.1)*.5:0);
     {const b=mv?Math.abs(Math.sin(t*.011+a.i)):0,k=mv?.96+b*.08:1+Math.sin(t*.003+a.i*2)*.018;a.m.scale.set((2-k)*sz,k*sz,(2-k)*sz);a.m.rotation.z=mv?Math.sin(t*.011+a.i)*.09:0}
-    if(a.m.F){const v=fluffOf(a),w=a.fw=a.fw==null?v:v<a.fw?v:a.fw+(v-a.fw)*Math.min(1,dt*2),F_=a.m.F,q=Math.max(0,w-1);F_.visible=w>.03;F_.scale.set(.75+.25*Math.min(1,w)+q*.24,.75+.25*Math.min(1,w)+q*.19,.75+.25*Math.min(1,w)+q*.13);F_.position.set(0,.68+q*.055,-.07-q*.03)}
-    const st=r&&!r.l?mood(r):'';if(st==='hungry'||st==='ready'){if(!a.s)a.s=spr();a.s.visible=a.m.visible;a.s.material=bubble(st==='ready'?K.fluff?'shears':K.out:foodOf(a.k)?.[0]||'wheat');const z=(st==='ready'?1:.7)*(fp?Math.min(1,Math.hypot(a.x-F.x,a.z-F.z)/4):1);a.s.scale.set(z,z,1);a.s.position.set(a.x,a.m.position.y+a.m.h+.1+Math.sin(t*.004+a.i)*.06,a.z)}else if(a.s)a.s.visible=false}
+    if(a.m.F){const v=fluffOf(a),w=a.fw=a.fw==null?v:v<a.fw?v:a.fw+(v-a.fw)*Math.min(1,dt*2),F_=a.m.F,q=Math.max(0,w-1);if(a.k==='pig'){F_.scale.set(.82+w*.24,.84+w*.2,.86+w*.11);F_.position.set(0,.61+w*.045,-.06-w*.025)}else{F_.visible=w>.03;F_.scale.set(.75+.25*Math.min(1,w)+q*.24,.75+.25*Math.min(1,w)+q*.19,.75+.25*Math.min(1,w)+q*.13);F_.position.set(0,.68+q*.055,-.07-q*.03)}}
+    const st=r&&!r.l?mood(r):'';if(st==='hungry'||st==='ready'){if(!a.s)a.s=spr();a.s.visible=a.m.visible;a.s.material=bubble(st==='ready'?K.icon||K.out:foodOf(a.k)?.[0]||K.eat[K.eat.length-1][0]);const z=(st==='ready'?1:.7)*(fp?Math.min(1,Math.hypot(a.x-F.x,a.z-F.z)/4):1);a.s.scale.set(z,z,1);a.s.position.set(a.x,a.m.position.y+a.m.h+.1+Math.sin(t*.004+a.i)*.06,a.z)}else if(a.s)a.s.visible=false}
   const l=led(),A=handAt();ropes.forEach((g,i)=>{if(i<2){if(l[i]){const E=neck(l[i]);rope(g,A,E,.25,KIND[l[i].k].loop)}else g.visible=false}
     else if(thrown){const q=Math.min(1,thrown.t*1.15),E=neck(thrown.a);rope(g,A,[A[0]+(E[0]-A[0])*q,A[1]+(E[1]-A[1])*q+Math.sin(q*Math.PI)*1.1,A[2]+(E[2]-A[2])*q],.1,1.5)}else g.visible=false});
 }

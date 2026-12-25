@@ -148,6 +148,23 @@ function stallModel(m,b,x,y,z,k){
     a('box',cream,0,3.3,F+.03,1.06,1,.08);a('box','#4d3228',0,3.3,F+.05,.84,.78,.08);a('ball','#f2c95c',0,3.06,F+.08,.4,.22,.1);a('ball','#ffdf86',.14,3.17,F+.1,.2,.12,.08);
     a('cyl','#8a5e3a',0,4.28,F+.2,.06,.5,.06,Math.PI/2,Math.PI/2);a('cyl','#8d95a4',0,4.1,F+.36,.02,.36,.02);
     a('cyl','#7b656e',0,4.78,V,.1,D+.5,.1,Math.PI/2,Math.PI/2);return}
+  if(b===B.sty){   // Schweinestall: Backsteinhäuschen mit Ziegeldach, daneben Schlammbad und Trog
+    const c0=-1.08,V=-1,F=.22,Q=-2.25,q=Math.PI/2,stone='#d08468',alt='#bf7258',post='#9c6b45',cream='#fff3df',mud='#8a5f42';
+    a('box','#b9bfc9',c0,.1,V,2.6,.2,2.66);a('box',stone,c0,.85,V,2.4,1.4,2.44);
+    for(let r=0;r<6;r++)for(let i=0;i<5;i++){const u=c0-1.02+i*.48+(r%2?.12:0);if(Math.abs(u-c0)>.55||r>4)a('box',alt,u,.32+r*.23,F+.01,.38,.17,.05);a('box',alt,u,.32+r*.23,Q-.0,.38,.17,.05)}
+    for(const e of[-1,1])for(let r=0;r<6;r++)for(let i=0;i<5;i++)a('box',alt,c0+e*1.2,.32+r*.23,Q+.28+i*.48,.05,.17,.38);
+    for(let r=0;r<4;r++)for(const v of[F-.06,Q+.06])a('box',r%2?stone:'#c97a60',c0,1.64+r*.2,v,2.2-r*.52,.21,.12);
+    for(const e of[-1,1]){roof(c0+e*1.5,1.42,c0,2.62,V,2.95,'#e0604c','#c94f3f');for(const v of[F+.24,Q-.24])bar(cream,c0+e*1.5,1.42,c0,2.64,v,.13,.07)}a('cyl','#b8453a',c0,2.66,V,.09,2.98,.09,q,q);
+    a('box','#4d3228',c0,.62,F+.03,.84,.84,.06);a('cyl','#4d3228',c0,1.04,F+.03,.42,.06,.42,q,q);for(const e of[-1,1])a('box',cream,c0+e*.47,.62,F+.05,.1,.86,.08);for(let i=0;i<7;i++){const w=i*q/3;a('box',cream,c0+Math.cos(w)*.47,1.04+Math.sin(w)*.47,F+.05,.27,.1,.08,w+q)}
+    a('ball','#efcb62',c0-.15,.22,F+.1,.42,.07,.2);a('ball','#e2b84c',c0+.2,.22,F+.16,.3,.06,.16);
+    // Schild mit Schwein im Giebel
+    a('ball','#f9c0ba',c0,1.92,F+.08,.24,.22,.1);a('ball','#ee8f8e',c0,1.87,F+.18,.12,.09,.05);for(const e of[-1,1]){a('cone','#ee9a98',c0+e*.16,2.14,F+.08,.07,.15,.05,-e*.4);a('ball','#3a2c26',c0+e*.09,1.98,F+.17,.024,.032,.015);a('ball','#b85f62',c0+e*.04,1.87,F+.225,.017,.028,.01)}
+    // Schlammbad mit niedrigem Zaun, vorn offen
+    a('ball',mud,1.3,.03,-.72,.98,.07,1.05);a('ball','#a0714f',1.22,.06,-.62,.72,.06,.76);a('ball','#b98a66',1.05,.09,-.45,.26,.045,.18);a('ball',mud,1.75,.09,.08,.3,.07,.22);
+    for(const[u,v]of[[.34,Q],[1.3,Q],[2.28,Q],[2.28,-1.05],[2.28,F]]){a('cyl',post,u,.45,v,.085,.9,.085);a('ball','#c98b52',u,.92,v,.1,.07,.1)}
+    for(const h of[.32,.66]){a('cyl','#c98b52',1.3,h,Q,.05,2,.05,q);a('cyl','#c98b52',2.28,h,-1,.05,2.5,.05,q,q)}
+    // Trog mit Karotten
+    a('box',post,1.32,.24,Q+.45,1.5,.34,.46);a('box','#5a3a28',1.32,.4,Q+.45,1.32,.04,.3);for(let i=0;i<5;i++){a('ball','#ff9440',.86+i*.23,.45,Q+.4+(i%2)*.1,.13,.05,.05,0,i);a('ball','#7cc257',.98+i*.23,.48,Q+.4+(i%2)*.1,.05,.035,.05)}return}
   if(b===B.fold){   // Schafstall: vorn offen, Strohdach, Heuraufe und Futtertrog
     const V=-1,F=.3,Q=-2.3,q=Math.PI/2,wood='#d9a267',alt='#cb9257',post='#9c6b45',hay='#efcb62',slope=(v,h,w,g,col,d)=>a('box',col,0,(h+g)/2,(v+w)/2,Math.hypot(w-v,g-h)+.05,d,4.96,Math.atan2(g-h,w-v),-q);
     a('box','#b9bfc9',0,.06,V,4.6,.12,2.8);a('box',hay,0,.13,V,4.3,.04,2.5);for(let i=0;i<14;i++)a('ball',i%2?'#f6dc86':'#e2b84c',-2+hash(i,3,5)*4,.15,Q+.3+hash(i,7,5)*2,.22,.05,.12,0,i);

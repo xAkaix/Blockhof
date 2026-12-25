@@ -78,7 +78,7 @@ function station(i){
   const s=S.st[i];
   const got=collect(i);if(got&&!$('#sheet').dataset.open&&$('#shade').hidden)return;
   if(!$('#shade').hidden&&redraw?.id!=='st')return;
-  const again=view_('st',()=>station(i)),f=1-.1*sk('hands')-(s.type==='oven'?perk('kitchen'):0)-(S.master.oven?.15:0);
+  const again=view_('st',()=>station(i)),f=1-.1*sk('hands')-(s.type==='oven'||s.type==='stove'?perk('kitchen'):0)-(S.master.oven?.15:0);
   sheet(ITEMS[s.type].n,`<div class="slots">${[0,1,2].map(n=>{const q=s.q[n];return q?`<div>${img(q.o)}<span data-e="${q.e}">${clock(q.e-now())}</span></div>`:'<div>frei</div>'}).join('')}</div>`+MAKE[s.type].map((r,n)=>`<div class="row ${r.l>S.lvl?'lock':''}">${img(r.o)}<div><b>${ITEMS[r.o].n}${r.q>1?` ×${r.q}`:''}</b>${r.l>S.lvl?`<small>Ab Level ${r.l}</small>`:`<small>${clock(r.s*1000*f)}, du hast ${have(r.o)}</small>${needs(r.i)}`}</div>${r.l>S.lvl?'':btn('m',n,'Los',s.q.length>2||!can(r.i))}</div>`).join('')+(s.type==='dairy'&&!(i in S.big)?`<p>Die Molkerei gibt es jetzt auch in groß, mit 3 × 3 Feldern und 5 Blöcken Höhe. Das kostet nichts.</p>${btn('big','','Größer machen',0,'alt big')}`:''),
    (d,n)=>{if(d==='big'){closeSheet();return growStall(...cellOf(+i),B.dairy)}const r=MAKE[s.type][n];if(!can(r.i)||s.q.length>2)return;take(r.i);s.q.push({o:r.o,e:Math.max(now(),...s.q.map(q=>q.e))+r.s*1000*f});snd('place');hotbar();station(i)},again);
 }
