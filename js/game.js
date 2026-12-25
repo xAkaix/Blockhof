@@ -227,7 +227,7 @@ function finish(j){
   if(b===B.farm)dropCrop(i);
   let it={[B.grass]:'dirt',[B.farm]:'dirt',[B.stone]:'cobble',[B.coal]:'coal',[B.iron]:'iron'}[b]||(isOrb(b)?orbItem(b):Object.keys(ITEMS).find(k=>ITEMS[k].b===b));
   if(b===B.doorTop){set(x,y-1,z,0);it='door'} if(b===B.door)set(x,y+1,z,0);
-  set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it){give(it,S.master.pick&&BASE[i]===b&&[B.coal,B.iron,B.crystal].includes(b)?2:1,P3);if(BASE[i]!==b)S.stats['get:'+it]--}if(b===B.diamond&&BASE[i]===b){addXP(30);snd('level');tip('Ein Diamant! Aus dreien wird an der Werkbank eine Diamantschaufel.')}if(b===B.coal||b===B.iron||b===B.crystal)addXP(b===B.crystal?5:b===B.iron?3:1);
+  set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it){give(it,S.master.pick&&BASE[i]===b&&[B.coal,B.iron,B.crystal].includes(b)?2:1,P3);if(BASE[i]!==b)S.stats['get:'+it]--}if(b===B.diamond&&BASE[i]===b){addXP(30);snd('level');tip(`Ein Diamant! Heb ihn gut auf: Ab Level ${SHOVEL} wird aus dreien eine Diamantschaufel.`)}if(b===B.coal||b===B.iron||b===B.crystal)addXP(b===B.crystal?5:b===B.iron?3:1);
   if([B.stone,B.coal,B.iron].includes(b))stat('mine:cobble',it==='cobble'?1:0);
   const f=at(x,y+1,z);if(BLOOM(f))flowerPick(x,y+1,z);else if(FLORA.has(f))set(x,y+1,z,0);
   const s=S.sap.findIndex(s=>s.x===x&&s.z===z&&s.y===y+1);if(s>=0){S.sap.splice(s,1);give('sapling',1)}

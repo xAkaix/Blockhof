@@ -15,7 +15,8 @@ const SIDES=[[0,1],[1,0],[-1,0],[0,-1]];
 const hiveTree=i=>{const[x,y,z]=cellOf(+i);return S.trees.find(t=>t.y===y-1&&Math.abs(t.x-x)+Math.abs(t.z-z)===1)};
 const hiveOut=i=>{const t=S.trees&&hiveTree(i)||HTREE.get(+i),[x,,z]=cellOf(+i);return t?[x-t.x,z-t.z]:[0,1]};
 function hiveOn(t){for(const[a,c]of SIDES)if(at(t.x+a,t.y+1,t.z+c)===B.hive){const i=idx(t.x+a,t.y+1,t.z+c);if(hiveTree(i)===t)return i}return null}
-const hiveTool=()=>{if(S.tools.dshovel)return true;snd('no');tip(`Der Stock sitzt zu fest. Nur eine Diamantschaufel löst ihn${S.lvl<6?' (ab Level 6)':', die machst du an der Werkbank'}.`);return false};
+const SHOVEL=CRAFT.find(r=>r.t==='dshovel').l;   // ab diesem Level gibt es die Diamantschaufel
+const hiveTool=()=>{if(S.tools.dshovel)return true;snd('no');tip(`Der Stock sitzt zu fest. Nur eine Diamantschaufel löst ihn${S.lvl<SHOVEL?` (ab Level ${SHOVEL})`:', die machst du an der Werkbank'}.`);return false};
 // Aufhängen: nur am Stamm eines ausgewachsenen Baums auf eigenem Land, auf der Seite, von der man schaut
 function hangHive(h){
   const no=m=>{snd('no');tip(m)};if(!have('hive'))return no('Du hast gerade keinen Bienenstock.');
@@ -57,7 +58,7 @@ function hiveTap(h){
   const i=idx(h.x,h.y,h.z),d=Math.hypot(h.x+.5-pos.x,h.z+.5-pos.z);
   if(!owned(h.x,h.z)){
     if(d>3.2){if(fp)return tip('Ein Bienenstock! Geh näher heran.');goto(h.x,h.z);return tip('Ein wilder Bienenstock! Tippe ihn noch einmal an, wenn du da bist.')}
-    return sheet('Wilder Bienenstock',`<p>So einen Fund macht man selten. In der ganzen Welt gibt es nur ${HIVES.length} davon. Er hängt fest am Stamm: ${S.tools.dshovel?'Mit deiner Diamantschaufel kannst du ihn lösen und zu Hause an einen Baum hängen.':`Nur eine Diamantschaufel löst ihn. Die machst du ${S.lvl<6?'ab Level 6 ':''}an der Werkbank, aus Diamanten aus tiefen Höhlen.`}</p>${btn('take','','Mitnehmen',!S.tools.dshovel,'big')}${btn('ok','','Hängen lassen',0,'alt big')}`,d=>{closeSheet();if(d==='take')takeHive(h)},null)}
+    return sheet('Wilder Bienenstock',`<p>So einen Fund macht man selten. In der ganzen Welt gibt es nur ${HIVES.length} davon. Er hängt fest am Stamm: ${S.tools.dshovel?'Mit deiner Diamantschaufel kannst du ihn lösen und zu Hause an einen Baum hängen.':`Nur eine Diamantschaufel löst ihn. Die machst du ${S.lvl<SHOVEL?`ab Level ${SHOVEL} `:''}an der Werkbank, aus Diamanten aus tiefen Höhlen.`}</p>${btn('take','','Mitnehmen',!S.tools.dshovel,'big')}${btn('ok','','Hängen lassen',0,'alt big')}`,d=>{closeSheet();if(d==='take')takeHive(h)},null)}
   if(!S.hive[i])S.hive[i]=newColony();const v=S.hive[i],n=Math.floor(v.h);
   if(n){v.h-=n;give('honey',n,[h.x+.5,h.y+1.4,h.z+.5]);addXP(6*n);snd('pop');goto(h.x,h.z);return save()}
   hiveSheet(i)}

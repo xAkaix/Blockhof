@@ -67,7 +67,7 @@ const CRAFT = [
   {c:'Werkzeug',t:'pick',v:3,n:'Eisenspitzhacke',i:{plank:6,iron:6},l:8,w:1,d:'Baut alles blitzschnell ab'},
   {c:'Werkzeug',t:'rope',v:1,n:'Seil',i:{fibre:5},l:1,w:1,d:'Zum Tiere fangen. Hanffasern gibt es von Vogelhanf im Wald.'},
   {c:'Werkzeug',t:'shears',v:1,n:'Schere',i:{iron:2,plank:1},l:4,w:1,d:'Zum Scheren, wenn die Wolle deiner Schafe dick genug ist'},
-  {c:'Werkzeug',t:'dshovel',v:1,n:'Diamantschaufel',i:{diamond:3,iron:2,plank:4},l:6,w:1,d:'Löst Bienenstöcke vom Baum. Diamanten gibt es nur in Höhlen tief unter der Erde.'},
+  {c:'Werkzeug',t:'dshovel',v:1,n:'Diamantschaufel',i:{diamond:3,iron:2,plank:4},l:15,w:1,d:'Löst Bienenstöcke vom Baum. Diamanten gibt es nur in Höhlen tief unter der Erde.'},
   {c:'Blöcke',o:'gate',q:1,i:{plank:4},l:1,w:1} ];
 
 // Maschinen (laufen auch weiter, wenn das Spiel zu ist)
@@ -148,6 +148,6 @@ const QUESTS = [
   {t:'Finde 3 seltene Schatztruhen',h:'In jeder fernen Gegend ist nur eine versteckt, in einer alten Ruine.',k:'truhe',n:3,xp:90,c:150},
   {t:'Entdecke alle 8 Gegenden',h:'Auf der Karte siehst du, wo du noch nicht warst.',k:'ort',n:8,xp:200,c:400},
   {t:'Finde einen Diamanten',h:'Diamanten gibt es nur in Höhlen tief unter der Erde. Da hilft nur graben.',k:'get:diamond',n:1,xp:150,c:200},
-  {t:'Mach eine Diamantschaufel',h:'An der Werkbank, aus 3 Diamanten, 2 Eisen und 4 Brettern.',k:'tool:dshovel',n:1,xp:150,c:200},
+  {t:'Mach eine Diamantschaufel',h:'Ab Level 15 an der Werkbank, aus 3 Diamanten, 2 Eisen und 4 Brettern.',k:'tool:dshovel',n:1,xp:150,c:200},
   {t:'Hol dir einen Bienenstock',h:'Wilde Bienenstöcke hängen an Bäumen, die meisten im Kirschblütental. Nur die Diamantschaufel löst sie.',k:'place:hive',n:1,xp:250,c:400} ];
 const FOLK = ['Müllerin Grete','Fischer Ole','Bäcker Anton','Lehrerin Mila','Wirt Hannes','Oma Trude','Schmiedin Ida','Bürgermeister Knut'];
