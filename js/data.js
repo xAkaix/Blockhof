@@ -1,0 +1,127 @@
+// Blockhof – alle Spielwerte an einem Ort. Hier lässt sich das Balancing ändern.
+const N = 208, OFF = 80, H = 32, P = 16, WATER = 7;   // Weltbreite, Abstand der alten Insel zum Weltrand, Höhe, Größe eines Landstücks, Wasserhöhe
+
+// Block-Nummern (nie umnummerieren: Spielstände hängen daran)
+const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, plank:8, farm:9, cobble:10, glass:11,
+  brick:12, straw:13, coal:14, iron:15, bed:16, plaster:17, tree:18, path:19, bench:20, mill:21, oven:22, dairy:23,
+  coop:24, barn:25, fence:26, lamp:27, door:28, doorTop:29, tuft:30, flower:31, flowerY:32, roof:33, wool:34,
+  table:35, chair:36, bed2:37, shelf:38, rug:39, stove:40, barrel:41, hearth:42, pot:43, pic:44,
+  orbUp:45, orbE:46, orbW:47, orbS:48, orbN:49,
+  flowerB:50, lampR:51, lampB:57, lampG:63, lampV:69,
+  roseR:75, roseP:76, roseW:77, roseY:78, roseK:79,
+  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104 };   // Kugeln belegen wieder je 6 Nummern, bis 102
+//   // bunte Kugeln belegen je 6 Nummern (51 bis 74), Reihenfolge wie bei ORB
+// Leuchtkugeln: lamp am Boden, orbUp an der Decke, die übrigen an Wänden
+
+// Gegenstände: n Name, p Verkaufspreis, b gesetzter Block
+const ITEMS = {
+  log:{n:'Baumstamm',p:1,b:B.log}, plank:{n:'Bretter',b:B.plank}, dirt:{n:'Erde',b:B.dirt}, sand:{n:'Sand',b:B.sand},
+  cobble:{n:'Stein',p:1,b:B.cobble}, straw:{n:'Strohblock',b:B.straw}, fence:{n:'Zaun',b:B.fence}, gate:{n:'Gatter',b:B.gate}, door:{n:'Tür',b:B.door},
+  path:{n:'Kiesweg',b:B.path}, glass:{n:'Glas',b:B.glass}, lamp:{n:'Leuchtkugel',b:B.lamp}, lampR:{n:'Rote Leuchtkugel',b:B.lampR}, lampB:{n:'Blaue Leuchtkugel',b:B.lampB},
+  lampG:{n:'Grüne Leuchtkugel',b:B.lampG}, lampV:{n:'Lila Leuchtkugel',b:B.lampV},
+  lampP:{n:'Rosa Leuchtkugel',b:B.lampP}, lampW:{n:'Weiße Leuchtkugel',b:B.lampW}, lampK:{n:'Regenbogen\u00adkugel',b:B.lampK}, brick:{n:'Ziegel',b:B.brick},
+  roof:{n:'Dachziegel',b:B.roof}, plaster:{n:'Putz',b:B.plaster}, wool:{n:'Blaue Wolle',b:B.wool},
+  sapling:{n:'Setzling'}, flower:{n:'Mohnblume',b:B.flower}, flowerY:{n:'Butterblume',b:B.flowerY}, flowerB:{n:'Kornblume',b:B.flowerB},
+  roseR:{n:'Rote Rose',b:B.roseR}, roseP:{n:'Rosa Rose',b:B.roseP}, roseW:{n:'Weiße Rose',b:B.roseW}, roseY:{n:'Gelbe Rose',b:B.roseY}, roseK:{n:'Schwarze Rose',b:B.roseK},
+  bench:{n:'Werkbank',b:B.bench}, mill:{n:'Mühle',b:B.mill}, oven:{n:'Backofen',b:B.oven}, dairy:{n:'Molkerei',b:B.dairy},
+  coop:{n:'Hühnerstall',b:B.coop}, barn:{n:'Kuhstall',b:B.barn},
+  table:{n:'Tisch',b:B.table}, chair:{n:'Stuhl',b:B.chair}, bed2:{n:'Bett',b:B.bed2}, rug:{n:'Teppich',b:B.rug}, shelf:{n:'Regal',b:B.shelf},
+  stove:{n:'Herd',b:B.stove}, barrel:{n:'Fass',b:B.barrel}, pot:{n:'Blumentopf',b:B.pot}, hearth:{n:'Kamin',b:B.hearth}, pic:{n:'Bild',b:B.pic},
+  snow:{n:'Schnee',b:B.snow}, cactus:{n:'Kaktus',p:5,b:B.cactus}, shroom:{n:'Pilz',p:6,b:B.shroom}, crystal:{n:'Kristall',p:30,b:B.crystal},
+  fibre:{n:'Hanffasern',p:3}, coal:{n:'Kohle',p:3}, iron:{n:'Eisen',p:8},
+  wheat:{n:'Weizen',p:2}, carrot:{n:'Karotte',p:4}, corn:{n:'Mais',p:7}, berry:{n:'Erdbeere',p:10}, pumpkin:{n:'Kürbis',p:14},
+  flour:{n:'Mehl',p:5}, hen:{n:'Hühnerfutter',p:4}, cow:{n:'Kuhfutter',p:8}, egg:{n:'Ei',p:9}, milk:{n:'Milch',p:18},
+  bread:{n:'Brot',p:20}, cake:{n:'Karottenkuchen',p:42}, jam:{n:'Erdbeertorte',p:70}, pie:{n:'Kürbiskuchen',p:80},
+  butter:{n:'Butter',p:42}, cheese:{n:'Käse',p:60} };
+
+// Pflanzen: s Wachstum in Sekunden, l ab Level
+const CROPS = { wheat:{s:25,l:1,xp:2}, carrot:{s:50,l:2,xp:3}, corn:{s:90,l:5,xp:5}, berry:{s:150,l:7,xp:7}, pumpkin:{s:240,l:8,xp:10} };
+
+// Von Hand nur Bretter und Werkbank, alles andere direkt an der Werkbank (w:1). t = Werkzeug mit Stufe
+const CRAFT = [
+  {c:'Blöcke',o:'plank',q:4,i:{log:1},l:1}, {c:'Blöcke',o:'door',q:1,i:{plank:4},l:1,w:1}, {c:'Blöcke',o:'fence',q:3,i:{plank:2},l:1,w:1},
+  {c:'Blöcke',o:'straw',q:2,i:{wheat:3},l:2,w:1}, {c:'Blöcke',o:'path',q:2,i:{cobble:1},l:2,w:1},
+  {c:'Blöcke',o:'glass',q:2,i:{sand:2},l:3,w:1}, {c:'Licht',o:'lamp',q:2,i:{glass:1,coal:1},l:3,w:1},
+  {c:'Licht',o:'lampR',q:2,i:{lamp:2,flower:1},l:3,w:1}, {c:'Licht',o:'lampB',q:2,i:{lamp:2,flowerB:1},l:3,w:1},
+  {c:'Licht',o:'lampP',q:2,i:{lamp:2,roseP:1},l:3,w:1}, {c:'Licht',o:'lampW',q:2,i:{lamp:2,roseW:1},l:3,w:1},
+  {c:'Licht',o:'lampK',q:4,i:{lamp:4,roseK:1},l:3,w:1}, {c:'Licht',o:'lampG',q:2,i:{lamp:2,flowerY:1,flowerB:1},l:4,w:1}, {c:'Licht',o:'lampV',q:2,i:{lamp:2,flower:1,flowerB:1},l:4,w:1},
+  {c:'Blöcke',o:'brick',q:4,i:{dirt:3,coal:1},l:4,w:1}, {c:'Blöcke',o:'roof',q:4,i:{dirt:3,coal:1},l:5,w:1},
+  {c:'Blöcke',o:'plaster',q:4,i:{sand:2,cobble:1},l:6,w:1},
+  {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'Im Gehege: mehr Platz, schneller Eier'},
+  {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'Im Gehege: mehr Platz, schneller Milch'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1},
+  {c:'Möbel',o:'table',q:1,i:{plank:4},l:1,w:1}, {c:'Möbel',o:'chair',q:1,i:{plank:2},l:1,w:1},
+  {c:'Möbel',o:'bed2',q:1,i:{plank:4,straw:2},l:2,w:1}, {c:'Möbel',o:'rug',q:1,i:{straw:2},l:2,w:1}, {c:'Möbel',o:'shelf',q:1,i:{plank:6},l:3,w:1},
+  {c:'Möbel',o:'stove',q:1,i:{cobble:8,coal:1},l:3,w:1}, {c:'Möbel',o:'barrel',q:1,i:{plank:5},l:3,w:1}, {c:'Möbel',o:'hearth',q:1,i:{cobble:10,coal:2},l:4,w:1},
+  {c:'Möbel',o:'pic',q:1,i:{plank:2,wheat:2},l:4,w:1}, {c:'Möbel',o:'pot',q:1,i:{dirt:2,sapling:1},l:5,w:1},
+  {c:'Werkzeug',t:'hoe',v:1,n:'Hacke',i:{plank:4},l:1,w:1,d:'Macht aus Gras einen Acker'},
+  {c:'Werkzeug',t:'axe',v:1,n:'Holzaxt',i:{plank:6},l:1,w:1,d:'Fällt Bäume fast doppelt so schnell'},
+  {c:'Werkzeug',t:'pick',v:1,n:'Holz\u00adspitzhacke',i:{plank:6,log:2},l:2,w:1,d:'Baut Stein und Kohle ab'},
+  {c:'Werkzeug',t:'axe',v:2,n:'Steinaxt',i:{plank:4,cobble:8},l:3,w:1,d:'Schneller, +1 Holz je Baum'},
+  {c:'Werkzeug',t:'pick',v:2,n:'Steinspitzhacke',i:{plank:4,cobble:12},l:4,w:1,d:'Baut auch Eisen ab'},
+  {c:'Werkzeug',t:'can',v:1,n:'Gießkanne',i:{cobble:6,iron:2},l:5,w:1,d:'Antippen spart 30 % der Wachstumszeit'},
+  {c:'Werkzeug',t:'axe',v:3,n:'Eisenaxt',i:{plank:6,iron:5},l:7,w:1,d:'Fällt sofort, +2 Holz je Baum'},
+  {c:'Werkzeug',t:'pick',v:3,n:'Eisenspitzhacke',i:{plank:6,iron:6},l:8,w:1,d:'Baut alles blitzschnell ab'},
+  {c:'Werkzeug',t:'rope',v:1,n:'Seil',i:{fibre:5},l:1,w:1,d:'Zum Tiere fangen. Hanffasern gibt es von Vogelhanf im Wald.'},
+  {c:'Blöcke',o:'gate',q:1,i:{plank:4},l:1,w:1} ];
+
+// Maschinen (laufen auch weiter, wenn das Spiel zu ist)
+const MAKE = {
+  mill:[{o:'flour',q:1,i:{wheat:2},s:10,l:3,xp:2},{o:'hen',q:3,i:{wheat:3},s:12,l:3,xp:2},{o:'cow',q:2,i:{corn:2,wheat:1},s:20,l:5,xp:3}],
+  oven:[{o:'bread',q:1,i:{flour:2},s:25,l:4,xp:6},{o:'cake',q:1,i:{flour:1,carrot:3,egg:1},s:45,l:5,xp:10},{o:'jam',q:1,i:{flour:2,berry:2,milk:1},s:80,l:7,xp:16},{o:'pie',q:1,i:{flour:1,pumpkin:2,egg:2},s:100,l:8,xp:20}],
+  dairy:[{o:'butter',q:1,i:{milk:2},s:40,l:7,xp:9},{o:'cheese',q:1,i:{milk:3},s:75,l:7,xp:14}] };
+// Tiere: eat Futter (das erste zählt für Nachwuchs doppelt), s Sekunden bis zum Produkt, room Platz im Gehege, grow Sekunden bis erwachsen
+const KIND = {
+  hen:{n:'Huhn',your:'Dein Huhn',baby:'Ein Küken ist geschlüpft!',out:'egg',eat:[['hen',1],['wheat',1]],s:40,xp:3,room:2,grow:120,h:1.1,run:2.3,stall:'coop',snd:'cluck'},
+  cow:{n:'Kuh',your:'Deine Kuh',baby:'Ein Kälbchen ist geboren!',out:'milk',eat:[['cow',1],['wheat',3]],s:100,xp:6,room:5,grow:240,h:1.75,run:1.7,stall:'barn',snd:'moo'} };
+const HEARTS = 5, HERD = 30, LEASH = 2;   // Fütterungen bis zum Nachwuchs, höchstens eigene Tiere, Tiere am Seil
+
+const SKILLS = {
+  wood:{n:'Holzfäller',d:'+1 Holz je Baum',m:3,ic:'axe'}, green:{n:'Grüner Daumen',d:'Pflanzen wachsen 10 % schneller',m:4,ic:'sapling'},
+  luck:{n:'Reiche Ernte',d:'+12 % Chance auf eine Extra-Ernte',m:4,ic:'wheat'}, trade:{n:'Händler',d:'+8 % Münzen für Aufträge und Verkauf',m:4,ic:'coin'},
+  hands:{n:'Flinke Hände',d:'Maschinen arbeiten 10 % schneller',m:4,ic:'flour'}, love:{n:'Tierfreund',d:'Tiere liefern 12 % schneller',m:3,ic:'egg'} };
+
+// Zimmer: need Möbel, d Nutzen. Stufe 1 bei passenden Möbeln, Stufe 2 und 3 ab STAR Komfort. PERK = Bonus je Stufe
+const PERK=[0,.10,.18,.25], STAR=[0,15,26];
+const ROOMTYPE = {
+  bed:{n:'Schlafzimmer',ic:'bed2',l:2,need:{bed2:1,rug:1,chair:1},d:'# mehr Erfahrung für alles'},
+  kitchen:{n:'Küche',ic:'stove',l:3,need:{stove:1,table:1,shelf:1},d:'Backofen # schneller'},
+  shop:{n:'Werkstatt',ic:'bench',l:3,need:{bench:1,shelf:1,barrel:1},d:'# mehr Blöcke beim Herstellen'},
+  pantry:{n:'Vorratskammer',ic:'barrel',l:3,need:{barrel:2,shelf:2},d:'# Chance auf ein Extra-Stück aus jeder Maschine'},
+  living:{n:'Wohnzimmer',ic:'hearth',l:4,need:{hearth:1,table:1,chair:2},d:'# mehr Münzen für Aufträge'},
+  green:{n:'Pflanzstube',ic:'pot',l:5,need:{pot:3,glass:2},d:'Pflanzen wachsen # schneller'} };
+const COMFY = {table:2,chair:1,bed2:4,rug:2,shelf:3,stove:4,barrel:2,hearth:5,pot:2,pic:2,lamp:2,bench:3,oven:3,dairy:3,glass:1}; // höchstens 3 Stück je Sorte zählen
+
+const SHOP = [ {o:'sapling',c:4,l:1}, {o:'wheat',c:3,l:1}, {o:'carrot',c:6,l:2}, {o:'flower',c:5,l:1}, {o:'flowerY',c:5,l:1}, {o:'flowerB',c:5,l:1},
+  {o:'roseR',c:12,l:2}, {o:'roseP',c:12,l:2}, {o:'roseW',c:12,l:2}, {o:'roseY',c:12,l:2},
+  {o:'corn',c:10,l:5}, {o:'berry',c:14,l:7}, {o:'pumpkin',c:20,l:8}, {o:'wool',c:4,l:4}, {o:'coal',c:8,l:3}, {o:'iron',c:25,l:5} ];
+const LAND = [ [3,120],[4,250],[5,450],[6,700],[7,1000],[8,1400],[9,1900],[10,2500],
+  [11,3200],[12,4000],[13,4900],[14,5900],[15,7000] ];  // [Level, Münzen] je weitere Parzelle
+const XP = [0,25,60,110,180,270,380,500,650,850,1100,1400];                              // XP von Level n zu n+1
+
+const QUESTS = [
+  {t:'Fälle 3 Bäume',h:'Tippe mit der Hand auf einen Baum.',k:'chop',n:3,xp:8,c:5},
+  {t:'Stelle 16 Bretter her',h:'Öffne rechts „Herstellen“.',k:'craft:plank',n:16,xp:8,c:5},
+  {t:'Stelle eine Werkbank auf',h:'Herstellen, Bereich „Werkzeug“. Dann mit „Bauen“ auf den Boden tippen.',k:'place:bench',n:1,xp:10,c:10},
+  {t:'Baue dein Holzhaus',h:'Rundum Wände, Dach und eine Tür von der Werkbank. Innen mindestens 2×2 Felder und 2 hoch. Form frei!',k:'house',n:1,xp:35,c:40},
+  {t:'Baue eine Hacke',h:'Tippe auf deine Werkbank, Bereich „Werkzeug“.',k:'tool:hoe',n:1,xp:6,c:5},
+  {t:'Säe 6 Weizen',h:'„Feld“ wählen, auf Gras tippen. Oder halten und ziehen für eine ganze Reihe.',k:'sow',n:6,xp:8,c:5},
+  {t:'Ernte 6 Weizen',h:'Mit der Hand über reifen Weizen wischen.',k:'harvest',n:6,xp:10,c:10},
+  {t:'Liefere einen Auftrag',h:'Öffne rechts „Aufträge“.',k:'order',n:1,xp:12,c:15},
+  {t:'Richte ein Schlafzimmer ein',h:'Tippe auf deine Haustür, dann „Einrichten“. Nötig: Bett, Teppich und Stuhl.',k:'room:bed',n:1,xp:25,c:30},
+  {t:'Baue 12 Stein ab',h:'Spitzhacke herstellen, dann „Abbauen“ am grauen Felsen.',k:'mine:cobble',n:12,xp:15,c:15},
+  {t:'Bringe 2 Leuchtkugeln an',h:'Schmilz Sand zu Glas, dann Glas und Kohle zu Leuchtkugeln. Sie halten an Boden, Wand und Decke.',k:'place:lamp',n:2,xp:15,c:20},
+  {t:'Stelle eine Mühle auf',h:'Sie macht Mehl und Hühnerfutter.',k:'place:mill',n:1,xp:20,c:20},
+  {t:'Geh auf Reisen',h:'Verlasse dein Land und entdecke eine neue Gegend. Die Karte zeigt dir den Weg.',k:'ort',n:1,xp:30,c:30},
+  {t:'Bring 2 Hühner in dein Gehege',h:'Mach ein Seil aus Hanffasern, Vogelhanf wächst nur im Wald. Fang die Hühner und tippe zu Hause in dein Gehege.',k:'tame:hen',n:2,xp:20,c:20},
+  {t:'Sammle 3 Eier',h:'Hühner antippen zum Füttern, warten, wieder antippen.',k:'get:egg',n:3,xp:20,c:20},
+  {t:'Backe 2 Brote',h:'Du brauchst einen Backofen und Mehl.',k:'make:bread',n:2,xp:30,c:40},
+  {t:'Richte eine Küche ein',h:'Herd, Tisch und Regal in ein eigenes Zimmer. Dann backt der Ofen schneller.',k:'room:kitchen',n:1,xp:35,c:50},
+  {t:'Kaufe ein neues Stück Land',h:'Öffne die Karte und tippe auf ein Stück neben deinem.',k:'land',n:1,xp:40,c:0},
+  {t:'Bring 2 Kühe in dein Gehege',h:'Kühe leben in der Wildnis. Sie brauchen mehr Platz als Hühner.',k:'tame:cow',n:2,xp:50,c:60},
+  {t:'Mach 2 Käse',h:'In der Molkerei, aus je 3 Milch.',k:'make:cheese',n:2,xp:70,c:100},
+  {t:'Backe einen Kürbiskuchen',h:'Das Meisterstück im Backofen.',k:'make:pie',n:1,xp:120,c:250},
+  {t:'Bringe 4 bunte Leuchtkugeln an',h:'Mische Leuchtkugeln mit Blumen, im Bereich „Licht“. Gelb und Blau ergibt Grün, Rot und Blau ergibt Lila.',k:'place:color',n:4,xp:60,c:80},
+  {t:'Finde eine Schwarze Rose',h:'Sie wächst nur tief unter der Erde, höchstens eine je Landstück. Riechst du Rosen, bist du nah dran.',k:'get:roseK',n:1,xp:80,c:150},
+  {t:'Finde 3 seltene Schatztruhen',h:'In jeder fernen Gegend ist nur eine versteckt, in einer alten Ruine.',k:'truhe',n:3,xp:90,c:150},
+  {t:'Entdecke alle 8 Gegenden',h:'Auf der Karte siehst du, wo du noch nicht warst.',k:'ort',n:8,xp:200,c:400} ];
+const FOLK = ['Müllerin Grete','Fischer Ole','Bäcker Anton','Lehrerin Mila','Wirt Hannes','Oma Trude','Schmiedin Ida','Bürgermeister Knut'];
