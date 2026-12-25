@@ -120,7 +120,11 @@ function standY(x,z,y){x=Math.floor(x);z=Math.floor(z);for(let h=y+1;h>=y-2;h--)
 function syncDecor(){
   for(const k in decor)if(!S.st[k]){decor[k].forEach(o=>scene.remove(o));delete decor[k]}
   for(const k in S.st){const s=S.st[k],[x,y,z]=cellOf(+k);
-    if(MAKE[s.type]&&!decor[k]){const o=[spr()];o[0].position.set(x+.5,y+(s.type==='mill'?2.5:+k in S.big?5.4:1.45),z+.5);if(s.type==='mill'){const g=grp();for(let i=0;i<4;i++){const q=grp(cyl('#8a5e3a',0,.9,0,.045,1.8,.045),ball('#fffaf0',.17,1.15,0,.2,.68,.03),...[.7,1.05,1.4].map(h=>cyl('#c98b52',.17,h,.03,.02,.34,.02,0,Math.PI/2)));q.rotation.z=i*Math.PI/2;g.add(q)}g.add(ball('#8a5e3a',0,0,.05,.16),ball('#ffcf4a',0,0,.18,.07));scene.add(g);o.push(g)}decor[k]=o}
+    if(MAKE[s.type]&&!decor[k]){const o=[spr()];o[0].position.set(x+.5,y+(s.type==='mill'?2.5:+k in S.big?5.4:1.45),z+.5);if(s.type==='mill'){const g=grp();for(let i=0;i<4;i++){const q=grp(cyl('#8a5e3a',0,.9,0,.045,1.8,.045),ball('#fffaf0',.17,1.15,0,.2,.68,.03),...[.7,1.05,1.4].map(h=>cyl('#c98b52',.17,h,.03,.02,.34,.02,0,Math.PI/2)));q.rotation.z=i*Math.PI/2;g.add(q)}g.add(ball('#8a5e3a',0,0,.05,.16),ball('#ffcf4a',0,0,.18,.07));scene.add(g);o.push(g)}
+      if(s.type==='dairy'&&+k in S.big){   // Schwungrad vorn am Tank
+        const t=S.big[k],[c,q]=TURN[t],u=.05,v=.08,g=grp(new THREE.Mesh(new THREE.TorusGeometry(.4,.06,8,24),new THREE.MeshLambertMaterial({color:'#e0604c'})),ball('#ffcf4a',0,0,.03,.1));for(let i=0;i<4;i++){const w=cyl('#c3cad4',0,0,0,.035,.8,.035);w.rotation.z=i*Math.PI/4;g.add(w)}
+        g.position.set(x+.5+u*c-v*q,y+1.78,z+.5+u*q+v*c);g.rotation.y=-t*Math.PI/2;scene.add(g);o.push(g)}
+      decor[k]=o}
   }}
 const NAME_=b=>ITEMS[Object.keys(ITEMS).find(k=>ITEMS[k].b===b)].n;
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=60?(s/60|0)+':'+String(s%60).padStart(2,'0'):s+' s'};
@@ -382,7 +386,7 @@ function tick(t){
   halo.material.opacity=.55+Math.sin(t*.0022)*.07;
   // Tiere
   animalsTick(dt,t);
-  for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g){const[x,y,z]=cellOf(+k),h=millH(x,y,z);g.scale.setScalar(h<3?.58:h/5);g.position.set(x+.5,y+(h<3?1.42:3.55*h/5),z+(h<3?1.02:1.1));s.position.y=y+h+.5}if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:.25)}
+  for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g&&S.st[k].type==='mill'){const[x,y,z]=cellOf(+k),h=millH(x,y,z);g.scale.setScalar(h<3?.58:h/5);g.position.set(x+.5,y+(h<3?1.42:3.55*h/5),z+(h<3?1.02:1.1));s.position.y=y+h+.5}if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:S.st[k].type==='mill'?.25:0)}
   for(const p of bits)if(p.t>0){p.t-=dt;p.v.y-=dt*9;p.m.position.addScaledVector(p.v,dt);if(p.t<=0)p.m.visible=false}
   if((slow+=dt)>.4){slow=0;for(let i=S.sap.length;i--;){const s=S.sap[i];if(s.e<=now()){S.sap.splice(i,1);const tr={x:s.x,y:s.y,z:s.z,h:3+(Math.random()*3|0)};S.trees.push(tr);growTree(tr);[-3,0,3].forEach(a=>[-3,0,3].forEach(b=>inW(s.x+a,s.z+b)&&dirty.add(parcel(s.x+a,s.z+b))))}}regrow();explore();herdTick();meshCrops();checkHomes();uiTick()}
   stream();if(dirty.size)remesh();ghostTrees();aim();gl.render(scene,cam);
