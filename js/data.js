@@ -1,5 +1,5 @@
 // Blockhof – alle Spielwerte an einem Ort. Hier lässt sich das Balancing ändern.
-const N = 208, OFF = 80, H = 32, P = 16, WATER = 7;   // Weltbreite, Abstand der alten Insel zum Weltrand, Höhe, Größe eines Landstücks, Wasserhöhe
+const N = 208, OFF = 80, H = 32, DEEP = 12, P = 16, WATER = 7;   // Weltbreite, Abstand der alten Insel zum Weltrand, Höhe, Schichten unter Null (y läuft von -DEEP bis H-1), Größe eines Landstücks, Wasserhöhe
 
 // Block-Nummern (nie umnummerieren: Spielstände hängen daran)
 const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, plank:8, farm:9, cobble:10, glass:11,

@@ -1,8 +1,8 @@
 // Insel, Vermessung (Meshing) und Strahltest
-const W = new Uint8Array(N*N*H); let BASE;
+const VOL = N*N*(H+DEEP), W = new Uint8Array(VOL); let BASE;
 // Weltkoordinaten laufen von -OFF bis N-OFF. Der Hof und seine Insel liegen weiter bei 0 bis 47.
-const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>(y*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<0?B.bed:(!inW(x,z)||y>=H)?0:W[idx(x,y,z)];
-const cellOf=i=>[i%N-OFF,i/(N*N)|0,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OFF)*N;
+const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:(!inW(x,z)||y>=H)?0:W[idx(x,y,z)];
+const cellOf=i=>[i%N-OFF,(i/(N*N)|0)-DEEP,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OFF)*N;
 // Landstücke: 0 bis 8 ist die alte Insel (4 = Zuhause), ab 9 die weite Welt
 const PN=N/P, PO=OFF/P, parcel=(x,z)=>{const a=Math.floor(x/P),c=Math.floor(z/P);return a>=0&&c>=0&&a<3&&c<3?a+3*c:9+a+PO+(c+PO)*PN};
 const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
@@ -68,13 +68,13 @@ function plant(b,x,z,h,sand){
   if(b===4)return r<.24?FLOWERS[hash(x,z,31)*7|0]:r<.32?B.tuft:0;
   if(b===6)return r<.07?B.shroom:r<.14?B.tuft:0; if(b===1||b===8)return r<.02?B.shroom:r<.03?B.flowerB:r<.13?B.tuft:0;
   return r<.018?B.flower:r<.036?B.flowerY:r<.054?B.flowerB:r<.08?R:r<.1?B.tuft:0}
-let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const HTREE=new Map;   // HTREE: wilder Stock -> sein Baum
+let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const CAVE=2-DEEP, HTREE=new Map;   // HTREE: wilder Stock -> sein Baum
 function generate(){
   W.fill(0);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){
     const[h,b,s]=shape(x,z),c=col(x,z),sand=s===1,in_=old(x,z);GH[c]=h;GB[c]=b;GS[c]=s;
-    for(let y=0;y<=h;y++){
-      let v=y===0?B.bed:y>h-1?(sand?B.sand:b===2&&h>13?B.snow:b===7&&h>10?B.stone:in_&&h>12?B.stone:B.grass):y>h-3?(sand?B.sand:b===2&&h>15?B.stone:B.dirt):B.stone;
+    for(let y=-DEEP;y<=h;y++){
+      let v=y===-DEEP?B.bed:y>h-1?(sand?B.sand:b===2&&h>13?B.snow:b===7&&h>10?B.stone:in_&&h>12?B.stone:B.grass):y>h-3?(sand?B.sand:b===2&&h>15?B.stone:B.dirt):B.stone;
       if(v===B.stone){const r=hash(x,y,z);v=r<.07?B.coal:r>(b===2||b===7?.92:.945)?B.iron:v}
       W[idx(x,y,z)]=v;
     }
@@ -97,13 +97,13 @@ function generate(){
   // Schatztruhen sind selten: eine je Gegend, in der Ruine, die am weitesten vom Hof entfernt ist
   const far_=[];for(const i of RUINS){const[x,,z]=cellOf(i),b=bio(x,z),d=Math.hypot(x-24,z-24);if(b&&!(far_[b]?.d>=d))far_[b]={d,i}}
   CHESTS=far_.filter(Boolean).map(o=>o.i);for(const i of CHESTS)W[i]=B.chest;
-  // Höhlen tief im Fels, etwa eine auf sechs Landstücke, auf der Startinsel genau eine. Nur hier liegen Diamanten
+  // Höhlen ganz unten im Fels, etwa eine auf sechs Landstücke, auf der Startinsel genau eine. Nur hier liegen Diamanten
   CAVES=[];for(const p of PARCELS){const[a0,c0]=pxz(p),X=a0*P,Z=c0*P;if(p<9?p!==2:hash(a0*19,c0*23,71)>.17)continue;let best=null,bv=9;
     for(let z=Z+4;z<Z+12;z++)for(let x=X+4;x<X+12;x++){const v=hash(x*7,z*13,5);if(v>=bv||CAVES.length&&ROSES.concat(CHESTS).some(i=>{const q=cellOf(i);return q[1]<6&&Math.hypot(q[0]-x,q[2]-z)<6}))continue;let ok=true;for(let a=-4;a<5&&ok;a++)for(let c=-4;c<5;c++){const g=ground(x+a,z+c);if(g.h<8||g.edge){ok=false;break}}if(ok){bv=v;best=[x,z]}}
     if(!best)continue;const[x,z]=best;
-    for(let a=-4;a<5;a++)for(let c=-4;c<5;c++){const d=Math.hypot(a,c)+hash(x+a,z+c,31)*1.1;if(d>3.6)continue;for(let y=2;y<=(d<2.3?5:4);y++)W[idx(x+a,y,z+c)]=0}
-    const spots=[];for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(!W[idx(x+a,2,z+c)]&&(a||c))spots.push([hash(x+a,z+c,77),a,c]);spots.sort((q,w)=>q[0]-w[0]);
-    const n=1+(hash(a0,c0,12)<.55)+(p===2);spots.slice(0,n+2).forEach(([,a,c],i)=>{W[idx(x+a,2,z+c)]=i<n?B.diamond:B.crystal});CAVES.push(idx(x,3,z))}
+    for(let a=-4;a<5;a++)for(let c=-4;c<5;c++){const d=Math.hypot(a,c)+hash(x+a,z+c,31)*1.1;if(d>3.6)continue;for(let y=CAVE;y<=CAVE+(d<2.3?3:2);y++)W[idx(x+a,y,z+c)]=0}
+    const spots=[];for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(!W[idx(x+a,CAVE,z+c)]&&(a||c))spots.push([hash(x+a,z+c,77),a,c]);spots.sort((q,w)=>q[0]-w[0]);
+    const n=1+(hash(a0,c0,12)<.55)+(p===2);spots.slice(0,n+2).forEach(([,a,c],i)=>{W[idx(x+a,CAVE,z+c)]=i<n?B.diamond:B.crystal});CAVES.push(idx(x,CAVE+1,z))}
   // Wilde Bienenstöcke: nur vier in der ganzen Welt, an Baumstämmen: zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
   HIVES=[];HTREE.clear();const tr=startTrees();for(const[b,min]of[[4,40],[4,40],[0,44],[8,40]]){let r=null,rv=9;for(let e=0;e<3&&!r;e++)for(const t of tr){const{x,z,y}=t;   // e: findet sich kein Baum, wird weniger Platz ringsum verlangt
       if(GB[col(x,z)]!==b||old(x,z)||t.h<4||Math.hypot(x-24,z-24)<min-e*4||!hangable(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
@@ -162,6 +162,7 @@ function turnOf(b,x,y,z){if(b===B.chair)for(let k=0;k<4;k++)if(at(x-BACK[k][0],y
 function turned(m,k){let[a,b,c,d,e,f,t]=m;while(k--)[a,c,d,f]=[16-f,a,16-c,d];return[a,b,c,d,e,f,t]}
 // Einrichten: Dach und Wände über der untersten Reihe ausblenden. CUT={y,top,in:Set,out:Set} mit Spalten x+z*N
 let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm,B.bed]);
+const ROCKY=new Uint8Array(256);NATUR.forEach(b=>ROCKY[b]=1);
 function cutAt(x,y,z){if(!CUT||y<=CUT.y)return false;const c=col(x,z);if(!(CUT.in.has(c)||(y>CUT.top&&CUT.out.has(c))))return false;const b=at(x,y,z);return !!b&&!NATUR.has(b)&&!(FURN.has(b)&&y<=CUT.top)}
 const see=(x,y,z)=>cutAt(x,y,z)?0:at(x,y,z);
 const DARK=[0,0,0,0]   // Kugellicht: Rot, Grün, Blau, Regenbogen;
@@ -187,35 +188,37 @@ const doorAxis=(x,y,z)=>opaque(at(x-1,y,z))||opaque(at(x+1,y,z))||at(x-1,y,z)===
 const wild=b=>b===B.tree||b===B.leaves;   // Bäume liegen in einem eigenen Netz, damit sie beim Bauen durchsichtig werden können
 /* Licht: Tageslicht fällt von oben ein und wird in Gängen schnell schwächer, Leuchtkugeln strahlen etwa 12 Blöcke weit.
    Gerechnet wird nur ein Ausschnitt: um eine Änderung herum oder für ein Landstück, das gerade in Sicht kommt. */
-const DAY=new Uint8Array(N*N*H).fill(14), GLOW=TINT.map(()=>null), ORBS=new Set, LIT=new Set;let CHG=null;
+const DAY=new Uint8Array(VOL).fill(14), GLOW=TINT.map(()=>null), ORBS=new Set, LIT=new Set;let CHG=null;
 function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließlich)
   const lo=v=>Math.max(-OFF,v),hi=v=>Math.min(N-OFF-1,v);x0=lo(x0);z0=lo(z0);x1=hi(x1);z1=hi(z1);
   const orbs=[];for(const i of ORBS){const[x,,z]=cellOf(i);if(x>=x0-14&&x<=x1+14&&z>=z0-14&&z<=z1+14)orbs.push(i)}
   const m=orbs.length?14:8,X=lo(x0-m),Z=lo(z0-m),w=hi(x1+m)-X+1,d=hi(z1+m)-Z+1,A=w*d;
-  let top=0;for(let y=H-1;y>0&&!top;y--)for(let z=0;z<d&&!top;z++){const i=idx(X,y,Z+z);for(let x=0;x<w;x++)if(W[i+x]){top=y;break}} top=Math.min(H,top+3);
+  let hi_=1,bot=-DEEP;for(let y=H-1;y>0&&hi_===1;y--)for(let z=0;z<d&&hi_===1;z++){const i=idx(X,y,Z+z);for(let x=0;x<w;x++)if(W[i+x]){hi_=y;break}}
+  find:for(;bot<0;bot++)for(let z=0;z<d;z++){const i=idx(X,bot,Z+z);for(let x=0;x<w;x++)if(!ROCKY[W[i+x]])break find}   // massiver Fels ganz unten muss nicht gerechnet werden
+  const top=Math.min(H,hi_+3)-bot;   // Schichten im Ausschnitt, Schicht 0 liegt auf Höhe bot
   const pass=new Uint8Array(A*top),day=new Uint8Array(A*top),q=[];
-  for(let y=0;y<top;y++)for(let z=0;z<d;z++){const i=idx(X,y,Z+z),o=(y*d+z)*w;for(let x=0;x<w;x++){const b=W[i+x];pass[o+x]=!b||!opaque(b)||b===B.tree||b===B.leaves?1:0}}
+  for(let y=0;y<top;y++)for(let z=0;z<d;z++){const i=idx(X,y+bot,Z+z),o=(y*d+z)*w;for(let x=0;x<w;x++){const b=W[i+x];pass[o+x]=!b||!opaque(b)||b===B.tree||b===B.leaves?1:0}}
   for(let c=0;c<A;c++)for(let y=top-1;y>=0;y--){const i=y*A+c;if(!pass[i])break;day[i]=14}
   const S_=[1,-1,w,-w,A,-A],nb=(i,k)=>{const x=i%w,z=(i/w|0)%d;if((k===0&&x===w-1)||(k===1&&!x)||(k===2&&z===d-1)||(k===3&&!z))return -1;const j=i+S_[k];return j<0||j>=pass.length?-1:j};
   const run=(L,q,loss)=>{for(let h=0;h<q.length;h++){const i=q[h],v=L[i]-loss;if(v<=0)continue;for(let k=0;k<6;k++){const j=nb(i,k);if(j>=0&&pass[j]&&L[j]<v){L[j]=v;q.push(j)}}}};
   for(let i=0;i<day.length;i++)if(day[i]===14)for(let k=0;k<4;k++){const j=nb(i,k);if(j>=0&&pass[j]&&!day[j]){q.push(i);break}} run(day,q,2);
-  const glow=TINT.map((_,c)=>{const l=[];for(const i of orbs)if(ORBC[W[i]]===c){const[x,y,z]=cellOf(i);l.push((y*d+z-Z)*w+x-X)}if(!l.length)return null;const L=new Uint8Array(A*top);for(const i of l)L[i]=14;run(L,l,1);GLOW[c]=GLOW[c]||new Uint8Array(N*N*H);return L});
+  const glow=TINT.map((_,c)=>{const l=[];for(const i of orbs)if(ORBC[W[i]]===c){const[x,y,z]=cellOf(i);if(y>=bot)l.push(((y-bot)*d+z-Z)*w+x-X)}if(!l.length)return null;const L=new Uint8Array(A*top);for(const i of l)L[i]=14;run(L,l,1);GLOW[c]=GLOW[c]||new Uint8Array(VOL);return L});
   const hit=new Set;
-  for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++){const g=idx(x0,y,z),o=(y*d+z-Z)*w+x0-X;for(let k=0;k<=x1-x0;k++){let c=false;const v=y<top?day[o+k]:14;if(DAY[g+k]!==v){DAY[g+k]=v;c=true}
-    for(let t=0;t<TINT.length;t++)if(GLOW[t]){const u=y<top&&glow[t]?glow[t][o+k]:0;if(GLOW[t][g+k]!==u){GLOW[t][g+k]=u;c=true}}
+  for(let y=-bot-DEEP;y<H-bot;y++)for(let z=z0;z<=z1;z++){const g=idx(x0,y+bot,z),o=(y*d+z-Z)*w+x0-X;for(let k=0;k<=x1-x0;k++){let c=false;const v=y<0?0:y<top?day[o+k]:14;if(DAY[g+k]!==v){DAY[g+k]=v;c=true}
+    for(let t=0;t<TINT.length;t++)if(GLOW[t]){const u=y>=0&&y<top&&glow[t]?glow[t][o+k]:0;if(GLOW[t][g+k]!==u){GLOW[t][g+k]=u;c=true}}
     if(c&&touch){const x=x0+k;for(const a of[-1,1])for(const e of[-1,1])if(inW(x+a,z+e))hit.add(parcel(x+a,z+e))}}}
   if(touch)hit.forEach(touch);
 }
 function relight(touch){if(!CHG)return;const c=CHG;CHG=null;lightArea(c[0]-15,c[1]-15,c[2]+15,c[3]+15,touch)}
 function lightParcel(p){if(LIT.has(p))return;LIT.add(p);const[a,c]=pxz(p);lightArea(a*P-1,c*P-1,a*P+P,c*P+P)}
 const dayOf=v=>.2+.8*(v/14)**1.3, glowOf=v=>.95*(v/14)**1.5;
-function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<0)return[1,0,0,0,0];const i=idx(x,y,z);const o=[CUT&&CUT.in.has(col(x,z))?.8:dayOf(DAY[i]),0,0,0,0];for(let c=0;c<TINT.length;c++){const v=GLOW[c]?.[i];if(v){const g=glowOf(v),t=TINT[c][1];o[1]+=g*t[0];o[2]+=g*t[1];o[3]+=g*t[2];if(t[3])o[4]=g}}const m=Math.max(o[1],o[2],o[3]);if(m>1.2)for(let k=1;k<4;k++)o[k]*=1.2/m;return o}
+function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=idx(x,y,z);const o=[CUT&&CUT.in.has(col(x,z))?.8:dayOf(DAY[i]),0,0,0,0];for(let c=0;c<TINT.length;c++){const v=GLOW[c]?.[i];if(v){const g=glowOf(v),t=TINT[c][1];o[1]+=g*t[0];o[2]+=g*t[1];o[3]+=g*t[2];if(t[3])o[4]=g}}const m=Math.max(o[1],o[2],o[3]);if(m>1.2)for(let k=1;k<4;k++)o[k]*=1.2/m;return o}
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
   const t=CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
   for(let d=0;d<3;d++)for(let s=0;s<2;s++){
-    const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<0||hard(...q)||(b===B.glass&&see(...q)===b))continue;
+    const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<-DEEP||(q[1]<0&&!inW(q[0],q[2]))||hard(...q)||(b===B.glass&&see(...q)===b))continue;
     const u=(d+1)%3,v=(d+2)%3,N3={};for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const A=pos.slice(),Q=q.slice();A[u]+=a;A[v]+=c;Q[u]+=a;Q[v]+=c;N3[a+','+c]=[hard(...A)||(b===B.glass&&see(...A)===b),hard(...Q),A]}
     const side=(a,c)=>{const[A,Q,w]=N3[a+','+c];return Q?0:!A?2:NATUR.has(see(...w))!==nat?3:nat?0:1}, sd=[side(-1,0),side(1,0),side(0,-1),side(0,1)];
     const clear=(a,c)=>!N3[a+','+c][1], us=[0],vs=[0];if(sd[0]||!nat)us.push(r);if(sd[1]||!nat)us.push(1-r);us.push(1);if(sd[2]||!nat)vs.push(r);if(sd[3]||!nat)vs.push(1-r);vs.push(1);
@@ -235,7 +238,10 @@ let treeList=()=>[];
 function meshParcel(p){
   const m=new Mesh_,w=new Mesh_,l=new Plain,f=new Plain,[X,Z]=pxz(p).map(v=>v*P);
   for(const t of treeList())if(parcel(t.x,t.z)===p&&!(CUT&&CUT.out.has(col(t.x,t.z))))treeModel(l,t);
-  for(let y=0;y<H;y++)for(let z=Z;z<Z+P;z++)for(let x=X;x<X+P;x++){
+  const rim=X===-OFF||Z===-OFF||X+P===N-OFF||Z+P===N-OFF;
+  for(let y=-DEEP;y<H;y++)for(let z=Z;z<Z+P;z++)for(let x=X;x<X+P;x++){
+    // Ringsum eingeschlossener Boden ist nie zu sehen
+    if(y<27){const i=idx(x,y,z);if(ROCKY[W[i]]&&ROCKY[W[i+N*N]]&&(y===-DEEP||ROCKY[W[i-N*N]])&&(!rim||y<0||x>-OFF&&z>-OFF&&x<N-OFF-1&&z<N-OFF-1)&&(x===N-OFF-1||ROCKY[W[i+1]])&&(x===-OFF||ROCKY[W[i-1]])&&(z===N-OFF-1||ROCKY[W[i+N]])&&(z===-OFF||ROCKY[W[i-N]]))continue}
     const b=see(x,y,z); if(!b||b===B.doorTop||b===B.part||wild(b))continue;
     if(MODEL.has(b)||b===B.water){const[e,...h]=lightAt(x,y,z);for(const o of[m,w,f]){o.sky=e;o.glow=h}}
     if(isOrb(b)){orbModel(f,b,x,y,z);continue}
@@ -258,7 +264,7 @@ function raycast(o,d,crop,skip){
   const p=[Math.floor(o.x),Math.floor(o.y),Math.floor(o.z)],D=[d.x,d.y,d.z],O=[o.x,o.y,o.z],st=D.map(Math.sign),
     dt=D.map(v=>Math.abs(1/(v||1e-9))),tm=D.map((v,i)=>((v>0?p[i]+1-O[i]:O[i]-p[i]))*dt[i]);let ax=1,t=0;
   for(let n=0;n<260;n++){
-    const[x,y,z]=p,b=see(x,y,z),inside=inW(x,z)&&y>=0&&y<H;
+    const[x,y,z]=p,b=see(x,y,z),inside=inW(x,z)&&y>=-DEEP&&y<H;
     if(inside&&n){   // n=0: die Zelle, in der die Kamera steckt, zählt nicht
       if(b===B.part){const i=PARTS.get(idx(x,y,z));if(i!=null){const c=cellOf(i);return{x:c[0],y:c[1],z:c[2],b:W[i],f:[0,1,0],t,over:1}}}
       if(isOrb(b)){   // nur die Kugel selbst treffen, nicht die ganze Zelle
@@ -268,7 +274,7 @@ function raycast(o,d,crop,skip){
       const u=see(x,y-1,z),up=upper(x,y,z); if(up&&see(x,y-up,z))return{x,y:y-up,z,b:at(x,y-up,z),f:[0,1,0],t,over:1};
       if((u===B.farm&&crop(idx(x,y-1,z))))return{x,y:y-1,z,b:u,f:[0,1,0],t,over:1};
     }
-    if(y<-1)return null; ax=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2); t=tm[ax]; p[ax]+=st[ax]; tm[ax]+=dt[ax];
+    if(y<-DEEP-1)return null; ax=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2); t=tm[ax]; p[ax]+=st[ax]; tm[ax]+=dt[ax];
   } return null;
 }
 // Füllt den Raum ab Zelle i. Ist er geschlossen und hat eine Tür, kommen Größe und Inhalt zurück, sonst null.
@@ -279,7 +285,7 @@ function flood(i){
   const cells=new Set([i]),q=[i],doors=new Set,seen=new Set,cnt={};let key=i,lo=H,hi=0;
   const add=b=>{const k=NAME[b];if(k)cnt[k]=(cnt[k]||0)+1};
   while(q.length){const c=q.pop(),[x,y,z]=cellOf(c),b=W[c];key=Math.min(key,c);lo=Math.min(lo,y);hi=Math.max(hi,y);if(FURN.has(b))add(b);else if(isOrb(b))add(B.lamp);
-    for(const[a,e,d]of DIR6){const X=x+a,Y=y+e,Z=z+d;if(!inW(X,Z)||Y>=H||Y<0||cells.size>500)return null;
+    for(const[a,e,d]of DIR6){const X=x+a,Y=y+e,Z=z+d;if(!inW(X,Z)||Y>=H||Y<-DEEP||cells.size>500)return null;
       const j=idx(X,Y,Z),v=W[j];if(roomy(v)){if(!cells.has(j)){cells.add(j);q.push(j)}}
       else if(v===B.door||v===B.doorTop)doors.add(v===B.door?j:idx(X,Y-1,Z));
       else if((v===B.glass||v===B.bench||v===B.oven||v===B.dairy)&&!seen.has(j)){seen.add(j);add(v)}}}

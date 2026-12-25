@@ -1,7 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
-const fresh=()=>({v:8,hive:{},bq:[],pl:{},seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
+const fresh=()=>({v:9,hive:{},bq:[],pl:{},seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
@@ -57,7 +57,7 @@ const chunks=new Map;   // Landstück -> genaue Flächen, nur in der Nähe (sieh
 const newChunk=()=>{const a=new THREE.Mesh(new THREE.BufferGeometry,mat),w=new THREE.Mesh(new THREE.BufferGeometry,matW),l=new THREE.Mesh(new THREE.BufferGeometry,matT),f=new THREE.Mesh(new THREE.BufferGeometry,matP);for(const o of[a,l,f])o.castShadow=o.receiveShadow=true;l.castShadow=!ghost();w.receiveShadow=true;scene.add(a,w,l,f);return[a,w,l,f]};
 const dirty=new Set(), cropMesh=new THREE.Mesh(new THREE.BufferGeometry,matP); cropMesh.castShadow=true; scene.add(cropMesh); let cropSig='x';
 let homesOld=true,penV=0;
-function set(x,y,z,b){if(!inW(x,z)||y<1||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
+function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
 function remesh(){
   if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropSig='x'}halos();
   for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);meshParcel(p).forEach((g,i)=>{c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
@@ -94,7 +94,7 @@ let signM=[];const nextLand=()=>{const n=S.land.length-1;return LAND[n]||[LAND.l
 const near=p=>{const[a,c]=pxz(p);return S.land.some(o=>{const[x,z]=pxz(o);return Math.abs(x-a)+Math.abs(z-c)===1})};
 const dry={},sellable=p=>dry[p]??=(()=>{const[a,c]=pxz(p);let n=0;for(let z=0;z<P;z+=3)for(let x=0;x<P;x+=3)n+=ground(a*P+x,c*P+z).h>=WATER+1;return n>14})();
 const border=new THREE.Mesh(new THREE.BufferGeometry,matP);border.receiveShadow=true;scene.add(border);
-const topOf=(x,z)=>{let y=H-1;while(y>0&&(free(at(x,y,z))||wild(at(x,y,z))))y--;return y};
+const topOf=(x,z)=>{let y=H-1;while(y>-DEEP&&(free(at(x,y,z))||wild(at(x,y,z))))y--;return y};
 function borders(){const m=new Plain;for(const p of S.land){const[A,E]=pxz(p),X=A*P,Z=E*P;
   for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){if(S.land.includes(parcel(X+8+dx*16,Z+8+dz*16)))continue;
     for(let k=0;k<P;k++){const x=dx?X+(dx>0?15:0):X+k,z=dz?Z+(dz>0?15:0):Z+k,y=Math.max(topOf(x,z)+1,WATER+.8),a=x+.5+dx*.44,c=z+.5+dz*.44;
@@ -170,7 +170,7 @@ function checkHomes(){
   for(const r of ROOMS)if(r.as&&(S.best[r.as]||0)<r.star){const first=!S.best[r.as];S.best[r.as]=r.star;if(first)stat('room:'+r.as);snd('level');tip(`${ROOMTYPE[r.as].n} Stufe ${r.star}: ${use(r.as,r.star)}`);addXP(20*r.star)}
   decoBar();
 }
-function addRooms(x,y,z){checkHomes();let hit=null;for(const[a,b,c]of DIR6){const X=x+a,Y=y+b,Z=z+c;if(!inW(X,Z)||Y<0||Y>=H)continue;const r=flood(idx(X,Y,Z));if(r&&!ROOMS.some(o=>o.key===r.key)&&!S.homes.some(h=>h.s===r.key)){S.homes.push({s:r.key,as:null});homesOld=true;checkHomes();hit=r}}return hit}
+function addRooms(x,y,z){checkHomes();let hit=null;for(const[a,b,c]of DIR6){const X=x+a,Y=y+b,Z=z+c;if(!inW(X,Z)||Y<-DEEP||Y>=H)continue;const r=flood(idx(X,Y,Z));if(r&&!ROOMS.some(o=>o.key===r.key)&&!S.homes.some(h=>h.s===r.key)){S.homes.push({s:r.key,as:null});homesOld=true;checkHomes();hit=r}}return hit}
 let deco=null;   // Raum, der gerade eingerichtet wird (sein Eintrag aus S.homes)
 function redrawAll(){for(const p of chunks.keys())dirty.add(p)}
 function enter(r){if(stuck())return closeSheet();if(fp)setView(false);const cs=[...r.cells].map(c=>c%(N*N)),I=new Set,O=new Set;for(const c of cs)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const x=c%N+a,z=(c/N|0)+b;if(x<0||z<0||x>=N||z>=N)continue;O.add(x+z*N);if(Math.abs(a)<2&&Math.abs(b)<2)I.add(x+z*N)}
@@ -417,10 +417,11 @@ function tick(t){
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 function start(d){
   let raw=d?.save;if(!raw)try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}
-  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;S.v=8;   // zwei neue Aufgaben eingeschoben
+  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;if(raw?.v>3&&raw.v<9)deeper();S.v=9;   // zwei neue Aufgaben eingeschoben
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];if(v7)hiveMove(S.diff);S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
+  if(S.pos&&raw?.v<9&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer alten Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
   if(S.pos&&checkBelow()){setView(true);F.yaw=S.pos[3]}
   if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else eyeHint();   // nur ganz am Anfang

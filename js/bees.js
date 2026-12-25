@@ -31,7 +31,7 @@ function hangHive(h){
 // Alte Spielstände (Version 7): Stöcke standen noch am Boden. Eigene kommen samt Volk ins Lager, schon geholte wilde bleiben geholt
 function hiveMove(diff){
   const D=new Map;for(let i=0;i<diff.length;i+=2)D.set(diff[i],diff[i+1]);
-  [510048,431047,458578,509141].forEach((o,k)=>{if((D.has(o)&&D.get(o)!==B.hive||S.hive[o])&&HIVES[k]!=null)W[HIVES[k]]=0});
+  [510048,431047,458578,509141].map(o=>o+DEEP*N*N).forEach((o,k)=>{if((D.has(o)&&D.get(o)!==B.hive||S.hive[o])&&HIVES[k]!=null)W[HIVES[k]]=0});
   for(let i=0;i<W.length;i++)if(W[i]===B.hive&&!HIVES.includes(i)){W[i]=0;if(!S.hive[i])S.hive[i]=newColony()}
   for(const i in S.hive){const v=S.hive[i],n=Math.floor(v.h);v.h-=n;if(n)S.inv.honey=(S.inv.honey||0)+n;S.inv.hive=(S.inv.hive||0)+1;S.bq.push(v);delete S.hive[i]}}
 // Wurde der Baum eines wilden Stocks früher gefällt, wächst er wieder

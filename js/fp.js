@@ -22,7 +22,7 @@ function checkBelow(){const b=under(pos.x,pos.y,pos.z);if(b!==below){below=b;$('
 let smell=0;
 function sniff(){smell=now()+1500;
   // Je Höhle nur ein einziger Hinweis, ohne Richtung
-  for(const i of CAVES)if(!S.stats['funkel:'+i]){const[X,Y,Z]=cellOf(i);if(Math.hypot(X-F.x,Z-F.z)>14)continue;for(let a=-4;a<5;a++)for(let c=-4;c<5;c++)if(at(X+a,2,Z+c)===B.diamond&&Math.hypot(X+a+.5-F.x,2-F.y,Z+c+.5-F.z)<8){S.stats['funkel:'+i]=1;smell=now()+9000;return tip('Etwas funkelt im Fels …')}}
+  for(const i of CAVES)if(!S.stats['funkel:'+i]){const[X,Y,Z]=cellOf(i);if(Math.hypot(X-F.x,Z-F.z)>14)continue;for(let a=-4;a<5;a++)for(let c=-4;c<5;c++)if(at(X+a,CAVE,Z+c)===B.diamond&&Math.hypot(X+a+.5-F.x,CAVE-F.y,Z+c+.5-F.z)<8){S.stats['funkel:'+i]=1;smell=now()+9000;return tip('Etwas funkelt im Fels …')}}
   let d=99;for(const i of ROSES){const[x,y,z]=cellOf(i);if(W[i]===B.roseK&&!S.stats['fund:'+i])d=Math.min(d,Math.hypot(x+.5-F.x,y-F.y,z+.5-F.z))}
   if(d>7)return;smell=now()+9000;tip(d<3.5?'Der Rosenduft ist ganz stark. Gleich hier muss sie sein!':'Es duftet nach Rosen. Irgendwo hier unten …')}
 function stuck(){if(!fp||!checkBelow())return false;tip('Du bist unter der Erde. Grabe oder baue dir erst einen Weg nach oben.');snd('no');return true}
@@ -60,7 +60,7 @@ function fpTick(dt){
   F.vy=F.wet?Math.min(F.vy+6*dt,Math.max(F.vy-20*dt,1.2)):Math.max(-18,F.vy-21*dt);
   let ny=F.y+F.vy*dt;F.ground=false;
   if(blocked(F.x,ny,F.z)){if(F.vy<=0){ny=Math.floor(ny+.01)+1;if(blocked(F.x,ny,F.z))ny=F.y;F.ground=true}else ny=F.y;F.vy=0}
-  F.y=Math.max(1,ny);if(blocked(F.x,F.y,F.z)){let y=Math.ceil(F.y);while(y<H&&blocked(F.x,y,F.z))y++;F.y=y}
+  F.y=Math.max(1-DEEP,ny);if(blocked(F.x,F.y,F.z)){let y=Math.ceil(F.y);while(y<H&&blocked(F.x,y,F.z))y++;F.y=y}
   F.eye+=(F.y+1.5-F.eye)*Math.min(1,dt*(F.ground?14:40));
   if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);
   Object.assign(pos,{x:F.x,z:F.z,tx:F.x,tz:F.z,y:F.y,gy:F.y});C.x=F.x;C.z=F.z;

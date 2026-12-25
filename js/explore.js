@@ -5,7 +5,7 @@ const far=new Map, farOld=new Set, avg={};
 function tone(t){if(avg[t])return avg[t];const i=T[t],d=ax.getImageData(i%TC*PX,(i/TC|0)*PX,PX,PX).data;let r=0,g=0,b=0,n=0;for(let k=0;k<d.length;k+=4)if(d[k+3]>9){r+=d[k];g+=d[k+1];b+=d[k+2];n++}return avg[t]=[r/n/255,g/n/255,b/n/255]}
 function farParcel(p){
   const m=new Plain,[a,c]=pxz(p),X=a*P,Z=c*P,hs=new Int8Array(324),bs=new Uint8Array(324);
-  for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=7;bs[k]=B.water;continue}for(;y>=0;y--){b=at(wx,y,wz);if(b===B.water||(b&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
+  for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=7;bs[k]=B.water;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if(b===B.water||(b&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
   const quad=(v,n,col,l)=>{const b=m.p.length/3;for(const q of v){m.p.push(...q);m.n.push(...n);m.u.push(0,0);m.c.push(col[0]*l,col[1]*l,col[2]*l);m.lit.push(1,0,0,0);m.rn.push(0)}m.i.push(b,b+1,b+2,b,b+2,b+3)};
   for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
     quad([[wx,y,wz],[wx,y,wz+1],[wx+1,y,wz+1],[wx+1,y,wz]],[0,1,0],tone(t[0]),l);
@@ -35,7 +35,7 @@ function stream(all){
 /* ---------- Laufwege in der Ansicht von oben ---------- */
 const soft_=b=>free(b)||PASS.has(b);
 function stepY(x,z,y){   // Standhöhe im Nachbarfeld: eins hoch, bis vier hinunter
-  if(!inW(x,z))return null;for(let h=y+1;h>=y-4&&h>0;h--){const b=at(x,h,z);if(b===B.water)return at(x,h+1,z)===B.water?null:h;
+  if(!inW(x,z))return null;for(let h=y+1;h>=y-4&&h>-DEEP;h--){const b=at(x,h,z);if(b===B.water)return at(x,h+1,z)===B.water?null:h;
     if(soft_(b)&&soft_(at(x,h+1,z))){const u=at(x,h-1,z);if(!soft_(u)&&u!==B.fence&&u!==B.gate&&!TALL.has(u))return h}else if(h<=y)return null}return null}
 function route(tx,tz,close){
   const sx=Math.floor(pos.x),sz=Math.floor(pos.z),K=(x,z)=>x+OFF+(z+OFF)*N,e=(x,z)=>Math.hypot(x-tx,z-tz),open=[[0,sx,sz,Math.round(pos.y)]],cost=new Map([[K(sx,sz),0]]),from=new Map;
@@ -102,6 +102,12 @@ function mapSheet(){
   g.fillStyle='#ffce4f';for(const p of S.land){const[a,b]=pxz(p),X=a*P+OFF,Z=b*P+OFF;for(const[dx,dz,r]of[[1,0,[X+P-2,Z,2,P]],[-1,0,[X,Z,2,P]],[0,1,[X,Z+P-2,P,2]],[0,-1,[X,Z,P,2]]])if(!S.land.includes(parcel((a+dx)*P,(b+dz)*P)))g.fillRect(...r)}
   const pc=v=>(v+OFF)/N*100+'%';$('#map').insertAdjacentHTML('beforeend',BIO.map((b,i)=>`<span style="left:${pc(Math.min(98,Math.max(-50,b.x)))};top:${pc(b.z-(i?0:14))}">${!i||S.stats['da:'+i]?b.n:'?'}</span>`).join('')+S.herd.filter(r=>r.l===2).map(r=>`<img src="${IC.rope}" alt="Angebundenes Tier" style="position:absolute;width:20px;height:20px;transform:translate(-50%,-50%);left:${pc(r.x)};top:${pc(r.z)}">`).join('')+`<u style="left:${pc(pos.x)};top:${pc(pos.z)}"></u>`);
   c.onclick=e=>{const X=e.offsetX/c.clientWidth*N-OFF,Z=e.offsetY/c.clientHeight*N-OFF,p=parcel(X,Z);if(!S.land.includes(p)&&near(p))landSheet(p)}}
+
+/* ---------- Alte Spielstände (bis Version 8, Welt endete bei Null) ---------- */
+function deeper(){
+  const D=DEEP*N*N,key=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[+k+D,v]));
+  for(let i=0;i<S.diff.length;i+=2)S.diff[i]+=D;S.crops=key(S.crops);S.st=key(S.st);S.big=key(S.big);S.hive=key(S.hive);S.pl=key(S.pl);S.rooms=S.rooms.map(i=>+i+D);S.homes?.forEach(h=>h.s=+h.s+D);
+  const st={};for(const k in S.stats){const m=k.match(/^(fund:|seen:bien)(\d+)$/);if(m)st[m[1]+(+m[2]+D)]=S.stats[k];else if(!/^(funkel:|seen:cave)/.test(k))st[k]=S.stats[k]}S.stats=st}
 
 /* ---------- Alte Spielstände (Version 3, kleine Insel) ---------- */
 function grow4(){

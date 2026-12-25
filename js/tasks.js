@@ -60,7 +60,7 @@ const BOOK=[
     ['m2','coal','Sammle # Kohle','get:coal',[20,100,400],2],
     ['m3','iron','Sammle # Eisen','get:iron',[10,50,200],4],
     ['m4','crystal','Sammle # Kristalle','get:crystal',[3,12,40],4],
-    ['m5','dirt','Grabe dich # Blöcke tief',()=>Math.max(0,ground(Math.floor(pos.x),Math.floor(pos.z)).h+1-Math.round(pos.y)),[3,5,7]],
+    ['m5','dirt','Grabe dich # Blöcke tief',()=>Math.max(0,ground(Math.floor(pos.x),Math.floor(pos.z)).h+1-Math.round(pos.y)),[5,12,20]],
     ['m6','roseK','Finde # Schwarze Rosen','get:roseK',[1,3,6]],
     ['m8','diamond','Finde # Diamanten','get:diamond',[1,6,20],4],
     ['m7','glass','Schmilz # Glas','craft:glass',[20,100,400],3] ]},
@@ -130,7 +130,7 @@ function climb(i){
   const a=Math.floor(cx/P),c=Math.floor(cz/P);let n=0;for(let u=-3;u<4;u++)for(let v=-3;v<4;v++)if(inW((a+u)*P,(c+v)*P)){const p=parcel((a+u)*P,(c+v)*P);if(!S.seen.includes(p)){S.seen.push(p);n++}}
   tip(n?`Was für eine Aussicht! ${n} neue Stücke auf der Karte.`:'Was für eine Aussicht!')}
 // Steht die Figur oben auf einem großen Gebäude, kommt sie beim Wechsel der Ansicht vor die Tür
-function offRoof(){const i=PARTS.get(idx(Math.floor(pos.x),Math.max(0,Math.round(pos.y)-1),Math.floor(pos.z)));if(i==null||!inW(pos.x,pos.z))return;const[x,y,z]=cellOf(i),[c,s]=TURN[S.big[i]];pos.x=pos.tx=x+.5-1.2*s;pos.z=pos.tz=z+.5+1.2*c;pos.y=pos.gy=y}
+function offRoof(){const i=PARTS.get(idx(Math.floor(pos.x),Math.round(pos.y)-1,Math.floor(pos.z)));if(i==null||!inW(pos.x,pos.z))return;const[x,y,z]=cellOf(i),[c,s]=TURN[S.big[i]];pos.x=pos.tx=x+.5-1.2*s;pos.z=pos.tz=z+.5+1.2*c;pos.y=pos.gy=y}
 
 // Goldene Gießkanne: gießt das angetippte Feld und alle rundherum
 function goldCan(h){let n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=S.crops[idx(h.x+a,h.y,h.z+b)];if(c&&!c.w&&stage(c)<2){c.w=1;c.e-=dur(c.c)*.5;n++;floaty('can2','',[h.x+a+.5,h.y+1.4,h.z+b+.5])}}if(n){snd('pop');goto(h.x,h.z)}return n}

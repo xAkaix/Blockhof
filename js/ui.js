@@ -42,7 +42,7 @@ const btn=(d,v,t,off,c='')=>`<button class="go ${c}" data-do="${d}" data-v="${v}
 const can5=i=>Object.entries(i).every(([k,n])=>have(k)>=n*5);
 const bulk=r=>r.c==='Blöcke'||r.c==='Licht';
 // Steht die Figur an einer Werkbank (höchstens 3 Blöcke entfernt)?
-function atBench(r=3){const Y=Math.round(fp?F.y:pos.y),X=Math.floor(pos.x),Z=Math.floor(pos.z);for(let y=Math.max(0,Y-2);y<=Y+2&&y<H;y++)for(let z=Z-r-1;z<=Z+r+1;z++)for(let x=X-r-1;x<=X+r+1;x++)if(inW(x,z)&&at(x,y,z)===B.bench&&Math.hypot(x+.5-pos.x,z+.5-pos.z)<=r+.5)return true;return false}
+function atBench(r=3){const Y=Math.round(fp?F.y:pos.y),X=Math.floor(pos.x),Z=Math.floor(pos.z);for(let y=Math.max(1-DEEP,Y-2);y<=Y+2&&y<H;y++)for(let z=Z-r-1;z<=Z+r+1;z++)for(let x=X-r-1;x<=X+r+1;x++)if(inW(x,z)&&at(x,y,z)===B.bench&&Math.hypot(x+.5-pos.x,z+.5-pos.z)<=r+.5)return true;return false}
 function nearestBench(){let b=null,bd=1e9;for(let i=W.indexOf(B.bench);i>=0;i=W.indexOf(B.bench,i+1)){const c=cellOf(i),d=Math.hypot(c[0]-pos.x,c[2]-pos.z);if(d<bd){bd=d;b=c}}return b}
 // Zur Werkbank laufen; sobald die Figur dort ist, geht sie auf
 let benchGo=false;
