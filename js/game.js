@@ -374,6 +374,7 @@ function tick(t){
   if(!fp&&!deco&&!walk&&checkBelow()){setView(true);tip('Du bist unter der Erde. Hier siehst du alles vom Gang aus.')}
   const bar=$('#bar');
   if(job&&!walk&&!fp&&gap(job)>MINE)goto(job.x,job.z); else
+  for(const o of me.aR.children.slice(2))o.visible=tool!=='hand';   // Werkzeug nur zeigen, wenn eins gewählt ist
   if(job&&!walk){job.p+=dt;swing+=dt*11;me.aR.rotation.x=-1.1+Math.sin(swing)*.8;hit-=dt;if(hit<=0){hit=.3;burst(job.x,job.y,job.z,job.b,3);snd(job.tree?'chop':'dig')}
     jobBox.visible=true;ring(job);const[x,y]=project([job.x+.5,job.y+1.6,job.z+.5]);bar.hidden=false;bar.style.left=x+'px';bar.style.top=y+'px';bar.firstChild.style.width=Math.min(100,job.p/job.T*100)+'%';
     if(job.p>=job.T){const j=job;job=null;finish(j)}}

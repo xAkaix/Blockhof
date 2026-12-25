@@ -69,7 +69,7 @@ function fpTick(dt){
   if(o!==OPEN){[o,OPEN].forEach(i=>i!=null&&markDoor(i));OPEN=o}
   // Hand
   if(job)F.swing=Math.max(F.swing,.01);if(F.swing>0){F.swing+=dt*4;if(F.swing>1)F.swing=job?.01:0}
-  if(q&&F.ground)F.bob+=dt*9;const k=tool==='build'?(have(sel.build)?sel.build:null):tool==='mine'?(S.tools.pick?'pick':null):tool==='field'?(S.tools.hoe?(sel.field==='hoe'?'hoe':sel.field):null):S.tools.axe?'axe':null;
+  if(q&&F.ground)F.bob+=dt*9;const k=tool==='build'?(have(sel.build)?sel.build:null):tool==='mine'?(S.tools.pick?'pick':null):tool==='field'?(S.tools.hoe?(sel.field==='hoe'?'hoe':sel.field):null):null;   // mit der Hand bleibt die Hand leer
   const[dl,...gl_]=lightAt(Math.floor(F.x),Math.floor(F.eye),Math.floor(F.z)),li=Math.min(1,dl+Math.max(...gl_)*.8);arm.children.forEach(o=>o!==held&&o.material.color.set('#ffd0a3').multiplyScalar(li));held.visible=!!k;if(k){held.material=heldMat(k);held.material.color.setScalar(isOrb(ITEMS[k]?.b)?1:li)}const w=Math.sin(F.swing*Math.PI),hh=Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect;
   arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);
 }
