@@ -1,6 +1,6 @@
 // Ich-Perspektive: laufen, springen, umsehen. Regeln und Aktionen bleiben die aus game.js.
 let fp=false; const F={x:24.5,y:9,z:24.5,eye:10.5,vy:0,yaw:0,pitch:-.15,ground:false,swing:0,bob:0}, REACH=6.5;
-const stick={id:null,x:0,y:0,cx:0,cy:0}, keys=new Set, SKY=['#6ccbe0','#bfe8f2'];
+const stick={id:null,x:0,y:0,cx:0,cy:0}, keys=new Set;
 const PASS=new Set([B.gate,B.door,B.doorTop,B.rug,B.pic,B.chair,B.leaves,...Object.keys(ORB).map(Number)]);
 function solid(x,y,z){const b=at(x,y,z);if(!free(b)&&!PASS.has(b))return true;return upper(x,y,z)>0||at(x,y-1,z)===B.fence}
 function blocked(x,y,z){for(let a=Math.floor(x-.28);a<=Math.floor(x+.28);a++)for(let c=Math.floor(z-.28);c<=Math.floor(z+.28);c++)for(let h=Math.floor(y+.01);h<=Math.floor(y+1.65);h++)if(solid(a,h,c))return true;return false}
@@ -39,7 +39,6 @@ function setView(on){
     [F.x,F.y,F.z]=best;F.eye=F.y+1.5;F.vy=0;F.yaw=C.yaw;F.pitch=-.15;
     if(!S.stats['seen:fp']){S.stats['seen:fp']=1;tip('Links laufen, rechts wischen zum Umsehen. Mit dem gelben Auge kommst du zurück.')}
   }else{C.x=F.x;C.z=F.z;C.y=9;C.yaw=F.yaw;pos.path=null;pos.x=pos.tx=F.x;pos.z=pos.tz=F.z;pos.lx=null;offRoof();C.x=pos.x;C.z=pos.z;if(OPEN!=null){markDoor(OPEN);OPEN=null}}
-  scene.background.set(SKY[+on]);scene.fog.color.set(SKY[+on]);scene.fog.near=on?40:80;scene.fog.far=on?125:165;
   arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',on);fit();stickDraw();
 }
 const markDoor=i=>{const[x,,z]=cellOf(i);dirty.add(parcel(x,z))};

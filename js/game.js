@@ -1,7 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
-const fresh=()=>({v:5,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},mute:false});
+const fresh=()=>({v:5,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
@@ -31,17 +31,18 @@ const view=$('#view'), gl=new THREE.WebGLRenderer({canvas:view,antialias:true}),
 scene.background=new THREE.Color('#6ccbe0'); scene.fog=new THREE.Fog('#6ccbe0',70,150);
 gl.setPixelRatio(Math.min(2,devicePixelRatio||1)); gl.shadowMap.enabled=true; gl.shadowMap.type=THREE.PCFShadowMap;
 const sun=new THREE.DirectionalLight('#fff1cf',.62); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0006; sun.shadow.normalBias=.04;
-Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:120}); scene.add(sun,sun.target,new THREE.HemisphereLight('#f2f8ff','#c9b79a',.58));
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:120}); const hemi=new THREE.HemisphereLight('#f2f8ff','#c9b79a',.58); scene.add(sun,sun.target,hemi);
 const tex=new THREE.CanvasTexture(atlas); tex.magFilter=tex.minFilter=THREE.LinearFilter; tex.generateMipmaps=false;
 const mat=new THREE.MeshLambertMaterial({map:tex,vertexColors:true,alphaTest:.5}), matL=new THREE.MeshLambertMaterial({map:tex,vertexColors:true,alphaTest:.5,color:'#a2b0cb'}),
   matW=new THREE.MeshLambertMaterial({map:tex,vertexColors:true,transparent:true,opacity:.72,depthWrite:false}),
   matT=new THREE.MeshLambertMaterial({vertexColors:true}), matP=new THREE.MeshLambertMaterial({vertexColors:true}), matTL=new THREE.MeshLambertMaterial({vertexColors:true,color:'#a2b0cb'});
 treeList=()=>S.trees;
 // Alle Weltflächen kennen Tageslicht (lit.x) und Kugellicht (lit.y)
+const UDAY={value:new THREE.Vector2(1,1)};   // x = Helligkeit des Tages, y = Ausgleich, damit Höhlen nachts nicht dunkler werden
 const RAIN={value:new THREE.Color};   // Farbe der Regenbogenkugeln, wandert langsam im Kreis
-for(const m of[mat,matL,matW,matT,matP,matTL])m.onBeforeCompile=s=>{s.uniforms.uRain=RAIN;
+for(const m of[mat,matL,matW,matT,matP,matTL])m.onBeforeCompile=s=>{s.uniforms.uRain=RAIN;s.uniforms.uDay=UDAY;
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 lit;attribute float rain;varying vec4 vLit;varying float vRain;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLit=lit;vRain=rain;');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vLit;varying float vRain;uniform vec3 uRain;').replace('vec3 outgoingLight =','vec3 orb_=vLit.yzw+uRain*vRain;reflectedLight.indirectDiffuse*=vLit.x;reflectedLight.directDiffuse*=smoothstep(.12,.45,vLit.x);reflectedLight.indirectDiffuse+=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.25)*orb_*(1.-.6*vLit.x)*(1.-.75*smoothstep(.82,1.,vLit.x));{float k_=max(orb_.r,max(orb_.g,orb_.b));if(k_>.01){vec3 t_=mix(vec3(1.),orb_/k_,min(k_,1.)*.4*(1.-.85*smoothstep(.82,1.,vLit.x)));reflectedLight.indirectDiffuse*=t_;reflectedLight.directDiffuse*=t_;}}\nvec3 outgoingLight =')};
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vLit;varying float vRain;uniform vec3 uRain;uniform vec2 uDay;').replace('vec3 outgoingLight =','vec3 orb_=vLit.yzw+uRain*vRain;float day_=vLit.x*uDay.x;reflectedLight.indirectDiffuse*=vLit.x*mix(uDay.y,1.,smoothstep(.2,.45,vLit.x));reflectedLight.directDiffuse*=smoothstep(.12,.45,vLit.x);reflectedLight.indirectDiffuse+=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.25)*orb_*(1.-.6*day_)*(1.-.75*smoothstep(.82,1.,day_));{float k_=max(orb_.r,max(orb_.g,orb_.b));if(k_>.01){vec3 t_=mix(vec3(1.),orb_/k_,min(k_,1.)*.4*(1.-.85*smoothstep(.82,1.,day_)));reflectedLight.indirectDiffuse*=t_;reflectedLight.directDiffuse*=t_;}}\nvec3 outgoingLight =')};
 // weicher Schein um jede Kugel
 const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgb(255 255 255/.9)');r.addColorStop(.35,'rgb(255 255 255/.3)');r.addColorStop(1,'rgb(255 255 255/0)');g.fillStyle=r;g.fillRect(0,0,64,64);
   const o=new THREE.Points(new THREE.BufferGeometry,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),size:1.7,vertexColors:true,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));o.frustumCulled=false;scene.add(o);return o})();
@@ -49,7 +50,8 @@ let rainAt=[];
 function halos(){const p=[],q=[];rainAt=[];for(const i of ORBS){const[x,y,z]=cellOf(i),d=ORB[W[i]];if(cutAt(x,y,z))continue;p.push(x+.5+d[0]*.22,y+.5+d[1]*.22,z+.5+d[2]*.22);if(TINT[ORBC[W[i]]][1][3])rainAt.push(q.length);q.push(...(ORBC[W[i]]?TINT[ORBC[W[i]]][1].slice(0,3):[1,.86,.5]))}halo.geometry.dispose();halo.geometry=new THREE.BufferGeometry;halo.geometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));halo.geometry.setAttribute('color',new THREE.Float32BufferAttribute(q,3));halo.visible=p.length>0}
 const ghost=()=>!fp&&(tool==='build'||tool==='field');
 function ghostTrees(){const g=ghost();if(matT.transparent===g)return;matT.transparent=g;matT.opacity=g?.2:1;matT.depthWrite=!g;matT.needsUpdate=true;chunks.forEach(c=>c[2].castShadow=!g)}
-{const m=new THREE.MeshBasicMaterial({color:'#5cc0d8'}),a=-OFF,b=N-OFF,c=(a+b)/2; // Meer rund um die Welt
+const sea=new THREE.MeshBasicMaterial({color:'#5cc0d8'});
+{const m=sea,a=-OFF,b=N-OFF,c=(a+b)/2; // Meer rund um die Welt
  for(const[x,z,w,d]of[[a-150,c,300,900],[b+150,c,300,900],[c,a-150,N,300],[c,b+150,N,300]]){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,7.84,z);scene.add(o)}}
 const chunks=new Map;   // Landstück -> genaue Flächen, nur in der Nähe (siehe explore.js)
 const newChunk=()=>{const a=new THREE.Mesh(new THREE.BufferGeometry,mat),w=new THREE.Mesh(new THREE.BufferGeometry,matW),l=new THREE.Mesh(new THREE.BufferGeometry,matT),f=new THREE.Mesh(new THREE.BufferGeometry,matP);for(const o of[a,l,f])o.castShadow=o.receiveShadow=true;l.castShadow=!ghost();w.receiveShadow=true;scene.add(a,w,l,f);return[a,w,l,f]};
@@ -324,7 +326,7 @@ function act(p){       // einzelnes Antippen
 
 /* ---------- Kamera und Finger ---------- */
 const C={x:24.5,y:9,z:24.5,d:33,yaw:.62,pitch:.82},ray=new THREE.Raycaster,V=new THREE.Vector3;
-function aim(){leash();C.d=Math.min(60,Math.max(8,C.d));C.pitch=Math.min(1.45,Math.max(.25,C.pitch));const c=Math.cos(C.pitch)*C.d;cam.position.set(C.x+Math.sin(C.yaw)*c,C.y+Math.sin(C.pitch)*C.d,C.z+Math.cos(C.yaw)*c);cam.lookAt(C.x,C.y,C.z);if(fp)fpAim();else cam.updateMatrixWorld();sun.target.position.set(C.x,C.y,C.z);sun.position.set(C.x+22,C.y+42,C.z+14)}
+function aim(){leash();C.d=Math.min(60,Math.max(8,C.d));C.pitch=Math.min(1.45,Math.max(.25,C.pitch));const c=Math.cos(C.pitch)*C.d;cam.position.set(C.x+Math.sin(C.yaw)*c,C.y+Math.sin(C.pitch)*C.d,C.z+Math.cos(C.yaw)*c);cam.lookAt(C.x,C.y,C.z);if(fp)fpAim();else cam.updateMatrixWorld();skyCam()}
 function rayAt(px,py){ray.setFromCamera({x:px/view.clientWidth*2-1,y:1-py/view.clientHeight*2},cam);return ray.ray}
 function pick(px,py){const r=rayAt(px,py),h=raycast(r.origin,r.direction,i=>S.crops[i],ghost());let a=null,ad=0,bd=h?h.t+1:1e9;for(const o of animals){V.set(o.x,o.y+.6*o.m.h,o.z);const d=V.distanceTo(r.origin);if(r.distanceSqToPoint(V)<Math.max(.45*o.m.h**2,fp||tool!=='hand'||o.r?.l===1?0:(20*2*d*Math.tan(cam.fov*Math.PI/360)/view.clientHeight)**2)&&d<bd+(fp?0:.6)&&(!a||r.distanceSqToPoint(V)<ad)){ad=r.distanceSqToPoint(V);a=o}}return a&&tool!=='build'?{a}:h&&{h}}
 const pts=new Map;let g=null,hold;
@@ -386,13 +388,13 @@ function tick(t){
     if(job.p>=job.T){const j=job;job=null;finish(j)}}
   else{me.aR.rotation.x=w;jobBox.visible=!!job;if(job)ring(job);if(!job)bar.hidden=true}
   RAIN.value.setHSL(t/14000%1,.95,.62);RAIN.value.multiplyScalar(1.1);if(rainAt.length){const c=halo.geometry.attributes.color;for(const i of rainAt)c.array.set([RAIN.value.r,RAIN.value.g,RAIN.value.b],i);c.needsUpdate=true}
-  halo.material.opacity=.55+Math.sin(t*.0022)*.07;
+  halo.material.opacity=.55+.35*(1-sky.day)+Math.sin(t*.0022)*.07;
   // Tiere
   animalsTick(dt,t);birdsTick(dt,t);
   for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g&&S.st[k].type==='mill'){const[x,y,z]=cellOf(+k),h=millH(x,y,z);g.scale.setScalar(h<3?.58:h/5);g.position.set(x+.5,y+(h<3?1.42:3.55*h/5),z+(h<3?1.02:1.1));s.position.y=y+h+.5}if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:S.st[k].type==='mill'?.25:0)}
   for(const p of bits)if(p.t>0){p.t-=dt;p.v.y-=dt*9;p.m.position.addScaledVector(p.v,dt);if(p.t<=0)p.m.visible=false}
   if((slow+=dt)>.4){slow=0;for(let i=S.sap.length;i--;){const s=S.sap[i];if(s.e<=now()){S.sap.splice(i,1);const tr={x:s.x,y:s.y,z:s.z,h:3+(Math.random()*3|0)};S.trees.push(tr);growTree(tr);[-3,0,3].forEach(a=>[-3,0,3].forEach(b=>inW(s.x+a,s.z+b)&&dirty.add(parcel(s.x+a,s.z+b))))}}regrow();explore();herdTick();meshCrops();checkHomes();uiTick()}
-  stream();if(dirty.size)remesh();ghostTrees();aim();gl.render(scene,cam);
+  stream();if(dirty.size)remesh();ghostTrees();skyTick(dt,t);aim();gl.render(scene,cam);
 }
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 function start(d){

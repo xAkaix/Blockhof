@@ -75,6 +75,7 @@ function birdsTick(dt,t){
       if(f.t>=1){if(f.to.air)nextFlight(b);else if(gone(f.to)){b.fly=null;nextFlight(b)}else settle(b,f.to)}
     }else{
       b.wait-=dt;const q=b.on;
+      if(b.wait<0&&sky.night)b.wait=3+Math.random()*4;   // nachts bleiben sie sitzen
       if(b.wait<0||gone(q)||shy(q.x,q.z)&&Math.abs(q.y-pos.y)<2.5){nextFlight(b);continue}   // läuft jemand heran, fliegt er auf
       if((b.look-=dt)<0){b.look=.8+Math.random()*2.6;b.want=b.yaw+(Math.random()-.5)*1.8;if(Math.random()<.45)b.hop=1}
       let d=b.want-b.yaw;b.yaw+=d*Math.min(1,dt*9);b.hop=Math.max(0,b.hop-dt*4);

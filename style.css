@@ -182,3 +182,8 @@ img{display:block;pointer-events:none}
 @media(max-width:800px){.low #side{gap:4px}.low #side button{width:53px;font-size:10px}.low #side .s{width:40px}.low #side .k,.low #side [data-a=turn]{width:48px}}
 .lk{flex:none;display:grid;justify-items:center;font-size:13px;font-weight:600;gap:1px}.lk img{width:26px;height:26px}.proj>.lk{display:flex;align-items:center;gap:6px;font-size:15px}
 .mst{background:#ffe3a0}
+
+/* Uhr und Wetter */
+#sky{position:fixed;top:66px;right:10px;height:36px;display:flex;align-items:center;gap:5px;background:rgb(74 48 36/.82);color:#fff;border-radius:13px;padding:0 10px 0 6px;font:400 16px/1 var(--px);font-variant-numeric:tabular-nums}
+#sky img{width:25px;height:25px}#sky:empty{display:none}
+.low #sky{top:69px;right:70px}.deco #sky{display:none}
