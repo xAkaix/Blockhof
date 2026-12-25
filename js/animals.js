@@ -20,7 +20,7 @@ function dropAnimal(a){scene.remove(a.m);if(a.tie)scene.remove(a.tie);if(a.s)sce
 function floodPen(x,y,z){
   x=Math.floor(x);z=Math.floor(z);if(!owned(x,z))return null;const y0=standY(x,z,Math.round(y));if(y0==null)return null;
   const cells=new Map([[col(x,z),y0]]),q=[[x,y0,z]],st=new Set;
-  while(q.length){const[a,h,c]=q.pop();for(const[d,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=a+d,Z=c+e,b=inW(X,Z)?at(X,h,Z):B.stone;if(b===B.part&&PARTS.has(idx(X,h,Z)))st.add(PARTS.get(idx(X,h,Z)));else if(SIZE[b])st.add(idx(X,h,Z));
+  while(q.length){const[a,h,c]=q.pop();for(const[d,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=a+d,Z=c+e,b=inW(X,Z)?at(X,h,Z):B.stone;if(b===B.part&&PARTS.has(idx(X,h,Z))){const i=PARTS.get(idx(X,h,Z));if(STALL(W[i]))st.add(i)}else if(STALL(b))st.add(idx(X,h,Z));
     if(!inW(X,Z)||cells.has(col(X,Z)))continue;const f=standY(X,Z,h);if(f==null||Math.abs(f-h)>1)continue;if(!owned(X,Z))return null;cells.set(col(X,Z),f);q.push([X,f,Z])}}
   if(cells.size<3)return null;const n=b=>[...st].filter(i=>W[i]===b).length;
   return{cells,coop:n(B.coop),barn:n(B.barn),room:cells.size+[...st].reduce((n,i)=>n+(i in S.big?SIZE[W[i]][0]*SIZE[W[i]][1]:0),0)+10*Math.min(3,st.size)}}

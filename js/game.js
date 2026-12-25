@@ -120,7 +120,7 @@ function standY(x,z,y){x=Math.floor(x);z=Math.floor(z);for(let h=y+1;h>=y-2;h--)
 function syncDecor(){
   for(const k in decor)if(!S.st[k]){decor[k].forEach(o=>scene.remove(o));delete decor[k]}
   for(const k in S.st){const s=S.st[k],[x,y,z]=cellOf(+k);
-    if(MAKE[s.type]&&!decor[k]){const o=[spr()];o[0].position.set(x+.5,y+(s.type==='mill'?2.5:1.45),z+.5);if(s.type==='mill'){const g=grp();for(let i=0;i<4;i++){const q=grp(cyl('#8a5e3a',0,.9,0,.045,1.8,.045),ball('#fffaf0',.17,1.15,0,.2,.68,.03),...[.7,1.05,1.4].map(h=>cyl('#c98b52',.17,h,.03,.02,.34,.02,0,Math.PI/2)));q.rotation.z=i*Math.PI/2;g.add(q)}g.add(ball('#8a5e3a',0,0,.05,.16),ball('#ffcf4a',0,0,.18,.07));scene.add(g);o.push(g)}decor[k]=o}
+    if(MAKE[s.type]&&!decor[k]){const o=[spr()];o[0].position.set(x+.5,y+(s.type==='mill'?2.5:+k in S.big?5.4:1.45),z+.5);if(s.type==='mill'){const g=grp();for(let i=0;i<4;i++){const q=grp(cyl('#8a5e3a',0,.9,0,.045,1.8,.045),ball('#fffaf0',.17,1.15,0,.2,.68,.03),...[.7,1.05,1.4].map(h=>cyl('#c98b52',.17,h,.03,.02,.34,.02,0,Math.PI/2)));q.rotation.z=i*Math.PI/2;g.add(q)}g.add(ball('#8a5e3a',0,0,.05,.16),ball('#ffcf4a',0,0,.18,.07));scene.add(g);o.push(g)}decor[k]=o}
   }}
 const NAME_=b=>ITEMS[Object.keys(ITEMS).find(k=>ITEMS[k].b===b)].n;
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=60?(s/60|0)+':'+String(s%60).padStart(2,'0'):s+' s'};
@@ -230,7 +230,7 @@ function place(x,y,z,quiet,face){
   if(!free(b)&&animals.some(a=>Math.floor(a.x)===x&&Math.floor(a.z)===z&&Math.abs(a.y-y)<1)){if(!quiet)tip('Da steht gerade ein Tier.');return false}
   if(cutAt(x,y,z)){if(!quiet)tip('Hier steht schon eine Wand, sie ist nur ausgeblendet.');return false}
   if(SIZE[b])return !quiet&&placeBig(x,y,z,k);
-  if(at(x,y,z)===B.part){if(!quiet)tip('Hier steht schon ein Stall.');return false}
+  if(at(x,y,z)===B.part){if(!quiet)tip('Hier steht schon ein Gebäude.');return false}
   if(!inW(x,z)||y>=H-2||!free(at(x,y,z))||occupied(x,y,z))return false;
   if(upper(x,y,z)){if(!quiet)tip('Hier steht schon ein hohes Gebäude.');return false}
   {const n=b===B.door?2:TALLH[b]||1;for(let k=1;k<n;k++)if(y+k>=H||!free(at(x,y+k,z))||upper(x,y+k,z)){if(!quiet)tip(n>2?`Darüber müssen ${n-1} Blöcke frei sein.`:'Darüber muss ein Block frei sein.');return false}}
@@ -245,7 +245,7 @@ function place(x,y,z,quiet,face){
   return true;
 }
 // Ställe: sucht rund um das angetippte Feld einen Platz, auf dem der ganze Grundriss frei ist. old = kleiner Stall, der dabei ersetzt wird
-const bigTip=b=>`Der ${NAME_(b)} braucht ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder auf deinem Land und ${SIZE[b][2]} Blöcke Höhe.`;
+const bigTip=b=>`${b===B.dairy?'Die':'Der'} ${NAME_(b)} braucht ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder auf deinem Land und ${SIZE[b][2]} Blöcke Höhe.`;
 function bigBlock(x,y,z,b,k,old){
   for(const[a,c]of floorOf(x,z,b,k)){if(!inW(a,c)||!owned(a,c)||y+SIZE[b][2]>=H)return bigTip(b);
     const g=at(a,y-1,c);if(free(g)||TALL.has(g)||occupied(a,y,c))return bigTip(b);
@@ -270,10 +270,10 @@ function tryBig(x,y,z,b,k,old){
 function clearBig(i){if(!(i in S.big))return;for(const[c,a]of PARTS)if(a===i&&c!==i&&W[c]===B.part)set(...cellOf(c),0);delete S.big[i];readParts()}
 function placeBig(x,y,z,k){
   const b=ITEMS[k].b,r=findBig(x,y,z,b);if(!Array.isArray(r)){tip(r);snd('no');return false}
-  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();if(!pensFor(b===B.coop?'hen':'cow',[[r[0],y,r[1]]]).length)tip(`Jetzt den ${NAME_(b)} einzäunen, so groß du magst. Vergiss das Gatter nicht.`);return true}
+  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;if(MAKE[k]){S.st[idx(r[0],y,r[1])]={type:k,q:[]};syncDecor()}undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();if(STALL(b)&&!pensFor(b===B.coop?'hen':'cow',[[r[0],y,r[1]]]).length)tip(`Jetzt den ${NAME_(b)} einzäunen, so groß du magst. Vergiss das Gatter nicht.`);return true}
 function growStall(x,y,z,b){
-  const r=findBig(x,y,z,b,idx(x,y,z));if(!Array.isArray(r))return tip(r===bigTip(b)?`Dein ${NAME_(b)} kann größer werden. Dafür braucht er ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder und ${SIZE[b][2]} Blöcke Höhe.`:r);
-  if(!tryBig(r[0],y,r[1],b,r[2],idx(x,y,z)))return;snd('place');tip(`Dein ${NAME_(b)} ist jetzt richtig groß.`)}
+  const r=findBig(x,y,z,b,idx(x,y,z));if(!Array.isArray(r))return tip(r===bigTip(b)?`${b===B.dairy?'Deine':'Dein'} ${NAME_(b)} kann größer werden. Dafür braucht es ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder und ${SIZE[b][2]} Blöcke Höhe.`:r);
+  if(!tryBig(r[0],y,r[1],b,r[2],idx(x,y,z)))return;snd('place');{const o=idx(x,y,z),s=S.st[o];if(s){delete S.st[o];syncDecor();S.st[idx(r[0],y,r[1])]=s;syncDecor()}}tip(`${b===B.dairy?'Deine':'Dein'} ${NAME_(b)} ist jetzt richtig groß.`)}
 // Abstand zum ganzen Stall und Weg zu seiner Tür
 const bigCol=(x,z)=>Object.keys(S.big).find(i=>{const c=cellOf(+i);return c[0]===x&&c[2]===z});
 function undoLast(){const u=undo.pop();if(!u)return tip('Nichts zum Rückgängigmachen.');const[x,y,z,b,k]=u;if(at(x,y,z)!==b)return undoLast();const i=idx(x,y,z);if(S.st[i]?.q?.length)return tip('Hier wird schon gearbeitet.');delete S.st[i];clearBig(i);syncDecor();if(b===B.door)set(x,y+1,z,0);set(x,y,z,0);dropOrbs(x,y,z);give(k,1,[x+.5,y+1,z+.5]);snd('dig')}
@@ -302,9 +302,9 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.chest)return openChest(h);
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
-  if(SIZE[h.b]&&led().length){const p=pensFor(h.b===B.coop?'hen':'cow',[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
-  if(SIZE[h.b]&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
-  if(SIZE[h.b]){const k=h.b===B.coop?'hen':'cow',p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
+  if(STALL(h.b)&&led().length){const p=pensFor(h.b===B.coop?'hen':'cow',[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
+  if(STALL(h.b)&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
+  if(STALL(h.b)){const k=h.b===B.coop?'hen':'cow',p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
   if(h.b===B.door||h.b===B.doorTop)return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
   if(leadTo(h))return;
   const c=S.crops[i];if(c){if(harvest(h.x,h.y,h.z))return;if(S.tools.can&&!c.w){c.w=1;c.e-=dur(c.c)*.3;floaty('can','',[h.x+.5,h.y+1.4,h.z+.5]);snd('pop');goto(h.x,h.z);return}return tip(`${ITEMS[c.c].n}: reif in ${clock(c.e-now())}`)}

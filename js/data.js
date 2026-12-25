@@ -48,7 +48,7 @@ const CRAFT = [
   {c:'Blöcke',o:'brick',q:4,i:{dirt:3,coal:1},l:4,w:1}, {c:'Blöcke',o:'roof',q:4,i:{dirt:3,coal:1},l:5,w:1},
   {c:'Blöcke',o:'plaster',q:4,i:{sand:2,cobble:1},l:6,w:1},
   {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1,d:'5 Blöcke hoch, für Mehl und Tierfutter'}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'3 × 2 Felder groß. Zuerst bauen, dann einzäunen, dann Hühner holen'},
-  {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'5 × 4 Felder groß. Zuerst bauen, dann einzäunen, dann Kühe holen'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1},
+  {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'5 × 4 Felder groß. Zuerst bauen, dann einzäunen, dann Kühe holen'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1,d:'3 × 3 Felder groß, 5 Blöcke hoch. Macht Butter und Käse'},
   {c:'Möbel',o:'table',q:1,i:{plank:4},l:1,w:1}, {c:'Möbel',o:'chair',q:1,i:{plank:2},l:1,w:1},
   {c:'Möbel',o:'bed2',q:1,i:{plank:4,straw:2},l:2,w:1}, {c:'Möbel',o:'rug',q:1,i:{straw:2},l:2,w:1}, {c:'Möbel',o:'shelf',q:1,i:{plank:6},l:3,w:1},
   {c:'Möbel',o:'stove',q:1,i:{cobble:8,coal:1},l:3,w:1}, {c:'Möbel',o:'barrel',q:1,i:{plank:5},l:3,w:1}, {c:'Möbel',o:'hearth',q:1,i:{cobble:10,coal:2},l:4,w:1},

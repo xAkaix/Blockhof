@@ -10,9 +10,9 @@ for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P)
 const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.cactus,B.crystal,B.chest]), MODEL=new Set([B.part,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.mill,B.coop,B.barn,B.part]), TALLH={[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
-// Ställe stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
+// Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
 // S.big merkt sich je Stall die Blickrichtung 0 bis 3 (+z, -x, -z, +x), PARTS führt von jeder Zelle zum Stall. Alte Ställe ohne Eintrag bleiben klein.
-const SIZE={[B.coop]:[3,2,3],[B.barn]:[5,4,5]}, PARTS=new Map, TURN=[[1,0],[0,1],[-1,0],[0,-1]];
+const SIZE={[B.coop]:[3,2,3],[B.barn]:[5,4,5],[B.dairy]:[3,3,5]}, STALL=b=>b===B.coop||b===B.barn, PARTS=new Map, TURN=[[1,0],[0,1],[-1,0],[0,-1]];
 function floorOf(x,z,b,k){const[w,d]=SIZE[b],[c,s]=TURN[k],l=[];for(let v=0;v>-d;v--)for(let u=-(w>>1);u<=w>>1;u++)l.push([x+u*c-v*s,z+u*s+v*c]);return l}
 function readParts(){PARTS.clear();for(const i in S.big){const[x,y,z]=cellOf(+i),b=W[i];if(!SIZE[b]){delete S.big[i];continue}for(const[a,c]of floorOf(x,z,b,S.big[i]))for(let h=0;h<SIZE[b][2];h++)PARTS.set(idx(a,y+h,c),+i)}}
 // Gehört die Zelle zum oberen Teil eines hohen Gebäudes? Liefert, wie viele Felder darunter es steht, sonst 0

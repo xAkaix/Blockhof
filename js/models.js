@@ -5,6 +5,7 @@ const house=l=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(l.map(p=>new T
 GEO.box=new THREE.BoxGeometry(1,1,1);
 GEO.barn=house([[-2.15,0],[2.15,0],[2.15,2.55],[1.5,3.85],[0,4.6],[-1.5,3.85],[-2.15,2.55]]);
 GEO.coop=house([[-1.15,.45],[1.15,.45],[1.15,1.75],[0,2.65],[-1.15,1.75]]);
+GEO.dairy=house([[-1.3,0],[1.3,0],[1.3,3],[0,4.55],[-1.3,3]]);
 const _c=new THREE.Color,_m=new THREE.Matrix4,_q=new THREE.Quaternion,_e=new THREE.Euler,_v=new THREE.Vector3,_s=new THREE.Vector3,_p=new THREE.Vector3;
 class Plain extends Mesh_ {
   // Form k, Farbe, Mitte, Größe, Drehung; Unterseiten werden etwas dunkler gemalt
@@ -131,6 +132,25 @@ function stallModel(m,b,x,y,z,k){
     a('box',cream,0,3.3,F+.03,1.06,1,.08);a('box','#4d3228',0,3.3,F+.05,.84,.78,.08);a('ball','#f2c95c',0,3.06,F+.08,.4,.22,.1);a('ball','#ffdf86',.14,3.17,F+.1,.2,.12,.08);
     a('cyl','#8a5e3a',0,4.28,F+.2,.06,.5,.06,Math.PI/2,Math.PI/2);a('cyl','#8d95a4',0,4.1,F+.36,.02,.36,.02);
     a('cyl','#7b656e',0,4.78,V,.1,D+.5,.1,Math.PI/2,Math.PI/2);return}
+  if(b===B.dairy){   // Molkerei: heller Putz, blaues Dach, Vordach, Milchkannen und Edelstahltank
+    const V=-1.35,D=2.1,F=V+D/2,cream='#fff6e2',line='#e8dcc2',blue='#5b8fd0',deep='#4a7cbc',steel='#dfe5ec',rim='#aab4c2';
+    const can=(u,v,q)=>{a('cyl',steel,u,.3*q,v,.17*q,.6*q,.17*q);a('ball',steel,u,.6*q,v,.17*q,.14*q,.17*q);a('cyl',rim,u,.75*q,v,.09*q,.14*q,.09*q);a('ball',rim,u,.84*q,v,.12*q,.05*q,.12*q);a('cyl',blue,u,.32*q,v,.176*q,.1*q,.176*q)};
+    const win=(u,h,w,q)=>{a('box',blue,u,h,F+.03,w+.16,q+.16,.08);a('box','#a9dcf0',u,h,F+.05,w,q,.08);a('box',cream,u,h,F+.09,.05,q,.04);a('box',cream,u,h,F+.09,w,.05,.04)};
+    a('box','#aeb5c0',0,.2,V,2.74,.4,D+.14);a('dairy',cream,0,0,V,1,1,D);a('box','#aeb5c0',0,.04,-.05,2.74,.08,.95);
+    a('box',blue,0,2.3,V,2.66,.12,D+.06);
+    for(const e of[-1,1]){roof(e*1.6,2.72,0,4.62,V,D+.4,blue,deep);for(const f of[F+.21,V-D/2-.21])bar(cream,e*1.6,2.72,0,4.64,f,.15,.07);
+      for(const f of[F,V-D/2])a('cyl',line,e*1.28,1.6,f,.08,2.9,.08);
+      a('box',blue,e*1.31,1.4,V,.06,.86,.86);a('box','#a9dcf0',e*1.33,1.4,V,.06,.7,.7);a('box',cream,e*1.35,1.4,V,.05,.05,.7);a('box',cream,e*1.35,1.4,V,.05,.7,.05)}
+    a('cyl',deep,0,4.68,V,.09,D+.42,.09,Math.PI/2,Math.PI/2);
+    // Tür mit Vordach
+    a('box',blue,-.45,1.02,F+.03,.92,1.56,.08);a('box','#8a5e3a',-.45,.98,F+.06,.74,1.44,.08);a('ball','#ffcf4a',-.18,.95,F+.12,.05);win(.66,1.3,.6,.7);
+    for(let i=0;i<8;i++)a('box',i%2?cream:blue,-1.155+i*.33,1.98-.02,F+.26,.33,.07,.56);for(let i=0;i<8;i++)a('ball',i%2?cream:blue,-1.155+i*.33,1.93,F+.53,.165,.1,.05);
+    win(-.55,2.78,.5,.55);win(.55,2.78,.5,.55);
+    // Schild mit Milchtropfen
+    a('cyl',blue,0,3.62,F+.03,.36,.08,.36,Math.PI/2,Math.PI/2);a('cyl',cream,0,3.62,F+.06,.29,.08,.29,Math.PI/2,Math.PI/2);a('ball',blue,0,3.56,F+.11,.12,.12,.03);a('cone',blue,0,3.71,F+.11,.095,.22,.03);
+    // Schornstein aus Stahl
+    a('cyl',rim,.72,4.25,V-.5,.13,1.15,.13);a('cyl',steel,.72,4.84,V-.5,.19,.1,.19);
+    can(1.05,.08,1.15);can(.68,.22,.95);can(-1.14,.1,1.05);return}
   // Hühnerstall auf Stelzen mit Leiter, Fenster und Nestkasten
   const V=-.72,D=1.3,F=V+D/2,wall='#f2d08c',line='#dcb56c',cream='#fff6e2',red='#e0604c';
   for(const u of[-1,1])for(const v of[V-.5,V+.5])a('cyl','#8a5e3a',u,.25,v,.08,.5,.08);
