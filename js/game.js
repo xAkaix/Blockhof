@@ -1,7 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
-const fresh=()=>({v:5,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
+const fresh=()=>({v:6,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
@@ -17,7 +17,7 @@ setInterval(save,8000);addEventListener('visibilitychange',()=>document.hidden&&
 
 /* ---------- Ton ---------- */
 let AC;
-const NOTE={cluck:[[620,.05,'triangle'],[470,.07,'triangle']],moo:[[165,.16,'sawtooth'],[125,.3,'sawtooth']],chop:[[150,.07,'square']],place:[[240,.05,'triangle'],[330,.05,'triangle']],dig:[[110,.06,'sawtooth']],pop:[[520,.06,'sine'],[780,.08,'sine']],coin:[[880,.06,'square'],[1320,.12,'square']],no:[[140,.12,'square']],level:[[523,.1,'square'],[659,.1,'square'],[784,.1,'square'],[1046,.25,'square']]};
+const NOTE={baa:[[330,.07,'sawtooth'],[300,.07,'sawtooth'],[325,.07,'sawtooth'],[285,.14,'sawtooth']],cluck:[[620,.05,'triangle'],[470,.07,'triangle']],moo:[[165,.16,'sawtooth'],[125,.3,'sawtooth']],chop:[[150,.07,'square']],place:[[240,.05,'triangle'],[330,.05,'triangle']],dig:[[110,.06,'sawtooth']],pop:[[520,.06,'sine'],[780,.08,'sine']],coin:[[880,.06,'square'],[1320,.12,'square']],no:[[140,.12,'square']],level:[[523,.1,'square'],[659,.1,'square'],[784,.1,'square'],[1046,.25,'square']]};
 function snd(k){if(S.mute||!AC)return;let t=AC.currentTime;for(const[f,d,w]of NOTE[k]){const o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.value=f*(k==='chop'||k==='dig'?.9+Math.random()*.2:1);g.gain.setValueAtTime(w==='sine'||w==='triangle'?.13:.04,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.8}}
 
 /* ---------- Szene ---------- */
@@ -84,7 +84,7 @@ const ring=j=>{const q=1+Math.sin(performance.now()*.008)*.05;jobBox.scale.set(q
 // Splitter
 const bits=[...Array(40)].map(()=>{const m=ball('#fff',0,0,0,.09);m.visible=false;m.castShadow=false;scene.add(m);return{m,r:m.scale.x,v:new THREE.Vector3,t:0}});let bi=0;
 const BC={[B.tree]:'#a5744a',[B.leaves]:'#7cc257',[B.grass]:'#86c95a',[B.dirt]:'#b98a5c',[B.sand]:'#f3dfa8',[B.plank]:'#dba56c',[B.farm]:'#8a5d3b',[B.straw]:'#f0cd6a'};FURN.forEach(b=>BC[b]='#c8955a');
-Object.assign(BC,{[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
+Object.assign(BC,{[B.wool]:'#6d9fd8',[B.woolW]:'#f7f1e6',[B.woolR]:'#dd5b50',[B.woolY]:'#f5c945',[B.fold]:'#dba56c',[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
 function burst(x,y,z,b,n=6){for(let i=0;i<n;i++){const p=bits[bi++%40];p.m.material.color.set(BC[b]||'#9b9ea6');p.m.scale.setScalar(p.r*(BLOOM(b)?.5:1));p.m.position.set(x+.2+Math.random()*.6,y+.2+Math.random()*.6,z+.2+Math.random()*.6);p.v.set((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3);p.t=.6;p.m.visible=true}}
 // Blasen über Tieren und Maschinen
 const sprM={};function bubble(k){if(!sprM[k]){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c),im=new Image;im.onload=()=>{const k=pen(g);g.scale(2,2);k.E('rgb(90 58 40/.35)',32,31,28,28);k.P('#fffaf0','M24 54l8 9 8-9z');k.E('#fffaf0',32,29,27,27);g.drawImage(im,11,8,42,42);t.needsUpdate=true};im.src=IC[k];sprM[k]=new THREE.SpriteMaterial({map:t,depthTest:false,fog:false})}return sprM[k]}
@@ -117,7 +117,13 @@ beast={
  cow:()=>{const h=grp(ball('#fff8ec',0,.85,0,.52,.5,.72),ball('#a5704a',.3,1.05,.2,.27,.27,.3),ball('#a5704a',-.28,.9,-.3,.28,.32,.32),ball('#a5704a',.1,1.22,-.3,.22,.16,.24),ball('#fff8ec',0,1.22,.72,.31,.3,.27),ball('#a5704a',-.16,1.32,.76,.17,.19,.2),ball('#ffc0b4',0,1.08,.92,.23,.16,.15),ball('#c98078',-.08,1.1,1.055,.03),ball('#c98078',.08,1.1,1.055,.03),
    ball('#4a3226',-.13,1.3,.95,.045,.06,.03),ball('#4a3226',.13,1.3,.95,.045,.06,.03),ball('#fff',-.115,1.325,.975,.016),ball('#fff',.145,1.325,.975,.016),ball('#a5704a',-.37,1.32,.66,.15,.07,.06,0,.35),ball('#fff8ec',.37,1.32,.66,.15,.07,.06,0,-.35),cone('#f1dcb4',-.15,1.55,.66,.05,.16,.05,0,.3),cone('#f1dcb4',.15,1.55,.66,.05,.16,.05,0,-.3),ball('#f6cf5a',0,.9,.86,.08,.09,.08),
    ball('#ffc0b4',0,.42,-.22,.2,.12,.2),cyl('#fff8ec',0,.95,-.74,.025,.45,.025,.35),ball('#a5704a',0,.73,-.83,.06,.09,.06));
-   h.L=[[-.25,.36],[.25,.36],[-.25,-.38],[.25,-.38]].map(([x,z])=>limb(x,.45,z,cyl('#fff8ec',0,-.16,0,.1,.4,.1),ball('#6b4a38',0,-.38,.01,.12,.08,.13)));h.add(...h.L);h.h=1.75;return h}};
+   h.L=[[-.25,.36],[.25,.36],[-.25,-.38],[.25,-.38]].map(([x,z])=>limb(x,.45,z,cyl('#fff8ec',0,-.16,0,.1,.4,.1),ball('#6b4a38',0,-.38,.01,.12,.08,.13)));h.add(...h.L);h.h=1.75;return h},
+ // Schaf: frisch geschoren schmal, das Vlies h.F ist ein eigenes Netz und wächst mit jeder Fütterung
+ sheep:()=>{const w='#fffaf0',f='#f2d6bd',h=grp(ball('#f8e6d6',0,.64,-.06,.26,.25,.43),ball('#f8e6d6',0,.8,.36,.15,.2,.2,.5),ball(f,0,.94,.6,.18,.2,.21),ball(f,0,.87,.75,.13,.115,.12),ball('#d98f86',0,.9,.862,.045,.03,.02),
+   ball(f,-.25,.97,.54,.13,.05,.075,0,.35),ball(f,.25,.97,.54,.13,.05,.075,0,-.35),ball('#fff',-.12,1,.725,.05,.058,.04),ball('#fff',.12,1,.725,.05,.058,.04),ball('#3a2c26',-.125,.995,.755,.03,.038,.02),ball('#3a2c26',.125,.995,.755,.03,.038,.02),
+   ball(w,0,1.13,.52,.15,.1,.14),ball(w,-.1,1.1,.55,.09,.08,.09),ball(w,.1,1.1,.55,.09,.08,.09),ball(w,0,1.09,.64,.09,.07,.07),ball(w,0,.66,-.5,.08,.09,.08));
+   h.F=grp(ball(w,0,0,0,.33,.31,.43));for(let i=0;i<34;i++){const y=1-(i+.5)/17,r=Math.sqrt(1-y*y),a=i*2.4;const o=ball(i%3?w:'#f3ead9',Math.cos(a)*r*.33,y*.31,Math.sin(a)*r*.43,.115,.11,.115);o.geometry=GEO.lo;h.F.add(o)}
+   h.L=[[-.15,.24],[.15,.24],[-.15,-.32],[.15,-.32]].map(([x,z])=>limb(x,.46,z,cyl(f,0,-.18,0,.055,.36,.055),ball('#5a4640',0,-.4,.015,.07,.06,.085)));h.add(...h.L);h.h=1.4;return h}};
 function standY(x,z,y){x=Math.floor(x);z=Math.floor(z);for(let h=y+1;h>=y-2;h--)if(free(at(x,h,z))&&at(x,h,z)!==B.water&&!free(at(x,h-1,z))&&at(x,h-1,z)!==B.fence&&at(x,h-1,z)!==B.gate&&!TALL.has(at(x,h-1,z)))return h;return null}
 function syncDecor(){
   for(const k in decor)if(!S.st[k]){decor[k].forEach(o=>scene.remove(o));delete decor[k]}
@@ -276,7 +282,7 @@ function tryBig(x,y,z,b,k,old){
 function clearBig(i){if(!(i in S.big))return;for(const[c,a]of PARTS)if(a===i&&c!==i&&W[c]===B.part)set(...cellOf(c),0);delete S.big[i];readParts();syncGlass()}
 function placeBig(x,y,z,k){
   const b=ITEMS[k].b,r=findBig(x,y,z,b);if(!Array.isArray(r)){tip(r);snd('no');return false}
-  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;if(MAKE[k]){S.st[idx(r[0],y,r[1])]={type:k,q:[]};syncDecor()}undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();if(STALL(b)&&!pensFor(b===B.coop?'hen':'cow',[[r[0],y,r[1]]]).length)tip(`Jetzt den ${NAME_(b)} einzäunen, so groß du magst. Vergiss das Gatter nicht.`);return true}
+  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;if(MAKE[k]){S.st[idx(r[0],y,r[1])]={type:k,q:[]};syncDecor()}undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();if(STALL(b)&&!pensFor(kindOf(b),[[r[0],y,r[1]]]).length)tip(`Jetzt den ${NAME_(b)} einzäunen, so groß du magst. Vergiss das Gatter nicht.`);return true}
 function growStall(x,y,z,b){
   const r=findBig(x,y,z,b,idx(x,y,z));if(!Array.isArray(r))return tip(r===bigTip(b)?`${b===B.dairy?'Deine':'Dein'} ${NAME_(b)} kann größer werden. Dafür braucht es ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder und ${SIZE[b][2]} Blöcke Höhe.`:r);
   if(!tryBig(r[0],y,r[1],b,r[2],idx(x,y,z)))return;snd('place');{const o=idx(x,y,z),s=S.st[o];if(s){delete S.st[o];syncDecor();S.st[idx(r[0],y,r[1])]=s;syncDecor()}}tip(`${b===B.dairy?'Deine':'Dein'} ${NAME_(b)} ist jetzt richtig groß.`)}
@@ -307,9 +313,9 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.chest)return openChest(h);
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
-  if(STALL(h.b)&&led().length){const p=pensFor(h.b===B.coop?'hen':'cow',[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
+  if(STALL(h.b)&&led().length){const p=pensFor(kindOf(h.b),[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
   if(STALL(h.b)&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
-  if(STALL(h.b)){const k=h.b===B.coop?'hen':'cow',p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
+  if(STALL(h.b)){const k=kindOf(h.b),p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
   if(h.b===B.door||h.b===B.doorTop)return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
   if(h.b===B.tower)return climb(i);
   if(h.b===B.balloon)return balloonSheet();
@@ -399,7 +405,7 @@ function tick(t){
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 function start(d){
   let raw=d?.save;if(!raw)try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}
-  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}   // zwei neue Aufgaben eingeschoben
+  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}   // zwei neue Aufgaben eingeschoben
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);while(S.orders.length<orderMax())S.orders.push(newOrder());

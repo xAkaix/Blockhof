@@ -9,7 +9,7 @@ const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, p
   orbUp:45, orbE:46, orbW:47, orbS:48, orbN:49,
   flowerB:50, lampR:51, lampB:57, lampG:63, lampV:69,
   roseR:75, roseP:76, roseW:77, roseY:78, roseK:79,
-  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105, well:106, glasshouse:107, tower:108, gnome:109, sun:110, goldhen:111, gold:112, goldcow:113, fountain:114, balloon:115, castle:116 };   // Kugeln belegen wieder je 6 Nummern, bis 102
+  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105, well:106, glasshouse:107, tower:108, gnome:109, sun:110, goldhen:111, gold:112, goldcow:113, fountain:114, balloon:115, castle:116, fold:117, woolW:118, woolR:119, woolY:120 };   // Kugeln belegen wieder je 6 Nummern, bis 102
 //   // bunte Kugeln belegen je 6 Nummern (51 bis 74), Reihenfolge wie bei ORB
 // Leuchtkugeln: lamp am Boden, orbUp an der Decke, die übrigen an Wänden
 
@@ -20,11 +20,11 @@ const ITEMS = {
   path:{n:'Kiesweg',b:B.path}, glass:{n:'Glas',b:B.glass}, lamp:{n:'Leuchtkugel',b:B.lamp}, lampR:{n:'Rote Leuchtkugel',b:B.lampR}, lampB:{n:'Blaue Leuchtkugel',b:B.lampB},
   lampG:{n:'Grüne Leuchtkugel',b:B.lampG}, lampV:{n:'Lila Leuchtkugel',b:B.lampV},
   lampP:{n:'Rosa Leuchtkugel',b:B.lampP}, lampW:{n:'Weiße Leuchtkugel',b:B.lampW}, lampK:{n:'Regenbogen\u00adkugel',b:B.lampK}, brick:{n:'Ziegel',b:B.brick},
-  roof:{n:'Dachziegel',b:B.roof}, plaster:{n:'Putz',b:B.plaster}, wool:{n:'Blaue Wolle',b:B.wool},
+  roof:{n:'Dachziegel',b:B.roof}, plaster:{n:'Putz',b:B.plaster}, wool:{n:'Blaue Wolle',b:B.wool}, woolW:{n:'Weiße Wolle',b:B.woolW}, woolR:{n:'Rote Wolle',b:B.woolR}, woolY:{n:'Gelbe Wolle',b:B.woolY},
   sapling:{n:'Setzling'}, flower:{n:'Mohnblume',b:B.flower}, flowerY:{n:'Butterblume',b:B.flowerY}, flowerB:{n:'Kornblume',b:B.flowerB},
   roseR:{n:'Rote Rose',b:B.roseR}, roseP:{n:'Rosa Rose',b:B.roseP}, roseW:{n:'Weiße Rose',b:B.roseW}, roseY:{n:'Gelbe Rose',b:B.roseY}, roseK:{n:'Schwarze Rose',b:B.roseK},
   bench:{n:'Werkbank',b:B.bench}, mill:{n:'Mühle',b:B.mill}, oven:{n:'Backofen',b:B.oven}, dairy:{n:'Molkerei',b:B.dairy},
-  coop:{n:'Hühnerstall',b:B.coop}, barn:{n:'Kuhstall',b:B.barn}, well:{n:'Brunnen',b:B.well}, glasshouse:{n:'Gewächshaus',b:B.glasshouse}, tower:{n:'Aussichtsturm',b:B.tower},
+  coop:{n:'Hühnerstall',b:B.coop}, barn:{n:'Kuhstall',b:B.barn}, fold:{n:'Schafstall',b:B.fold}, well:{n:'Brunnen',b:B.well}, glasshouse:{n:'Gewächshaus',b:B.glasshouse}, tower:{n:'Aussichtsturm',b:B.tower},
   gnome:{n:'Gartenzwerg',b:B.gnome}, sun:{n:'Sonnenblume',b:B.sun}, goldhen:{n:'Goldenes Huhn',b:B.goldhen}, gold:{n:'Goldblock',b:B.gold}, goldcow:{n:'Goldene Kuh',b:B.goldcow},
   fountain:{n:'Springbrunnen',b:B.fountain}, balloon:{n:'Heißluft\u00adballon',b:B.balloon}, castle:{n:'Burg',b:B.castle},
   table:{n:'Tisch',b:B.table}, chair:{n:'Stuhl',b:B.chair}, bed2:{n:'Bett',b:B.bed2}, rug:{n:'Teppich',b:B.rug}, shelf:{n:'Regal',b:B.shelf},
@@ -32,7 +32,7 @@ const ITEMS = {
   snow:{n:'Schnee',b:B.snow}, cactus:{n:'Kaktus',p:5,b:B.cactus}, shroom:{n:'Pilz',p:6,b:B.shroom}, crystal:{n:'Kristall',p:30,b:B.crystal},
   fibre:{n:'Hanffasern',p:3}, coal:{n:'Kohle',p:3}, iron:{n:'Eisen',p:8},
   wheat:{n:'Weizen',p:2}, carrot:{n:'Karotte',p:4}, corn:{n:'Mais',p:7}, berry:{n:'Erdbeere',p:10}, pumpkin:{n:'Kürbis',p:14},
-  flour:{n:'Mehl',p:5}, hen:{n:'Hühnerfutter',p:4}, cow:{n:'Kuhfutter',p:8}, egg:{n:'Ei',p:9}, milk:{n:'Milch',p:18},
+  flour:{n:'Mehl',p:5}, hen:{n:'Hühnerfutter',p:4}, cow:{n:'Kuhfutter',p:8}, sheep:{n:'Schaffutter',p:5}, fleece:{n:'Schafwolle',p:16}, egg:{n:'Ei',p:9}, milk:{n:'Milch',p:18},
   bread:{n:'Brot',p:20}, cake:{n:'Karottenkuchen',p:42}, jam:{n:'Erdbeertorte',p:70}, pie:{n:'Kürbiskuchen',p:80},
   butter:{n:'Butter',p:42}, cheese:{n:'Käse',p:60} };
 
@@ -48,9 +48,10 @@ const CRAFT = [
   {c:'Licht',o:'lampP',q:2,i:{lamp:2,roseP:1},l:3,w:1}, {c:'Licht',o:'lampW',q:2,i:{lamp:2,roseW:1},l:3,w:1},
   {c:'Licht',o:'lampK',q:4,i:{lamp:4,roseK:1},l:3,w:1}, {c:'Licht',o:'lampG',q:2,i:{lamp:2,flowerY:1,flowerB:1},l:4,w:1}, {c:'Licht',o:'lampV',q:2,i:{lamp:2,flower:1,flowerB:1},l:4,w:1},
   {c:'Blöcke',o:'brick',q:4,i:{dirt:3,coal:1},l:4,w:1}, {c:'Blöcke',o:'roof',q:4,i:{dirt:3,coal:1},l:5,w:1},
+  {c:'Blöcke',o:'woolW',q:4,i:{fleece:1},l:4,w:1}, {c:'Blöcke',o:'wool',q:4,i:{fleece:1,flowerB:1},l:4,w:1}, {c:'Blöcke',o:'woolR',q:4,i:{fleece:1,flower:1},l:4,w:1}, {c:'Blöcke',o:'woolY',q:4,i:{fleece:1,flowerY:1},l:4,w:1},
   {c:'Blöcke',o:'plaster',q:4,i:{sand:2,cobble:1},l:6,w:1},
   {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1,d:'5 Blöcke hoch, für Mehl und Tierfutter'}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'3 × 2 Felder groß. Zuerst bauen, dann einzäunen, dann Hühner holen'},
-  {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'5 × 4 Felder groß. Zuerst bauen, dann einzäunen, dann Kühe holen'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1,d:'3 × 3 Felder groß, 5 Blöcke hoch. Macht Butter und Käse'},
+  {c:'Hof',o:'fold',q:1,i:{plank:24,straw:8},l:4,w:1,d:'5 × 3 Felder groß. Zuerst bauen, dann einzäunen, dann Schafe holen'}, {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'5 × 4 Felder groß. Zuerst bauen, dann einzäunen, dann Kühe holen'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1,d:'3 × 3 Felder groß, 5 Blöcke hoch. Macht Butter und Käse'},
   {c:'Möbel',o:'table',q:1,i:{plank:4},l:1,w:1}, {c:'Möbel',o:'chair',q:1,i:{plank:2},l:1,w:1},
   {c:'Möbel',o:'bed2',q:1,i:{plank:4,straw:2},l:2,w:1}, {c:'Möbel',o:'rug',q:1,i:{straw:2},l:2,w:1}, {c:'Möbel',o:'shelf',q:1,i:{plank:6},l:3,w:1},
   {c:'Möbel',o:'stove',q:1,i:{cobble:8,coal:1},l:3,w:1}, {c:'Möbel',o:'barrel',q:1,i:{plank:5},l:3,w:1}, {c:'Möbel',o:'hearth',q:1,i:{cobble:10,coal:2},l:4,w:1},
@@ -64,17 +65,20 @@ const CRAFT = [
   {c:'Werkzeug',t:'axe',v:3,n:'Eisenaxt',i:{plank:6,iron:5},l:7,w:1,d:'Fällt sofort, +2 Holz je Baum'},
   {c:'Werkzeug',t:'pick',v:3,n:'Eisenspitzhacke',i:{plank:6,iron:6},l:8,w:1,d:'Baut alles blitzschnell ab'},
   {c:'Werkzeug',t:'rope',v:1,n:'Seil',i:{fibre:5},l:1,w:1,d:'Zum Tiere fangen. Hanffasern gibt es von Vogelhanf im Wald.'},
+  {c:'Werkzeug',t:'shears',v:1,n:'Schere',i:{iron:2,plank:1},l:4,w:1,d:'Zum Scheren, wenn die Wolle deiner Schafe dick genug ist'},
   {c:'Blöcke',o:'gate',q:1,i:{plank:4},l:1,w:1} ];
 
 // Maschinen (laufen auch weiter, wenn das Spiel zu ist)
 const MAKE = {
-  mill:[{o:'flour',q:1,i:{wheat:2},s:10,l:3,xp:2},{o:'hen',q:3,i:{wheat:3},s:12,l:3,xp:2},{o:'cow',q:2,i:{corn:2,wheat:1},s:20,l:5,xp:3}],
+  mill:[{o:'flour',q:1,i:{wheat:2},s:10,l:3,xp:2},{o:'hen',q:3,i:{wheat:3},s:12,l:3,xp:2},{o:'sheep',q:3,i:{wheat:2,carrot:1},s:14,l:4,xp:2},{o:'cow',q:2,i:{corn:2,wheat:1},s:20,l:5,xp:3}],
   oven:[{o:'bread',q:1,i:{flour:2},s:25,l:4,xp:6},{o:'cake',q:1,i:{flour:1,carrot:3,egg:1},s:45,l:5,xp:10},{o:'jam',q:1,i:{flour:2,berry:2,milk:1},s:80,l:7,xp:16},{o:'pie',q:1,i:{flour:1,pumpkin:2,egg:2},s:100,l:8,xp:20}],
   dairy:[{o:'butter',q:1,i:{milk:2},s:40,l:7,xp:9},{o:'cheese',q:1,i:{milk:3},s:75,l:7,xp:14}] };
 // Tiere: eat Futter (das erste zählt für Nachwuchs doppelt), s Sekunden bis zum Produkt, room Platz im Gehege, grow Sekunden bis erwachsen
+// fluff: so viele Fütterungen, bis die Wolle dick genug zum Scheren ist. neck, loop, gap: Seil am Hals
 const KIND = {
-  hen:{n:'Huhn',your:'Dein Huhn',baby:'Ein Küken ist geschlüpft!',out:'egg',eat:[['hen',1],['wheat',1]],s:40,xp:3,room:2,grow:120,h:1.1,run:2.3,stall:'coop',snd:'cluck'},
-  cow:{n:'Kuh',your:'Deine Kuh',baby:'Ein Kälbchen ist geboren!',out:'milk',eat:[['cow',1],['wheat',3]],s:100,xp:6,room:5,grow:240,h:1.75,run:1.7,stall:'barn',snd:'moo'} };
+  hen:{n:'Huhn',your:'Dein Huhn',baby:'Ein Küken ist geschlüpft!',out:'egg',eat:[['hen',1],['wheat',1]],s:40,xp:3,room:2,grow:120,h:1.1,run:2.3,stall:'coop',snd:'cluck',many:'Hühner',two:'ein zweites Huhn',need:'Ein Huhn braucht 2 Felder.',wild:'Ein wildes Huhn! Mit einem Seil kannst du es fangen.',neck:[.12,.62],loop:.8,gap:1.5,flee:6.5},
+  cow:{n:'Kuh',your:'Deine Kuh',baby:'Ein Kälbchen ist geboren!',out:'milk',eat:[['cow',1],['wheat',3]],s:100,xp:6,room:5,grow:240,h:1.75,run:1.7,stall:'barn',snd:'moo',many:'Kühe',two:'eine zweite Kuh',need:'Eine Kuh braucht 5 Felder.',wild:'Eine wilde Kuh! Mit einem Seil kannst du sie fangen.',neck:[.62,1],loop:1.25,gap:2.1,flee:6},
+  sheep:{n:'Schaf',your:'Dein Schaf',baby:'Ein Lämmchen ist geboren!',out:'fleece',fluff:4,eat:[['sheep',1],['wheat',2]],s:45,xp:3,room:3,grow:180,h:1.4,run:1.9,stall:'fold',snd:'baa',many:'Schafe',two:'ein zweites Schaf',need:'Ein Schaf braucht 3 Felder.',wild:'Ein wildes Schaf! Mit einem Seil kannst du es fangen.',neck:[.52,.8],loop:1,gap:1.8,flee:6.2} };
 const HEARTS = 5, HERD = 30, LEASH = 2;   // Fütterungen bis zum Nachwuchs, höchstens eigene Tiere, Tiere am Seil
 
 const SKILLS = {
@@ -123,6 +127,9 @@ const QUESTS = [
   {t:'Backe 2 Brote',h:'Du brauchst einen Backofen und Mehl.',k:'make:bread',n:2,xp:30,c:40},
   {t:'Richte eine Küche ein',h:'Herd, Tisch und Regal in ein eigenes Zimmer. Dann backt der Ofen schneller.',k:'room:kitchen',n:1,xp:35,c:50},
   {t:'Kaufe ein neues Stück Land',h:'Öffne die Karte und tippe auf ein Stück neben deinem.',k:'land',n:1,xp:40,c:0},
+  {t:'Baue einen Schafstall',h:'Ab Level 4 an der Werkbank. Er braucht 5 × 3 freie Felder und einen Zaun rundherum.',k:'place:fold',n:1,xp:25,c:25},
+  {t:'Bring 2 Schafe in dein Gehege',h:'Schafe leben auf Wiesen und in den Bergen. Fang sie mit dem Seil.',k:'tame:sheep',n:2,xp:35,c:40},
+  {t:'Schere ein Schaf',h:'Füttere es, bis die Wolle ganz dick ist. Die Schere machst du an der Werkbank.',k:'shear',n:1,xp:35,c:40},
   {t:'Baue einen Kuhstall',h:'Ab Level 6 an der Werkbank. Er braucht 5 × 4 freie Felder.',k:'place:barn',n:1,xp:30,c:30},
   {t:'Zäun den Kuhstall ein',h:'Zaun rundherum und ein Gatter hinein. Er darf auch ins Gehege der Hühner.',k:'pen:cow',n:1,xp:20,c:20},
   {t:'Bring 2 Kühe in dein Gehege',h:'Kühe leben in der Wildnis. Sie brauchen mehr Platz als Hühner.',k:'tame:cow',n:2,xp:50,c:60},

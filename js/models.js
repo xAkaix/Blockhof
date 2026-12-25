@@ -132,6 +132,7 @@ function stallModel(m,b,x,y,z,k){
   const bar=(col,u,h,U,Q,v,w,d)=>a('box',col,(u+U)/2,(h+Q)/2,v,Math.hypot(U-u,Q-h),w,d,Math.atan2(Q-h,U-u));
   // Dachfläche mit runder Unterkante und Ziegelreihen
   const roof=(u,h,U,Q,v,d,col,dark)=>{const n=Math.max(2,Math.round(Math.hypot(U-u,Q-h)/.42)),w=Math.atan2(Q-h,U-u);for(let i=0;i<n;i++){const t=(i+.5)/n;a('box',i%2?col:dark,u+(U-u)*t,h+(Q-h)*t,v,Math.hypot(U-u,Q-h)/n+.03,.13+(i%2)*.03,d,w)}a('cyl',dark,u,h,v,.09,d,.09,Math.PI/2,Math.PI/2)};
+  const lean=(col,u,h,v,Q,V,w,d)=>a('box',col,u,(h+Q)/2,(v+V)/2,Math.hypot(V-v,Q-h),w,d,Math.atan2(Q-h,V-v),-Math.PI/2);   // Balken einer Seitenwand
   if(b===B.barn){
     const V=-1.5,D=3.5,F=V+D/2,red='#cf4a3c',deep='#b83e33',cream='#fff3df';
     a('box','#aeb5c0',0,.17,V,4.46,.34,D+.16);a('barn',red,0,0,V,1,1,D);
@@ -147,7 +148,20 @@ function stallModel(m,b,x,y,z,k){
     a('box',cream,0,3.3,F+.03,1.06,1,.08);a('box','#4d3228',0,3.3,F+.05,.84,.78,.08);a('ball','#f2c95c',0,3.06,F+.08,.4,.22,.1);a('ball','#ffdf86',.14,3.17,F+.1,.2,.12,.08);
     a('cyl','#8a5e3a',0,4.28,F+.2,.06,.5,.06,Math.PI/2,Math.PI/2);a('cyl','#8d95a4',0,4.1,F+.36,.02,.36,.02);
     a('cyl','#7b656e',0,4.78,V,.1,D+.5,.1,Math.PI/2,Math.PI/2);return}
-  const lean=(col,u,h,v,Q,V,w,d)=>a('box',col,u,(h+Q)/2,(v+V)/2,Math.hypot(V-v,Q-h),w,d,Math.atan2(Q-h,V-v),-Math.PI/2);   // Balken einer Seitenwand
+  if(b===B.fold){   // Schafstall: vorn offen, Strohdach, Heuraufe und Futtertrog
+    const V=-1,F=.3,Q=-2.3,q=Math.PI/2,wood='#d9a267',alt='#cb9257',post='#9c6b45',hay='#efcb62',slope=(v,h,w,g,col,d)=>a('box',col,0,(h+g)/2,(v+w)/2,Math.hypot(w-v,g-h)+.05,d,4.96,Math.atan2(g-h,w-v),-q);
+    a('box','#b9bfc9',0,.06,V,4.6,.12,2.8);a('box',hay,0,.13,V,4.3,.04,2.5);for(let i=0;i<14;i++)a('ball',i%2?'#f6dc86':'#e2b84c',-2+hash(i,3,5)*4,.15,Q+.3+hash(i,7,5)*2,.22,.05,.12,0,i);
+    for(let r=0;r<6;r++)a('box',r%2?wood:alt,0,.28+r*.29,Q,4.4,.28,.1);
+    for(const e of[-1,1]){for(let r=0;r<6;r++)a('box',r%2?alt:wood,e*2.2,.28+r*.29,V,.1,.28,2.6);for(let r=0;r<3;r++)a('box',r%2?alt:wood,e*2.2,2+r*.28,V,.1,.28,2.1-r*.75);for(const v of[F,V,Q])a('cyl',post,e*2.2,1,v,.11,2,.11);
+      a('ball',hay,e*2.2,1.45,V,.09,.2,.3)}
+    for(const u of[-.73,.73]){a('cyl',post,u,.95,F,.09,1.9,.09);for(const s of[-1,1])bar(post,u,1.5,u+s*.4,1.88,F,.08,.08)}a('cyl',post,0,1.9,F,.09,4.6,.09,q);
+    for(let i=0;i<5;i++){const t=i/5,T=(i+1)/5,c=i%2?'#e6be5e':'#d8ab49';slope(F+.45-t*1.75,1.78+t*1.12,F+.45-T*1.75,1.78+T*1.12,c,.24+(i%2)*.05);slope(Q-.45+t*1.75,1.78+t*1.12,Q-.45+T*1.75,1.78+T*1.12,c,.24+(i%2)*.05)}
+    a('cyl','#caa045',0,1.76,F+.46,.14,4.96,.14,q);a('cyl','#caa045',0,1.76,Q-.46,.14,4.96,.14,q);a('cyl','#caa045',0,2.96,V,.2,5.04,.2,q);for(const u of[-1.6,0,1.6])a('cyl','#a5704a',u,2.96,V,.215,.1,.215,q);
+    // Heuraufe an der Rückwand
+    a('ball',hay,-.7,1.12,Q+.28,1,.3,.2);a('box',post,-.7,1.42,Q+.45,2.1,.07,.07);a('box',post,-.7,.8,Q+.2,2.1,.07,.07);for(let i=0;i<9;i++)lean(post,-1.66+i*.24,.8,Q+.2,1.42,Q+.45,.045,.045);
+    a('box',post,1.45,.36,Q+.55,1.1,.3,.5);a('box','#7fb8d8',1.45,.5,Q+.55,.95,.04,.36);
+    // Schild mit Schaf
+    for(let i=0;i<9;i++)a('ball','#ffffff',Math.cos(i*.698)*.25,2.12+Math.sin(i*.698)*.25,F+.56,.12,.12,.07);a('ball','#f2d6bd',0,2.08,F+.62,.17,.2,.06);for(const e of[-1,1]){a('ball','#f2d6bd',e*.2,2.18,F+.6,.09,.05,.04,-e*.3);a('ball','#3a2c26',e*.07,2.13,F+.675,.025,.032,.015)}a('ball','#d98f86',0,1.99,F+.675,.04,.025,.015);return}
   if(b===B.well){   // Brunnen: Steinring, Winde mit Kurbel, Eimer am Seil, Ziegeldach
     const V=-1,q=Math.PI/2;a('cyl','#a9afba',0,.05,V,1.42,.1,1.42);
     for(let r=0;r<4;r++)for(let i=0;i<14;i++){const w=(i+(r%2)*.5)*.4488;a('ball',['#c5cad2','#b3b9c4','#d3d7de','#bcc2cc'][(i*3+r)%4],Math.cos(w)*.98,.24+r*.25,V+Math.sin(w)*.98,.17,.15,.25,0,-w)}

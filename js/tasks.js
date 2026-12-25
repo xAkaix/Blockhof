@@ -34,14 +34,16 @@ const BOOK=[
     ['t2','milk','Halte # Kühe gleichzeitig',()=>herdN('cow'),[2,5,10],6],
     ['t3','egg','Sammle # Eier','get:egg',[30,150,600],3],
     ['t4','milk','Sammle # Milch','get:milk',[15,80,300],6],
+    ['t10','sheep','Halte # Schafe gleichzeitig',()=>herdN('sheep'),[3,6,12],4],
+    ['t11','fleece','Sammle # Schafwolle','get:fleece',[20,100,400],4],
     ['t5','heart','Ziehe # Jungtiere auf','born',[3,15,50],3],
     ['t6','hen','Füttere #-mal','feed',[50,250,1000],3],
-    ['t7','rope','Fange # wilde Tiere',()=>sumS(['catch:hen','catch:cow']),[3,10,25],3],
+    ['t7','rope','Fange # wilde Tiere',()=>sumS(['catch:hen','catch:cow','catch:sheep']),[3,10,25],3],
     ['t8','star','Halte # verschiedene Fell- und Federfarben',()=>new Set(S.herd.map(r=>r.k+r.c)).size,[2,4,6],3],
     ['t9','fence','Baue ein Gehege mit # Feldern',()=>Math.max(0,...animals.map(a=>a.pen?.cells.size||0)),[40,100,220],3] ]},
   {id:'back',n:'Bäcker und Käser',ic:'bread',l:[
     ['k1','flour','Mahle # Mehl','make:flour',[30,150,500],3],
-    ['k2','hen','Mische # Tierfutter',()=>sumS(['make:hen','make:cow']),[30,150,500],3],
+    ['k2','hen','Mische # Tierfutter',()=>sumS(['make:hen','make:cow','make:sheep']),[30,150,500],3],
     ['k3','bread','Backe # Brote','make:bread',[10,50,200],4],
     ['k4','cake','Backe # Karottenkuchen','make:cake',[5,25,100],5],
     ['k5','jam','Backe # Erdbeertorten','make:jam',[3,15,60],7],
@@ -139,7 +141,7 @@ function syncGlass(){
 const DAILY=[ ['chop','log','Fälle # Bäume',l=>8+l], ['harvest','wheat','Ernte #-mal',l=>20+4*l], ['order','list','Liefere # Aufträge',l=>2+(l/3|0)], ['built','plank','Verbaue # Blöcke',l=>40+5*l],
   ['pick','flower','Pflücke # Blumen',l=>8+l], ['dist','hand','Laufe # Meter',l=>300+30*l], ['earn','coin','Verdiene # Münzen',l=>40+30*l], ['plant','sapling','Pflanze # Setzlinge',l=>4+(l/3|0)],
   ['hanf','fibre','Pflücke # Vogelhanf',l=>4+(l/4|0)], ['mine:cobble','cobble','Baue # Stein ab',l=>15+3*l,()=>S.tools.pick], ['get:coal','coal','Sammle # Kohle',l=>6+l,()=>S.tools.pick&&S.lvl>2],
-  ['get:egg','egg','Sammle # Eier',l=>5+l,()=>herdN('hen')], ['get:milk','milk','Sammle # Milch',l=>2+(l/2|0),()=>herdN('cow')], ['feed','hen','Füttere #-mal',l=>8+l,()=>S.herd.length],
+  ['get:egg','egg','Sammle # Eier',l=>5+l,()=>herdN('hen')], ['get:milk','milk','Sammle # Milch',l=>2+(l/2|0),()=>herdN('cow')], ['get:fleece','fleece','Sammle # Schafwolle',l=>3+(l/2|0),()=>herdN('sheep')&&S.tools.shears], ['feed','hen','Füttere #-mal',l=>8+l,()=>S.herd.length],
   ['make:flour','flour','Mahle # Mehl',l=>6+l,()=>S.stats['place:mill']], ['make:bread','bread','Backe # Brote',l=>2+(l/2|0),()=>S.stats['place:oven']], ['make:cheese','cheese','Mach # Käse',l=>1+(l/4|0),()=>S.stats['place:dairy']] ];
 const today=()=>{const d=new Date;return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()}, dayPay=()=>[40+15*S.lvl,12+4*S.lvl];
 const dayDef=q=>DAILY.find(d=>d[0]===q.k), dayV=q=>Math.max(0,Math.min(q.n,(S.stats[q.k]||0)-q.b));
