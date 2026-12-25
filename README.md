@@ -17,6 +17,7 @@ Reines HTML, CSS und JavaScript, ohne Installation oder Build-Schritt.
 | `js/world.js`, `js/explore.js` | Weltaufbau, Licht, Nachladen, Karte |
 | `js/game.js`, `js/fp.js` | Spielregeln, Steuerung, Ich-Perspektive |
 | `js/animals.js`, `js/birds.js` | Tiere, Vögel (nur Zierde) |
+| `js/tasks.js` | Aufgabenbuch, Tagesaufgaben, große Projekte, Belohnungen |
 | `js/ui.js` | Menüs und Fenster |
 
 Block-Nummern in `js/data.js` nie ändern, sonst passen alte Spielstände nicht mehr.

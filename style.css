@@ -169,3 +169,14 @@ img{display:block;pointer-events:none}
 #eyehint[hidden]{display:none}#eyehint b{display:block;font:400 17px/1.2 var(--px)}
 .low #eyehint{left:auto;right:74px;top:62px;transform:none}.low #eyehint:after{content:'';position:absolute;right:-9px;top:17px;border:9px solid transparent;border-right:0;border-left-color:var(--sun)}
 .deco #eyehint,.fp #eyehint{display:none}#eye.look{animation:look 1.1s ease-in-out infinite}@keyframes look{50%{box-shadow:0 0 0 6px rgb(255 207 74/.75)}}@media(prefers-reduced-motion:reduce){#eye.look{animation:none;box-shadow:0 0 0 5px var(--sun)}}
+
+/* Aufgabenbuch */
+.tabs button{position:relative}
+.goal small{display:block}.goal .stars img{width:18px;height:18px}.goal .stars{margin-top:3px}.goal>.need{flex:none;margin:0;display:grid;font-weight:600}
+.gm{height:9px;background:#d9b87f;border-radius:6px;margin:5px 0 2px;overflow:hidden}.gm i{display:block;height:100%;background:var(--leaf);border-radius:6px}
+.chap{width:100%;text-align:left;position:relative}.chap em{flex:none;min-width:28px;height:28px;border-radius:14px;background:var(--red);color:#fff;font:600 15px/28px Rubik,sans-serif;text-align:center;padding:0 7px}
+.sum{display:inline-flex;align-items:center;gap:4px;vertical-align:-5px;margin-left:8px}.sum img{width:26px;height:26px}
+#sheet h3 small{font:400 14px Rubik,sans-serif;margin-left:6px}
+.proj{display:grid;gap:7px;align-content:start}.proj.lock{opacity:.6}.proj .rh small,.proj>small{display:block;font-size:14px;font-weight:400}.proj .go{margin-top:2px}
+.low #sheet .body>.wide{grid-column:1/-1}
+@media(max-width:800px){.low #side{gap:4px}.low #side button{width:53px;font-size:10px}.low #side .s{width:40px}.low #side .k,.low #side [data-a=turn]{width:48px}}

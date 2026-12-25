@@ -5,10 +5,10 @@ const qn=()=>QUESTS[S.quest], qp=()=>Math.min(qn().n,S.stats[qn().k]||0);
 function hud(){
   $('#lvl').innerHTML=`<u>${img('star')}<b>${S.lvl}</b></u><span class="xp"><i style="width:${S.xp/need()*100}%"></i></span>`;$('#lvl').className=S.sp?'dot':'';
   $('#coins').innerHTML=img('coin')+S.coins;
-  const q=qn(),e=$('#quest');e.hidden=!q;if(q){const p=qp(),d=p>=q.n;e.classList.toggle('done',d);e.innerHTML=d?`<b>${q.t}: geschafft!</b><span>Antippen für ${q.xp} Erfahrung${q.c?` und ${q.c} Münzen`:''}</span>`:`<b>${q.t}${q.n>1?` (${p}/${q.n})`:''}</b><span>${q.h}</span><div class="m"><i style="width:${p/q.n*100}%"></i></div>`}
+  const q=qn(),e=$('#quest'),z=q?null:focusGoal();e.hidden=!q&&!z;if(z){e.classList.remove('done');e.innerHTML=`<b>${z.t}</b><span>${nf(z.p)} von ${nf(z.n)}</span><div class="m"><i style="width:${z.p/z.n*100}%"></i></div>`}if(q){const p=qp(),d=p>=q.n;e.classList.toggle('done',d);e.innerHTML=d?`<b>${q.t}: geschafft!</b><span>Antippen für ${q.xp} Erfahrung${q.c?` und ${q.c} Münzen`:''}</span>`:`<b>${q.t}${q.n>1?` (${p}/${q.n})`:''}</b><span>${q.h}</span><div class="m"><i style="width:${p/q.n*100}%"></i></div>`}
   document.querySelector('#side [data-a=orders]')?.classList.toggle('dot',S.orders.some(o=>can(o.it)));
 }
-$('#quest').onclick=()=>{const q=qn();if(qp()<q.n)return $('#quest').classList.toggle('min');S.quest++;S.coins+=q.c;snd('coin');$('#quest').classList.remove('min');addXP(q.xp);hud();save()};
+$('#quest').onclick=()=>{const q=qn();if(!q||qp()<q.n){bTab='tag';bCh=null;return bookSheet()}S.quest++;S.coins+=q.c;snd('coin');addXP(q.xp);hud();save()};
 $('#lvl').onclick=()=>skillSheet();$('#coins').onclick=()=>shopSheet();
 const TOOLS=[['hand','hand','Hand'],['mine','pick','Abbauen'],['build','hammer','Bauen'],['field','hoe','Feld']];
 function hotbar(){
@@ -23,10 +23,10 @@ $('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.d
   if(!S.stats['seen:'+tool]){S.stats['seen:'+tool]=1;tip({hand:'Antippen: Bäume fällen, ernten, Tiere füttern',mine:'Antippen, um Blöcke abzubauen',build:'Antippen setzt einen Block. Halten und ziehen baut eine ganze Reihe.',field:'Auf Gras tippen sät. Halten und ziehen sät eine ganze Reihe.'}[tool])}};
 $('#hot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.h;if(k==='undo')return undoLast(),hotbar();sel[tool]=k;hotbar();if(ITEMS[k])tip(ITEMS[k].n)};
 function ui(){
-  $('#side').innerHTML=[['craft','hammer','Herstellen'],['orders','list','Aufträge'],['homes','house','Häuser'],['store','box','Lager'],['shop','shop','Laden']].map(([a,i,n])=>`<button data-a="${a}">${img(i)}${n}</button>`).join('')+`<button class="s" data-a="turn" aria-label="Kamera drehen">${img('turn')}</button><button class="k" data-a="map" aria-label="Karte">${img('map')}<em>Karte</em></button><button class="s" data-a="menu" aria-label="Menü">${img('gear')}</button>`;
+  $('#side').innerHTML=[['tasks','book','Aufgaben'],['craft','hammer','Herstellen'],['orders','list','Aufträge'],['homes','house','Häuser'],['store','box','Lager'],['shop','shop','Laden']].map(([a,i,n])=>`<button data-a="${a}">${img(i)}${n}</button>`).join('')+`<button class="s" data-a="turn" aria-label="Kamera drehen">${img('turn')}</button><button class="k" data-a="map" aria-label="Karte">${img('map')}<em>Karte</em></button><button class="s" data-a="menu" aria-label="Menü">${img('gear')}</button>`;
   tools();hud();$('#eye').innerHTML=img('eye');$('#jump').innerHTML=img('jump');
 }
-$('#side').onclick=e=>{const a=e.target.closest('button')?.dataset.a;({craft:craftSheet,orders:orderSheet,homes:()=>homeSheet(),store:storeSheet,shop:shopSheet,menu:menuSheet,map:mapSheet,turn:()=>{const s=C.yaw,t0=performance.now();(function f(){const p=Math.min(1,(performance.now()-t0)/260);C.yaw=s+p*Math.PI/4;if(p<1)requestAnimationFrame(f)})()}})[a]?.()};
+$('#side').onclick=e=>{const a=e.target.closest('button')?.dataset.a;({tasks:bookSheet,craft:craftSheet,orders:orderSheet,homes:()=>homeSheet(),store:storeSheet,shop:shopSheet,menu:menuSheet,map:mapSheet,turn:()=>{const s=C.yaw,t0=performance.now();(function f(){const p=Math.min(1,(performance.now()-t0)/260);C.yaw=s+p*Math.PI/4;if(p<1)requestAnimationFrame(f)})()}})[a]?.()};
 
 /* ---------- Fenster ---------- */
 let redraw=null,onAct=null,tab={craft:'Blöcke'};
@@ -58,14 +58,14 @@ function craftSheet(){
 }
 function orderSheet(){
   sheet('Aufträge',S.orders.map((o,i)=>o.wait?`<div class="order"><b>Neuer Auftrag in <span data-e="${o.wait}">${clock(o.wait-now())}</span></b></div>`:`<div class="order"><b>${o.who} braucht</b>${needs(o.it)}<footer><div class="need"><span>${img('coin')}${payout(o.c)}</span><span>${img('star')}${o.xp}</span></div>${btn('skip',i,'Ablehnen',0,'alt')}${btn('ok',i,'Liefern',!can(o.it))}</footer></div>`).join(''),
-   (d,v)=>{const o=S.orders[v];if(!o||o.wait)return;if(d==='skip')S.orders[v]={wait:now()+20000,it:{x:1}};else{if(!can(o.it))return;take(o.it);S.coins+=payout(o.c);S.orders[v]=newOrder();snd('coin');stat('order');orderSheet();addXP(o.xp);hotbar();save();return}orderSheet();hud()},view_('orders',()=>{S.orders.forEach((o,i)=>{if(o.wait&&o.wait<=now())S.orders[i]=newOrder()});orderSheet()}));
+   (d,v)=>{const o=S.orders[v];if(!o||o.wait)return;if(d==='skip')S.orders[v]={wait:now()+20000,it:{x:1}};else{if(!can(o.it))return;take(o.it);S.coins+=payout(o.c);stat('earn',payout(o.c));S.orders[v]=newOrder();snd('coin');stat('order');orderSheet();addXP(o.xp);hotbar();save();return}orderSheet();hud()},view_('orders',()=>{S.orders.forEach((o,i)=>{if(o.wait&&o.wait<=now())S.orders[i]=newOrder()});orderSheet()}));
 }
 function storeSheet(){
   const l=Object.keys(ITEMS).filter(k=>have(k)>0);
-  sheet('Lager',(l.length?'<p>Aufträge bringen mehr ein als der Direktverkauf.</p>':'<p>Noch leer. Fälle einen Baum!</p>')+l.map(k=>{const p=ITEMS[k].p;return`<div class="row">${img(k)}<div><b>${ITEMS[k].n}</b><small>${have(k)} Stück${p?`, je ${bonus(p)} Münzen`:''}</small></div>${p?btn('1',k,'1',0,'alt')+btn('5',k,'5',have(k)<5,'alt'):''}</div>`}).join(''),(n,k)=>{n=+n;if(have(k)<n)return;S.inv[k]-=n;S.coins+=bonus(ITEMS[k].p)*n;snd('coin');hud();hotbar();storeSheet()},view_('store',storeSheet));
+  sheet('Lager',(l.length?'<p>Aufträge bringen mehr ein als der Direktverkauf.</p>':'<p>Noch leer. Fälle einen Baum!</p>')+l.map(k=>{const p=ITEMS[k].p;return`<div class="row">${img(k)}<div><b>${ITEMS[k].n}</b><small>${have(k)} Stück${p?`, je ${bonus(p)} Münzen`:''}</small></div>${p?btn('1',k,'1',0,'alt')+btn('5',k,'5',have(k)<5,'alt'):''}</div>`}).join(''),(n,k)=>{n=+n;if(have(k)<n)return;S.inv[k]-=n;S.coins+=bonus(ITEMS[k].p)*n;stat('earn',bonus(ITEMS[k].p)*n);snd('coin');hud();hotbar();storeSheet()},view_('store',storeSheet));
 }
 function shopSheet(){
-  sheet('Laden',SHOP.map((s,i)=>`<div class="row ${s.l>S.lvl?'lock':''}">${img(s.o)}<div><b>${ITEMS[s.o].n}</b><small>${s.l>S.lvl?`Ab Level ${s.l}`:`Du hast ${have(s.o)}`}</small></div>${s.l>S.lvl?'':btn('b',i,img('coin')+s.c,S.coins<s.c)}</div>`).join(''),(d,v)=>{const s=SHOP[v];if(S.coins<s.c)return;S.coins-=s.c;give(s.o,1);snd('coin');hud();shopSheet()},view_('shop',shopSheet));
+  sheet('Laden',SHOP.map((s,i)=>s.r&&!S.rew[s.r]?'':`<div class="row ${s.l>S.lvl?'lock':''}">${img(s.o)}<div><b>${ITEMS[s.o].n}</b><small>${s.l>S.lvl?`Ab Level ${s.l}`:`Du hast ${have(s.o)}`}</small></div>${s.l>S.lvl?'':btn('b',i,img('coin')+s.c,S.coins<s.c)}</div>`).join(''),(d,v)=>{const s=SHOP[v];if(S.coins<s.c)return;S.coins-=s.c;give(s.o,1);S.stats['get:'+s.o]--;snd('coin');hud();shopSheet()},view_('shop',shopSheet));
 }
 function skillSheet(){
   const nx=unlocks(S.lvl+1);
@@ -105,7 +105,7 @@ function landSheet(p){
 }
 // Kurze Anleitung: beim ersten Start und über das Menü
 function introSheet(){
-  sheet('Willkommen in Blockhof!',`<div class="intro">${[['axe','Holz holen','Tippe auf einen Baum.'],['hammer','Bauen','Mach aus Holz Bretter und bau dein Haus.'],['wheat','Hof führen','Säe, ernte und liefere Aufträge.'],['map','Entdecken','Reise überall hin, baue auf deinem Land.'],['eye','Ansicht','Das Auge oben wechselt sie.']].map(([i,t,x])=>`<div>${img(i)}<b>${t}</b><span>${x}</span></div>`).join('')}</div><p class="introp">Ein Finger verschiebt, zwei zoomen. Oben links steht deine nächste Aufgabe.</p>${btn('ok','','Los geht’s',0,'big')}`,()=>{S.intro=1;closeSheet();save();eyeHint()},null);
+  sheet('Willkommen in Blockhof!',`<div class="intro">${[['axe','Holz holen','Tippe auf einen Baum.'],['hammer','Bauen','Mach aus Holz Bretter und bau dein Haus.'],['wheat','Hof führen','Säe, ernte und liefere Aufträge.'],['map','Entdecken','Reise überall hin, baue auf deinem Land.'],['eye','Ansicht','Das Auge oben wechselt sie.']].map(([i,t,x])=>`<div>${img(i)}<b>${t}</b><span>${x}</span></div>`).join('')}</div><p class="introp">Ein Finger verschiebt, zwei zoomen. Oben links steht deine nächste Aufgabe, alle anderen findest du unter „Aufgaben“.</p>${btn('ok','','Los geht’s',0,'big')}`,()=>{S.intro=1;closeSheet();save();eyeHint()},null);
 }
 // Zeigt auf das Auge, bis es zum ersten Mal benutzt wurde
 let hintT=0;

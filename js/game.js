@@ -1,7 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
-const fresh=()=>({v:5,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],mute:false});
+const fresh=()=>({v:5,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
@@ -59,7 +59,7 @@ function set(x,y,z,b){if(!inW(x,z)||y<1||y>=H)return;homesOld=true;penV++;CHG=CH
 function remesh(){
   if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropSig='x'}halos();
   for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);meshParcel(p).forEach((g,i)=>{c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
-const dur=c=>CROPS[c].s*1000*(1-.1*sk('green')-perk('green'));
+const dur=c=>CROPS[c].s*1000*(1-.1*sk('green')-perk('green')-(hasBig(B.well)?.1:0));
 const stage=c=>{const r=c.e-now();return r<=0?2:r<dur(c.c)*.55?1:0};
 function meshCrops(){
   let sig='';for(const k in S.crops)sig+=k+stage(S.crops[k])+S.crops[k].c;for(const s of S.sap)sig+='s'+s.x+s.z; if(sig===cropSig)return; cropSig=sig;
@@ -82,7 +82,7 @@ const ring=j=>{const q=1+Math.sin(performance.now()*.008)*.05;jobBox.scale.set(q
 // Splitter
 const bits=[...Array(40)].map(()=>{const m=ball('#fff',0,0,0,.09);m.visible=false;m.castShadow=false;scene.add(m);return{m,r:m.scale.x,v:new THREE.Vector3,t:0}});let bi=0;
 const BC={[B.tree]:'#a5744a',[B.leaves]:'#7cc257',[B.grass]:'#86c95a',[B.dirt]:'#b98a5c',[B.sand]:'#f3dfa8',[B.plank]:'#dba56c',[B.farm]:'#8a5d3b',[B.straw]:'#f0cd6a'};FURN.forEach(b=>BC[b]='#c8955a');
-Object.assign(BC,{[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
+Object.assign(BC,{[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
 function burst(x,y,z,b,n=6){for(let i=0;i<n;i++){const p=bits[bi++%40];p.m.material.color.set(BC[b]||'#9b9ea6');p.m.scale.setScalar(p.r*(BLOOM(b)?.5:1));p.m.position.set(x+.2+Math.random()*.6,y+.2+Math.random()*.6,z+.2+Math.random()*.6);p.v.set((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3);p.t=.6;p.m.visible=true}}
 // Blasen über Tieren und Maschinen
 const sprM={};function bubble(k){if(!sprM[k]){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c),im=new Image;im.onload=()=>{const k=pen(g);g.scale(2,2);k.E('rgb(90 58 40/.35)',32,31,28,28);k.P('#fffaf0','M24 54l8 9 8-9z');k.E('#fffaf0',32,29,27,27);g.drawImage(im,11,8,42,42);t.needsUpdate=true};im.src=IC[k];sprM[k]=new THREE.SpriteMaterial({map:t,depthTest:false,fog:false})}return sprM[k]}
@@ -194,7 +194,7 @@ function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.c,s
 function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=z-d[2];if(at(X,Y,Z)===+b){set(X,Y,Z,0);give(orbItem(b),1,[X+.5,Y+.5,Z+.5])}}}
 function flowerPick(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);
   if(b===B.hemp){give('fibre',1+(Math.random()*3|0),[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);stat('hanf');if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}
-  give(Object.keys(ITEMS).find(k=>ITEMS[k].b===b),1,[x+.5,y+.5,z+.5]);
+  const f=Object.keys(ITEMS).find(k=>ITEMS[k].b===b);give(f,1,[x+.5,y+.5,z+.5]);if(BASE[i]===b)stat('pick');else S.stats['get:'+f]--;   // selbst Gepflanztes zählt nicht als Fund
   if(b===B.roseK&&ROSES.includes(i)&&!S.stats['fund:'+i]){S.stats['fund:'+i]=1;addXP(25);snd('level');tip('Eine Schwarze Rose! Ganz selten, pass gut auf sie auf.')}}
 // Setzlinge je gefälltem Baum: 30 % keiner, 35 % einer, 20 % zwei, 11 % drei, 4 % vier
 function saplingDrop(){const r=Math.random();return r<.3?0:r<.65?1:r<.85?2:r<.96?3:4}
@@ -211,7 +211,7 @@ function finish(j){
   if(b===B.farm)dropCrop(i);
   let it={[B.grass]:'dirt',[B.farm]:'dirt',[B.stone]:'cobble',[B.coal]:'coal',[B.iron]:'iron'}[b]||(isOrb(b)?orbItem(b):Object.keys(ITEMS).find(k=>ITEMS[k].b===b));
   if(b===B.doorTop){set(x,y-1,z,0);it='door'} if(b===B.door)set(x,y+1,z,0);
-  set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it)give(it,1,P3);if(b===B.coal||b===B.iron||b===B.crystal)addXP(b===B.crystal?5:b===B.iron?3:1);
+  set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it){give(it,1,P3);if(BASE[i]!==b)S.stats['get:'+it]--}if(b===B.coal||b===B.iron||b===B.crystal)addXP(b===B.crystal?5:b===B.iron?3:1);
   if([B.stone,B.coal,B.iron].includes(b))stat('mine:cobble',it==='cobble'?1:0);
   const f=at(x,y+1,z);if(BLOOM(f))flowerPick(x,y+1,z);else if(FLORA.has(f))set(x,y+1,z,0);
   const s=S.sap.findIndex(s=>s.x===x&&s.z===z&&s.y===y+1);if(s>=0){S.sap.splice(s,1);give('sapling',1)}
@@ -238,7 +238,7 @@ function place(x,y,z,quiet,face){
   if(!inW(x,z)||y>=H-2||!free(at(x,y,z))||occupied(x,y,z))return false;
   if(upper(x,y,z)){if(!quiet)tip('Hier steht schon ein hohes Gebäude.');return false}
   {const n=b===B.door?2:TALLH[b]||1;for(let k=1;k<n;k++)if(y+k>=H||!free(at(x,y+k,z))||upper(x,y+k,z)){if(!quiet)tip(n>2?`Darüber müssen ${n-1} Blöcke frei sein.`:'Darüber muss ein Block frei sein.');return false}}
-  const base=at(x,y-1,z);if((FLORA.has(b)||BOX[b]&&b!==B.pic||b===B.door)&&free(base)){if(!quiet)tip('Das braucht festen Boden.');return false}
+  const base=at(x,y-1,z);if((FLORA.has(b)||b===B.gnome||b===B.goldhen||BOX[b]&&b!==B.pic||b===B.door)&&free(base)){if(!quiet)tip('Das braucht festen Boden.');return false}
   if(b===B.pic&&!DIR6.some(([a,q,c])=>!q&&opaque(at(x+a,y,z+c)))){if(!quiet)tip('Ein Bild braucht eine Wand daneben.');return false}
   if(FLORA.has(b)&&base!==B.grass&&base!==B.dirt){if(!quiet)tip('Blumen wachsen auf Gras oder Erde.');return false}
   if(TALL.has(b))set(x,y+1,z,0);
@@ -249,7 +249,7 @@ function place(x,y,z,quiet,face){
   return true;
 }
 // Ställe: sucht rund um das angetippte Feld einen Platz, auf dem der ganze Grundriss frei ist. old = kleiner Stall, der dabei ersetzt wird
-const bigTip=b=>`${b===B.dairy?'Die':'Der'} ${NAME_(b)} braucht ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder auf deinem Land und ${SIZE[b][2]} Blöcke Höhe.`;
+const bigTip=b=>`${b===B.dairy?'Die':b===B.glasshouse?'Das':'Der'} ${NAME_(b)} braucht ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder auf deinem Land und ${SIZE[b][2]} Blöcke Höhe.`;
 function bigBlock(x,y,z,b,k,old){
   for(const[a,c]of floorOf(x,z,b,k)){if(!inW(a,c)||!owned(a,c)||y+SIZE[b][2]>=H)return bigTip(b);
     const g=at(a,y-1,c);if(free(g)||TALL.has(g)||occupied(a,y,c))return bigTip(b);
@@ -264,14 +264,14 @@ function findBig(x,y,z,b,old){
   return why}
 function buildBig(x,y,z,b,k){
   for(const[a,c]of floorOf(x,z,b,k))for(let h=0;h<SIZE[b][2];h++){if(BLOOM(at(a,y+h,c)))flowerPick(a,y+h,c);set(a,y+h,c,h||a!==x||c!==z?B.part:b)}
-  S.big[idx(x,y,z)]=k;readParts();const[c,s]=TURN[k];
+  S.big[idx(x,y,z)]=k;readParts();syncGlass();const[c,s]=TURN[k];
   if(!fp&&PARTS.has(idx(Math.floor(pos.x),y,Math.floor(pos.z)))){pos.path=null;pos.x=pos.tx=x+.5-1.2*s;pos.z=pos.tz=z+.5+1.2*c}else goto(x,z)}
 // Baut nur, wenn danach kein Tier sein Gehege verliert
 function tryBig(x,y,z,b,k,old){
   findPens();const l=animals.filter(a=>a.r&&!a.r.l&&a.pen),P0=[pos.x,pos.z,pos.tx,pos.tz];if(old!=null)set(...cellOf(old),0);
   buildBig(x,y,z,b,k);findPens();if(l.every(a=>a.pen))return true;
   const i=idx(x,y,z);clearBig(i);set(x,y,z,0);if(old!=null)set(...cellOf(old),b);[pos.x,pos.z,pos.tx,pos.tz]=P0;findPens();snd('no');tip('Dann hätten deine Tiere keinen Platz mehr. Mach zuerst das Gehege größer.');return false}
-function clearBig(i){if(!(i in S.big))return;for(const[c,a]of PARTS)if(a===i&&c!==i&&W[c]===B.part)set(...cellOf(c),0);delete S.big[i];readParts()}
+function clearBig(i){if(!(i in S.big))return;for(const[c,a]of PARTS)if(a===i&&c!==i&&W[c]===B.part)set(...cellOf(c),0);delete S.big[i];readParts();syncGlass()}
 function placeBig(x,y,z,k){
   const b=ITEMS[k].b,r=findBig(x,y,z,b);if(!Array.isArray(r)){tip(r);snd('no');return false}
   if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;if(MAKE[k]){S.st[idx(r[0],y,r[1])]={type:k,q:[]};syncDecor()}undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();if(STALL(b)&&!pensFor(b===B.coop?'hen':'cow',[[r[0],y,r[1]]]).length)tip(`Jetzt den ${NAME_(b)} einzäunen, so groß du magst. Vergiss das Gatter nicht.`);return true}
@@ -280,11 +280,11 @@ function growStall(x,y,z,b){
   if(!tryBig(r[0],y,r[1],b,r[2],idx(x,y,z)))return;snd('place');{const o=idx(x,y,z),s=S.st[o];if(s){delete S.st[o];syncDecor();S.st[idx(r[0],y,r[1])]=s;syncDecor()}}tip(`${b===B.dairy?'Deine':'Dein'} ${NAME_(b)} ist jetzt richtig groß.`)}
 // Abstand zum ganzen Stall und Weg zu seiner Tür
 const bigCol=(x,z)=>Object.keys(S.big).find(i=>{const c=cellOf(+i);return c[0]===x&&c[2]===z});
-function undoLast(){const u=undo.pop();if(!u)return tip('Nichts zum Rückgängigmachen.');const[x,y,z,b,k]=u;if(at(x,y,z)!==b)return undoLast();const i=idx(x,y,z);if(S.st[i]?.q?.length)return tip('Hier wird schon gearbeitet.');delete S.st[i];clearBig(i);syncDecor();if(b===B.door)set(x,y+1,z,0);set(x,y,z,0);dropOrbs(x,y,z);give(k,1,[x+.5,y+1,z+.5]);snd('dig')}
-function harvest(x,y,z){const i=idx(x,y,z),c=S.crops[i];if(!c||stage(c)<2)return false;delete S.crops[i];give(c.c,2+(Math.random()<.12*sk('luck')?1:0),[x+.5,y+1.4,z+.5]);addXP(CROPS[c.c].xp);stat('harvest');snd('pop');goto(x,z);return true}
+function undoLast(){const u=undo.pop();if(!u)return tip('Nichts zum Rückgängigmachen.');const[x,y,z,b,k]=u;if(at(x,y,z)!==b)return undoLast();const i=idx(x,y,z);if(S.st[i]?.q?.length)return tip('Hier wird schon gearbeitet.');delete S.st[i];clearBig(i);syncDecor();if(b===B.door)set(x,y+1,z,0);set(x,y,z,0);dropOrbs(x,y,z);give(k,1,[x+.5,y+1,z+.5]);S.stats['get:'+k]--;S.stats.built--;S.stats['place:'+k]--;snd('dig')}
+function harvest(x,y,z){const i=idx(x,y,z),c=S.crops[i];if(!c||stage(c)<2)return false;delete S.crops[i];give(c.c,2+(Math.random()<.12*sk('luck')?1:0)+(hasBig(B.glasshouse)&&Math.random()<.25?1:0),[x+.5,y+1.4,z+.5]);addXP(CROPS[c.c].xp);stat('harvest:'+c.c);stat('harvest');snd('pop');goto(x,z);return true}
 function field(h,quiet){
   let{x,y,z,b}=h;const i=idx(x,y,z),c=S.crops[i],k=sel.field;if(!owned(x,z))return quiet||tip('Säen und pflanzen geht nur auf deinem eigenen Land.');
-  if(k==='sapling'){if(b!==B.grass&&b!==B.dirt)return quiet||tip('Setzlinge brauchen Gras oder Erde.');if(!free(at(x,y+1,z))||occupied(x,y+1,z))return;if(!have('sapling'))return tip('Keine Setzlinge mehr.');if(S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2)||S.sap.some(t=>Math.hypot(t.x-x,t.z-z)<2))return quiet||tip('Zu nah am nächsten Baum.');S.inv.sapling--;set(x,y+1,z,0);S.sap.push({x,y:y+1,z,e:now()+60000});snd('place');goto(x,z);return hotbar()}
+  if(k==='sapling'){if(b!==B.grass&&b!==B.dirt)return quiet||tip('Setzlinge brauchen Gras oder Erde.');if(!free(at(x,y+1,z))||occupied(x,y+1,z))return;if(!have('sapling'))return tip('Keine Setzlinge mehr.');if(S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2)||S.sap.some(t=>Math.hypot(t.x-x,t.z-z)<2))return quiet||tip('Zu nah am nächsten Baum.');S.inv.sapling--;set(x,y+1,z,0);S.sap.push({x,y:y+1,z,e:now()+60000});stat('plant');snd('place');goto(x,z);return hotbar()}
   if(!S.tools.hoe){if(!quiet){tip('Dafür brauchst du eine Hacke: Herstellen, Werkzeug.');snd('no')}return}
   if(c)return harvest(x,y,z);
   if(b===B.grass||b===B.dirt){if(!free(at(x,y+1,z))||at(x,y+1,z)===B.water||occupied(x,y+1,z)||h.f[1]!==1)return;set(x,y+1,z,0);set(x,y,z,B.farm);burst(x,y,z,B.dirt,3);snd('dig');goto(x,z)}
@@ -309,8 +309,11 @@ function act(p){       // einzelnes Antippen
   if(STALL(h.b)&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
   if(STALL(h.b)){const k=h.b===B.coop?'hen':'cow',p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
   if(h.b===B.door||h.b===B.doorTop)return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
+  if(h.b===B.tower)return climb(i);
+  if(h.b===B.well)return tip('Dein Brunnen: Alle Pflanzen wachsen 10 % schneller.');
+  if(h.b===B.glasshouse)return tip('Dein Gewächshaus: Jede Ernte bringt mit 25 % Chance ein Stück extra.');
   if(leadTo(h))return;
-  const c=S.crops[i];if(c){if(harvest(h.x,h.y,h.z))return;if(S.tools.can&&!c.w){c.w=1;c.e-=dur(c.c)*.3;floaty('can','',[h.x+.5,h.y+1.4,h.z+.5]);snd('pop');goto(h.x,h.z);return}return tip(`${ITEMS[c.c].n}: reif in ${clock(c.e-now())}`)}
+  const c=S.crops[i];if(c){if(harvest(h.x,h.y,h.z))return;if(S.tools.can===2&&goldCan(h))return;if(S.tools.can===1&&!c.w){c.w=1;c.e-=dur(c.c)*.3;floaty('can','',[h.x+.5,h.y+1.4,h.z+.5]);snd('pop');goto(h.x,h.z);return}return tip(`${ITEMS[c.c].n}: reif in ${clock(c.e-now())}`)}
   const fl=at(h.x,h.y+1,h.z);if(fl===B.hemp&&tool==='hand')return queue(h);if(tool==='hand'&&BLOOM(fl)){flowerPick(h.x,h.y+1,h.z);snd('pop');goto(h.x,h.z);return}
   if(ROCK.includes(h.b))tip('Wähle unten „Abbauen“, um das zu holen.');
   if(!fp){job=null;jobs.length=0;walkTo(h.x,h.z)}
@@ -365,7 +368,7 @@ function tick(t){
   if(fp)fpTick(dt);
   // Arbeit
   if(!job&&jobs.length){job=jobs.shift();goto(job.x,job.z)}
-  if(pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.2)step();benchTick();
+  if(pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.2)step();benchTick();bookTick(dt);
   const dx=pos.tx-pos.x,dz=pos.tz-pos.z,d=Math.hypot(dx,dz),walk=d>.08;
   if(walk){const s=Math.min(d,dt*8);pos.x+=dx/d*s;pos.z+=dz/d*s;if(pos.follow&&!g){C.x+=dx/d*s;C.z+=dz/d*s}const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;me.rotation.y=Math.atan2(dx,dz)}
   else if(pos.lx!=null)me.rotation.y=Math.atan2(pos.lx-pos.x,pos.lz-pos.z);
@@ -395,7 +398,7 @@ function start(d){
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);while(S.orders.length<orderMax())S.orders.push(newOrder());
-  if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});ui();
+  if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
   if(S.pos&&checkBelow()){setView(true);F.yaw=S.pos[3]}
   if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else eyeHint();   // nur ganz am Anfang
   requestAnimationFrame(t=>{last=t;tick(t);$('#load').remove()});

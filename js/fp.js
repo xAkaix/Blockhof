@@ -38,7 +38,7 @@ function setView(on){
     if(!best){let y=9;while(y<H&&blocked(pos.x,y,pos.z))y++;best=[pos.x,y,pos.z]}
     [F.x,F.y,F.z]=best;F.eye=F.y+1.5;F.vy=0;F.yaw=C.yaw;F.pitch=-.15;
     if(!S.stats['seen:fp']){S.stats['seen:fp']=1;tip('Links laufen, rechts wischen zum Umsehen. Mit dem gelben Auge kommst du zurück.')}
-  }else{C.x=F.x;C.z=F.z;C.y=9;C.yaw=F.yaw;pos.path=null;pos.x=pos.tx=F.x;pos.z=pos.tz=F.z;pos.lx=null;if(OPEN!=null){markDoor(OPEN);OPEN=null}}
+  }else{C.x=F.x;C.z=F.z;C.y=9;C.yaw=F.yaw;pos.path=null;pos.x=pos.tx=F.x;pos.z=pos.tz=F.z;pos.lx=null;offRoof();C.x=pos.x;C.z=pos.z;if(OPEN!=null){markDoor(OPEN);OPEN=null}}
   scene.background.set(SKY[+on]);scene.fog.color.set(SKY[+on]);scene.fog.near=on?40:80;scene.fog.far=on?125:165;
   arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',on);fit();stickDraw();
 }

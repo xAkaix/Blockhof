@@ -9,7 +9,7 @@ const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, p
   orbUp:45, orbE:46, orbW:47, orbS:48, orbN:49,
   flowerB:50, lampR:51, lampB:57, lampG:63, lampV:69,
   roseR:75, roseP:76, roseW:77, roseY:78, roseK:79,
-  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105 };   // Kugeln belegen wieder je 6 Nummern, bis 102
+  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105, well:106, glasshouse:107, tower:108, gnome:109, sun:110, goldhen:111 };   // Kugeln belegen wieder je 6 Nummern, bis 102
 //   // bunte Kugeln belegen je 6 Nummern (51 bis 74), Reihenfolge wie bei ORB
 // Leuchtkugeln: lamp am Boden, orbUp an der Decke, die übrigen an Wänden
 
@@ -24,7 +24,8 @@ const ITEMS = {
   sapling:{n:'Setzling'}, flower:{n:'Mohnblume',b:B.flower}, flowerY:{n:'Butterblume',b:B.flowerY}, flowerB:{n:'Kornblume',b:B.flowerB},
   roseR:{n:'Rote Rose',b:B.roseR}, roseP:{n:'Rosa Rose',b:B.roseP}, roseW:{n:'Weiße Rose',b:B.roseW}, roseY:{n:'Gelbe Rose',b:B.roseY}, roseK:{n:'Schwarze Rose',b:B.roseK},
   bench:{n:'Werkbank',b:B.bench}, mill:{n:'Mühle',b:B.mill}, oven:{n:'Backofen',b:B.oven}, dairy:{n:'Molkerei',b:B.dairy},
-  coop:{n:'Hühnerstall',b:B.coop}, barn:{n:'Kuhstall',b:B.barn},
+  coop:{n:'Hühnerstall',b:B.coop}, barn:{n:'Kuhstall',b:B.barn}, well:{n:'Brunnen',b:B.well}, glasshouse:{n:'Gewächshaus',b:B.glasshouse}, tower:{n:'Aussichtsturm',b:B.tower},
+  gnome:{n:'Gartenzwerg',b:B.gnome}, sun:{n:'Sonnenblume',b:B.sun}, goldhen:{n:'Goldenes Huhn',b:B.goldhen},
   table:{n:'Tisch',b:B.table}, chair:{n:'Stuhl',b:B.chair}, bed2:{n:'Bett',b:B.bed2}, rug:{n:'Teppich',b:B.rug}, shelf:{n:'Regal',b:B.shelf},
   stove:{n:'Herd',b:B.stove}, barrel:{n:'Fass',b:B.barrel}, pot:{n:'Blumentopf',b:B.pot}, hearth:{n:'Kamin',b:B.hearth}, pic:{n:'Bild',b:B.pic},
   snow:{n:'Schnee',b:B.snow}, cactus:{n:'Kaktus',p:5,b:B.cactus}, shroom:{n:'Pilz',p:6,b:B.shroom}, crystal:{n:'Kristall',p:30,b:B.crystal},
@@ -93,7 +94,8 @@ const COMFY = {table:2,chair:1,bed2:4,rug:2,shelf:3,stove:4,barrel:2,hearth:5,po
 
 const SHOP = [ {o:'sapling',c:4,l:1}, {o:'wheat',c:3,l:1}, {o:'carrot',c:6,l:2}, {o:'flower',c:5,l:1}, {o:'flowerY',c:5,l:1}, {o:'flowerB',c:5,l:1},
   {o:'roseR',c:12,l:2}, {o:'roseP',c:12,l:2}, {o:'roseW',c:12,l:2}, {o:'roseY',c:12,l:2},
-  {o:'corn',c:10,l:5}, {o:'berry',c:14,l:7}, {o:'pumpkin',c:20,l:8}, {o:'wool',c:4,l:4}, {o:'coal',c:8,l:3}, {o:'iron',c:25,l:5} ];
+  {o:'corn',c:10,l:5}, {o:'berry',c:14,l:7}, {o:'pumpkin',c:20,l:8}, {o:'wool',c:4,l:4}, {o:'coal',c:8,l:3}, {o:'iron',c:25,l:5},
+  {o:'gnome',c:60,l:1,r:12}, {o:'sun',c:30,l:1,r:45}, {o:'goldhen',c:900,l:1,r:80} ];   // r = erst nach dieser Stern-Belohnung
 const LAND = [ [3,120],[4,250],[5,450],[6,700],[7,1000],[8,1400],[9,1900],[10,2500],
   [11,3200],[12,4000],[13,4900],[14,5900],[15,7000] ];  // [Level, Münzen] je weitere Parzelle
 const XP = [0,25,60,110,180,270,380,500,650,850,1100,1400];                              // XP von Level n zu n+1
