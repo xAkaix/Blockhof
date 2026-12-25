@@ -172,6 +172,8 @@ function queue(h){
   // Steht oben eine Blume, wird zuerst nur sie gepflückt, der Boden bleibt
   if(!h.tree&&h.f?.[1]===1&&BLOOM(at(h.x,h.y+1,h.z)))h={...h,y:h.y+1,b:at(h.x,h.y+1,h.z)};
   if((h.tree||h.b===B.fence||h.b===B.gate)&&tiedAt(h.x,h.y,h.z)){snd('no');return tip('Hier ist ein Tier angebunden. Binde es zuerst los.')}
+  // Auf dem Acker wird erst die Pflanze geerntet: reif gibt es zwei, unreif das Saatgut zurück. Das Feld bleibt.
+  if(h.b===B.farm&&S.crops[idx(h.x,h.y,h.z)]){if(!harvest(h.x,h.y,h.z)){dropCrop(idx(h.x,h.y,h.z));snd('dig');goto(h.x,h.z)}return}
   if(h.b===B.chest)return openChest(h);
   if(!fp&&!h.tree&&under(h.x,h.y,h.z,3)){snd('no');return tip('So tief kommst du von oben nicht. Tippe auf das Auge und steig selbst hinunter.')}
   if(jobs.length>14)return; const k=key3(h.x,h.y,h.z); if(job?.k===k||jobs.some(j=>j.k===k))return;
@@ -184,7 +186,7 @@ function queue(h){
   }
   h.k=k;h.T=h.tree?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
 }
-function dropCrop(i){const c=S.crops[i];if(c){give(c.c,1);delete S.crops[i]}}
+function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
 function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=z-d[2];if(at(X,Y,Z)===+b){set(X,Y,Z,0);give(orbItem(b),1,[X+.5,Y+.5,Z+.5])}}}
 function flowerPick(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);
   if(b===B.hemp){give('fibre',1+(Math.random()*3|0),[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);stat('hanf');if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}
