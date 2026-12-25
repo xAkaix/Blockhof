@@ -119,3 +119,7 @@ function menuSheet(ask){
 window.claude?.hot?.snapshot?.(()=>S&&!wiped?{save:pack()}:{});
 if(!window.THREE)$('#loadt').textContent='Die 3D-Technik konnte nicht geladen werden. Bitte Seite neu öffnen.';
 else if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+
+// Kleiner Stall aus einem älteren Spielstand
+function stallSheet(x,y,z,b){
+  const[w,d,h]=SIZE[b];sheet(NAME_(b),`<p>Diesen Stall gibt es jetzt viel größer. Er braucht ${w} × ${d} ebene, freie Felder und ${h} Blöcke Höhe. Kosten tut es nichts.</p><div class="row">${img(b===B.coop?'coop':'barn')}<div><b>${NAME_(b)}</b><small>Größe jetzt: 1 Feld</small></div></div>${btn('big','','Größer machen',0,'big')}`,()=>{closeSheet();growStall(x,y,z,b)})}

@@ -1,7 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
-const fresh=()=>({v:4,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],homes:null,best:{},xf:0,diff:[],mute:false});
+const fresh=()=>({v:4,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
@@ -203,6 +203,7 @@ function finish(j){
   const b=at(x,y,z);if(b!==j.b||!b)return;const i=idx(x,y,z);
   if(BLOOM(b)){flowerPick(x,y,z);snd('pop');return}
   if(S.st[i]){delete S.st[i];syncDecor()}
+  clearBig(i);
   if(b===B.farm)dropCrop(i);
   let it={[B.grass]:'dirt',[B.farm]:'dirt',[B.stone]:'cobble',[B.coal]:'coal',[B.iron]:'iron'}[b]||(isOrb(b)?orbItem(b):Object.keys(ITEMS).find(k=>ITEMS[k].b===b));
   if(b===B.doorTop){set(x,y-1,z,0);it='door'} if(b===B.door)set(x,y+1,z,0);
@@ -228,6 +229,8 @@ function place(x,y,z,quiet,face){
   if(inBody(x,y,z)&&!PASS.has(b)){if(!quiet)tip('Da stehst du gerade selbst.');return false}
   if(!free(b)&&animals.some(a=>Math.floor(a.x)===x&&Math.floor(a.z)===z&&Math.abs(a.y-y)<1)){if(!quiet)tip('Da steht gerade ein Tier.');return false}
   if(cutAt(x,y,z)){if(!quiet)tip('Hier steht schon eine Wand, sie ist nur ausgeblendet.');return false}
+  if(SIZE[b])return !quiet&&placeBig(x,y,z,k);
+  if(at(x,y,z)===B.part){if(!quiet)tip('Hier steht schon ein Stall.');return false}
   if(!inW(x,z)||y>=H-2||!free(at(x,y,z))||occupied(x,y,z))return false;
   if(upper(x,y,z)){if(!quiet)tip('Hier steht schon ein hohes Gebäude.');return false}
   {const n=b===B.door?2:TALLH[b]||1;for(let k=1;k<n;k++)if(y+k>=H||!free(at(x,y+k,z))||upper(x,y+k,z)){if(!quiet)tip(n>2?`Darüber müssen ${n-1} Blöcke frei sein.`:'Darüber muss ein Block frei sein.');return false}}
@@ -241,7 +244,39 @@ function place(x,y,z,quiet,face){
   const r=!FLORA.has(b)&&addRooms(x,y,z);if(r&&!S.rooms.includes(r.key)){S.rooms.push(r.key);floaty('star','Haus!',[x+.5,y+1.5,z+.5]);if(S.rooms.length<=5)addXP(10);stat('house');tip('Ein richtiges Haus! Tippe auf die Tür, um es einzurichten.');snd('coin')}
   return true;
 }
-function undoLast(){const u=undo.pop();if(!u)return tip('Nichts zum Rückgängigmachen.');const[x,y,z,b,k]=u;if(at(x,y,z)!==b)return undoLast();const i=idx(x,y,z);if(S.st[i]?.q?.length)return tip('Hier wird schon gearbeitet.');delete S.st[i];syncDecor();if(b===B.door)set(x,y+1,z,0);set(x,y,z,0);dropOrbs(x,y,z);give(k,1,[x+.5,y+1,z+.5]);snd('dig')}
+// Ställe: sucht rund um das angetippte Feld einen Platz, auf dem der ganze Grundriss frei ist. old = kleiner Stall, der dabei ersetzt wird
+const bigTip=b=>`Der ${NAME_(b)} braucht ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder auf deinem Land und ${SIZE[b][2]} Blöcke Höhe.`;
+function bigBlock(x,y,z,b,k,old){
+  for(const[a,c]of floorOf(x,z,b,k)){if(!inW(a,c)||!owned(a,c)||y+SIZE[b][2]>=H)return bigTip(b);
+    const g=at(a,y-1,c);if(free(g)||TALL.has(g)||occupied(a,y,c))return bigTip(b);
+    if(animals.some(o=>o.x>a-.3&&o.x<a+1.3&&o.z>c-.3&&o.z<c+1.3&&Math.abs(o.y-y)<2))return'Da steht gerade ein Tier.';
+    for(let h=0;h<SIZE[b][2];h++){const v=at(a,y+h,c);if(wild(v))return'Hier steht ein Baum im Weg. Fälle ihn zuerst mit der Hand.';
+      if(v&&!FLORA.has(v)&&idx(a,y+h,c)!==old||upper(a,y+h,c)&&at(a,y+h-1,c)!==b)return bigTip(b);if(inBody(a,y+h,c))return'Da stehst du gerade selbst.'}}
+  return null}
+function findBig(x,y,z,b,old){
+  const k0=-Math.round((fp?F.yaw:C.yaw)/(Math.PI/2))&3;let why;   // die Tür zeigt möglichst zu dir
+  for(const t of[0,1,3,2]){const k=k0+t&3,l=floorOf(0,0,b,k).sort((p,q)=>Math.hypot(...p)-Math.hypot(...q));
+    for(const[a,c]of l){const r=bigBlock(x-a,y,z-c,b,k,old);if(!r)return[x-a,z-c,k];why=why||r}}
+  return why}
+function buildBig(x,y,z,b,k){
+  for(const[a,c]of floorOf(x,z,b,k))for(let h=0;h<SIZE[b][2];h++){if(BLOOM(at(a,y+h,c)))flowerPick(a,y+h,c);set(a,y+h,c,h||a!==x||c!==z?B.part:b)}
+  S.big[idx(x,y,z)]=k;readParts();const[c,s]=TURN[k];
+  if(!fp&&PARTS.has(idx(Math.floor(pos.x),y,Math.floor(pos.z)))){pos.path=null;pos.x=pos.tx=x+.5-1.2*s;pos.z=pos.tz=z+.5+1.2*c}else goto(x,z)}
+// Baut nur, wenn danach kein Tier sein Gehege verliert
+function tryBig(x,y,z,b,k,old){
+  findPens();const l=animals.filter(a=>a.r&&!a.r.l&&a.pen),P0=[pos.x,pos.z,pos.tx,pos.tz];if(old!=null)set(...cellOf(old),0);
+  buildBig(x,y,z,b,k);findPens();if(l.every(a=>a.pen))return true;
+  const i=idx(x,y,z);clearBig(i);set(x,y,z,0);if(old!=null)set(...cellOf(old),b);[pos.x,pos.z,pos.tx,pos.tz]=P0;findPens();snd('no');tip('Dann hätten deine Tiere keinen Platz mehr. Mach zuerst das Gehege größer.');return false}
+function clearBig(i){if(!(i in S.big))return;for(const[c,a]of PARTS)if(a===i&&c!==i&&W[c]===B.part)set(...cellOf(c),0);delete S.big[i];readParts()}
+function placeBig(x,y,z,k){
+  const b=ITEMS[k].b,r=findBig(x,y,z,b);if(!Array.isArray(r)){tip(r);snd('no');return false}
+  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();return true}
+function growStall(x,y,z,b){
+  const r=findBig(x,y,z,b,idx(x,y,z));if(!Array.isArray(r))return tip(r===bigTip(b)?`Dein ${NAME_(b)} kann größer werden. Dafür braucht er ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder und ${SIZE[b][2]} Blöcke Höhe.`:r);
+  if(!tryBig(r[0],y,r[1],b,r[2],idx(x,y,z)))return;snd('place');tip(`Dein ${NAME_(b)} ist jetzt richtig groß.`)}
+// Abstand zum ganzen Stall und Weg zu seiner Tür
+const bigCol=(x,z)=>Object.keys(S.big).find(i=>{const c=cellOf(+i);return c[0]===x&&c[2]===z});
+function undoLast(){const u=undo.pop();if(!u)return tip('Nichts zum Rückgängigmachen.');const[x,y,z,b,k]=u;if(at(x,y,z)!==b)return undoLast();const i=idx(x,y,z);if(S.st[i]?.q?.length)return tip('Hier wird schon gearbeitet.');delete S.st[i];clearBig(i);syncDecor();if(b===B.door)set(x,y+1,z,0);set(x,y,z,0);dropOrbs(x,y,z);give(k,1,[x+.5,y+1,z+.5]);snd('dig')}
 function harvest(x,y,z){const i=idx(x,y,z),c=S.crops[i];if(!c||stage(c)<2)return false;delete S.crops[i];give(c.c,2+(Math.random()<.12*sk('luck')?1:0),[x+.5,y+1.4,z+.5]);addXP(CROPS[c.c].xp);stat('harvest');snd('pop');goto(x,z);return true}
 function field(h,quiet){
   let{x,y,z,b}=h;const i=idx(x,y,z),c=S.crops[i],k=sel.field;if(!owned(x,z))return quiet||tip('Säen und pflanzen geht nur auf deinem eigenen Land.');
@@ -254,7 +289,7 @@ function field(h,quiet){
   if(!have(k))return quiet||tip(`Kein Saatgut: ${ITEMS[k].n}. Im Laden gibt es Nachschub.`);
   S.inv[k]--;S.crops[i]={c:k,e:now()+dur(k)};stat('sow');snd('place');goto(x,z);hotbar();
 }
-function goto(x,z){if(fp){F.swing=.01;return}if(!(owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
+function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
 function act(p){       // einzelnes Antippen
   benchGo=false;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
@@ -267,7 +302,8 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.chest)return openChest(h);
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
-  if(h.b===B.coop||h.b===B.barn)return tip(`${NAME_(h.b)}: Steht er im Gehege, ist dort mehr Platz und ${h.b===B.coop?'Hühner legen':'Kühe geben Milch'} schneller.`);
+  if(SIZE[h.b]&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
+  if(SIZE[h.b])return tip(`${NAME_(h.b)}: Steht er im Gehege, ist dort mehr Platz und ${h.b===B.coop?'Hühner legen':'Kühe geben Milch'} schneller.`);
   if(h.b===B.door||h.b===B.doorTop)return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
   if(leadTo(h))return;
   const c=S.crops[i];if(c){if(harvest(h.x,h.y,h.z))return;if(S.tools.can&&!c.w){c.w=1;c.e-=dur(c.c)*.3;floaty('can','',[h.x+.5,h.y+1.4,h.z+.5]);snd('pop');goto(h.x,h.z);return}return tip(`${ITEMS[c.c].n}: reif in ${clock(c.e-now())}`)}
@@ -357,7 +393,7 @@ function start(d){
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);while(S.orders.length<orderMax())S.orders.push(newOrder());
-  if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});ui();
+  if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});ui();
   if(S.pos&&checkBelow()){setView(true);F.yaw=S.pos[3]}
   if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else eyeHint();   // nur ganz am Anfang
   requestAnimationFrame(t=>{last=t;tick(t);$('#load').remove()});

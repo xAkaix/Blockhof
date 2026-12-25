@@ -9,7 +9,7 @@ const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, p
   orbUp:45, orbE:46, orbW:47, orbS:48, orbN:49,
   flowerB:50, lampR:51, lampB:57, lampG:63, lampV:69,
   roseR:75, roseP:76, roseW:77, roseY:78, roseK:79,
-  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104 };   // Kugeln belegen wieder je 6 Nummern, bis 102
+  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105 };   // Kugeln belegen wieder je 6 Nummern, bis 102
 //   // bunte Kugeln belegen je 6 Nummern (51 bis 74), Reihenfolge wie bei ORB
 // Leuchtkugeln: lamp am Boden, orbUp an der Decke, die übrigen an Wänden
 
@@ -47,8 +47,8 @@ const CRAFT = [
   {c:'Licht',o:'lampK',q:4,i:{lamp:4,roseK:1},l:3,w:1}, {c:'Licht',o:'lampG',q:2,i:{lamp:2,flowerY:1,flowerB:1},l:4,w:1}, {c:'Licht',o:'lampV',q:2,i:{lamp:2,flower:1,flowerB:1},l:4,w:1},
   {c:'Blöcke',o:'brick',q:4,i:{dirt:3,coal:1},l:4,w:1}, {c:'Blöcke',o:'roof',q:4,i:{dirt:3,coal:1},l:5,w:1},
   {c:'Blöcke',o:'plaster',q:4,i:{sand:2,cobble:1},l:6,w:1},
-  {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1,d:'5 Blöcke hoch, für Mehl und Tierfutter'}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'Im Gehege: mehr Platz, schneller Eier'},
-  {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'Im Gehege: mehr Platz, schneller Milch'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1},
+  {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1,d:'5 Blöcke hoch, für Mehl und Tierfutter'}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'3 × 2 Felder groß. Im Gehege: mehr Platz, schneller Eier'},
+  {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'5 × 4 Felder groß. Im Gehege: mehr Platz, schneller Milch'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1},
   {c:'Möbel',o:'table',q:1,i:{plank:4},l:1,w:1}, {c:'Möbel',o:'chair',q:1,i:{plank:2},l:1,w:1},
   {c:'Möbel',o:'bed2',q:1,i:{plank:4,straw:2},l:2,w:1}, {c:'Möbel',o:'rug',q:1,i:{straw:2},l:2,w:1}, {c:'Möbel',o:'shelf',q:1,i:{plank:6},l:3,w:1},
   {c:'Möbel',o:'stove',q:1,i:{cobble:8,coal:1},l:3,w:1}, {c:'Möbel',o:'barrel',q:1,i:{plank:5},l:3,w:1}, {c:'Möbel',o:'hearth',q:1,i:{cobble:10,coal:2},l:4,w:1},

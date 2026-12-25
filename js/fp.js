@@ -6,7 +6,8 @@ function solid(x,y,z){const b=at(x,y,z);if(!free(b)&&!PASS.has(b))return true;re
 function blocked(x,y,z){for(let a=Math.floor(x-.28);a<=Math.floor(x+.28);a++)for(let c=Math.floor(z-.28);c<=Math.floor(z+.28);c++)for(let h=Math.floor(y+.01);h<=Math.floor(y+1.65);h++)if(solid(a,h,c))return true;return false}
 // Abstand vom Körper zum Block (bei Bäumen zum Stamm), in Blöcken
 const MINE=2;
-function gap(j){const o=(a,lo,hi)=>Math.max(lo-a,a-hi,0),dx=o(pos.x,j.x,j.x+1),dz=o(pos.z,j.z,j.z+1);if(!fp)return Math.hypot(dx,dz);const top=j.y+(j.tree?j.tree.h:1);return Math.hypot(dx,dz,Math.max(j.y-(F.y+1.65),F.y-top,0))}
+function gap(j){const g=S.big[idx(j.x,j.y,j.z)],b=at(j.x,j.y,j.z);if(g!=null&&SIZE[b])return Math.min(...floorOf(j.x,j.z,b,g).map(([x,z])=>gap1({x,y:j.y,z,tree:{h:SIZE[b][2]}})));return gap1(j)}
+function gap1(j){const o=(a,lo,hi)=>Math.max(lo-a,a-hi,0),dx=o(pos.x,j.x,j.x+1),dz=o(pos.z,j.z,j.z+1);if(!fp)return Math.hypot(dx,dz);const top=j.y+(j.tree?j.tree.h:1);return Math.hypot(dx,dz,Math.max(j.y-(F.y+1.65),F.y-top,0))}
 function mineGap(h){const t=wild(h.b)&&treeAt(h.x,h.y,h.z);return gap(t?{x:t.x,y:t.y,z:t.z,tree:t}:h)}
 // Unter der Erde: mindestens `deep` Blöcke unter der natürlichen Oberfläche und von Erde umgeben oder überdeckt.
 // Abgetragene Hügel zählen nicht, weil dort ringsum offen ist.

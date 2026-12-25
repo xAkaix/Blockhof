@@ -1,5 +1,10 @@
 // Runde Modelle: Bäume, Pflanzen, Blumen, Maschinen. Nur Farben, keine Texturen.
 const GEO={ball:new THREE.SphereGeometry(1,14,10),lo:new THREE.SphereGeometry(1,8,6),cyl:new THREE.CylinderGeometry(1,1,1,20),taper:new THREE.CylinderGeometry(.72,1,1,10),cone:new THREE.ConeGeometry(1,1,12),blade:new THREE.ConeGeometry(1,1,4)};
+// Hausformen mit Giebel nach vorn, Tiefe 1: Umriss als Punkte von unten links nach oben und zurück
+const house=l=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(l.map(p=>new THREE.Vector2(...p))),{depth:1,bevelEnabled:false});g.translate(0,0,-.5);g.setIndex([...Array(g.attributes.position.count).keys()]);return g};
+GEO.box=new THREE.BoxGeometry(1,1,1);
+GEO.barn=house([[-2.15,0],[2.15,0],[2.15,2.55],[1.5,3.85],[0,4.6],[-1.5,3.85],[-2.15,2.55]]);
+GEO.coop=house([[-1.15,.45],[1.15,.45],[1.15,1.75],[0,2.65],[-1.15,1.75]]);
 const _c=new THREE.Color,_m=new THREE.Matrix4,_q=new THREE.Quaternion,_e=new THREE.Euler,_v=new THREE.Vector3,_s=new THREE.Vector3,_p=new THREE.Vector3;
 class Plain extends Mesh_ {
   // Form k, Farbe, Mitte, Größe, Drehung; Unterseiten werden etwas dunkler gemalt
@@ -102,4 +107,43 @@ function millModel(m,x,y,z,k){
   a('ball','#8a5e3a',.5,.2,.46,.55,.1);a('ball','#6b4630',.5,.13,.36,.61,.08);a('ball','#ffcf4a',.5,.03,.04,.68,.03,.07);
   for(const h of[1.45,2.5]){a('ball','#c98b52',h,.17,.22,.47,.09);a('ball','#8fcbe6',h,.12,.16,.52,.08)}
   m.add('cyl','#8a5e3a',X,y+3.55*k,Z+.45,.07,.4,.07,Math.PI/2);
+}
+
+// Große Ställe. u nach rechts, v nach vorn (Feldmitte vorn = 0), k = Blickrichtung
+function stallModel(m,b,x,y,z,k){
+  const[c,s]=TURN[k],R=-k*Math.PI/2,a=(g,col,u,h,v,sx,sy,sz,rz=0,ry=0)=>m.add(g,col,x+.5+u*c-v*s,y+h,z+.5+u*s+v*c,sx,sy,sz,0,rz,R+ry);
+  // Balken zwischen zwei Punkten der Vorderseite
+  const bar=(col,u,h,U,Q,v,w,d)=>a('box',col,(u+U)/2,(h+Q)/2,v,Math.hypot(U-u,Q-h),w,d,Math.atan2(Q-h,U-u));
+  // Dachfläche mit runder Unterkante und Ziegelreihen
+  const roof=(u,h,U,Q,v,d,col,dark)=>{const n=Math.max(2,Math.round(Math.hypot(U-u,Q-h)/.42)),w=Math.atan2(Q-h,U-u);for(let i=0;i<n;i++){const t=(i+.5)/n;a('box',i%2?col:dark,u+(U-u)*t,h+(Q-h)*t,v,Math.hypot(U-u,Q-h)/n+.03,.13+(i%2)*.03,d,w)}a('cyl',dark,u,h,v,.09,d,.09,Math.PI/2,Math.PI/2)};
+  if(b===B.barn){
+    const V=-1.5,D=3.5,F=V+D/2,red='#cf4a3c',deep='#b83e33',cream='#fff3df';
+    a('box','#aeb5c0',0,.17,V,4.46,.34,D+.16);a('barn',red,0,0,V,1,1,D);
+    for(let i=-6;i<7;i++){const u=i*.33,q=Math.abs(u),h=q>1.5?3.85-(q-1.5)*2:4.6-q*.5;a('box',deep,u,(h+.3)/2,F,.035,h-.3,.03);a('box',deep,u,(h+.3)/2,V-D/2,.035,h-.3,.03)}
+    for(const e of[-1,1]){for(let i=0;i<10;i++)a('box',deep,e*2.15,1.43,V-1.55+i*.345,.03,2.2,.035);
+      roof(e*2.45,2.4,e*1.55,3.95,V,D+.5,'#6f5a63','#5f4c55');roof(e*1.6,3.92,0,4.72,V,D+.5,'#7b656e','#6f5a63');
+      bar(cream,e*2.42,2.42,e*1.55,4,F+.27,.17,.07);bar(cream,e*1.56,3.94,0,4.74,F+.27,.17,.07);bar(cream,e*2.42,2.42,e*1.55,4,V-D/2-.27,.17,.07);bar(cream,e*1.56,3.94,0,4.74,V-D/2-.27,.17,.07);
+      for(const f of[F,V-D/2])a('cyl',cream,e*2.13,1.4,f,.1,2.5,.1);
+      for(const v of[-2.5,-.6]){a('box',cream,e*2.16,1.55,v,.08,.82,.82);a('box','#8fcbe6',e*2.18,1.55,v,.08,.62,.62);a('box',cream,e*2.2,1.55,v,.07,.06,.64);a('box',cream,e*2.2,1.55,v,.07,.64,.06)}
+      // Torflügel mit Kreuz
+      const u=e*.62;a('box',deep,u,1.18,F+.04,1.2,2.1,.08);for(const h of[.2,2.16])a('box',cream,u,h,F+.09,1.2,.13,.07);for(const q of[-.54,.54])a('box',cream,u+q,1.18,F+.09,.13,2.1,.07);bar(cream,u-.5,.25,u+.5,2.1,F+.085,.12,.06);bar(cream,u-.5,2.1,u+.5,.25,F+.085,.12,.06);a('ball','#ffcf4a',e*.13,1.2,F+.15,.06,.06,.06)}
+    a('cyl','#8d95a4',0,2.38,F+.08,.045,2.9,.045,Math.PI/2);
+    a('box',cream,0,3.3,F+.03,1.06,1,.08);a('box','#4d3228',0,3.3,F+.05,.84,.78,.08);a('ball','#f2c95c',0,3.06,F+.08,.4,.22,.1);a('ball','#ffdf86',.14,3.17,F+.1,.2,.12,.08);
+    a('cyl','#8a5e3a',0,4.28,F+.2,.06,.5,.06,Math.PI/2,Math.PI/2);a('cyl','#8d95a4',0,4.1,F+.36,.02,.36,.02);
+    a('cyl','#7b656e',0,4.78,V,.1,D+.5,.1,Math.PI/2,Math.PI/2);return}
+  // Hühnerstall auf Stelzen mit Leiter, Fenster und Nestkasten
+  const V=-.72,D=1.3,F=V+D/2,wall='#f2d08c',line='#dcb56c',cream='#fff6e2',red='#e0604c';
+  for(const u of[-1,1])for(const v of[V-.5,V+.5])a('cyl','#8a5e3a',u,.25,v,.08,.5,.08);
+  a('box','#a5704a',0,.48,V,2.42,.12,D+.14);a('coop',wall,0,0,V,1,1,D);
+  for(let i=1;i<5;i++)for(const f of[F,V-D/2])a('box',line,0,.45+i*.26,f,2.3,.03,.03);
+  for(const e of[-1,1]){for(let i=1;i<5;i++)a('box',line,e*1.15,.45+i*.26,V,.03,.03,D);
+    roof(e*1.42,1.58,0,2.7,V,D+.34,red,'#c94f3f');for(const f of[F+.18,V-D/2-.18])bar(cream,e*1.42,1.58,0,2.72,f,.13,.06);
+    for(const f of[F,V-D/2])a('cyl',cream,e*1.13,1.1,f,.07,1.25,.07)}
+  a('cyl','#c94f3f',0,2.74,V,.08,D+.36,.08,Math.PI/2,Math.PI/2);
+  a('box',cream,-.35,.9,F+.03,.7,.8,.06);a('box','#4d3228',-.35,.87,F+.05,.52,.68,.06);
+  a('box',cream,.55,1.1,F+.03,.6,.56,.06);a('box','#8fcbe6',.55,1.1,F+.05,.44,.4,.06);a('box',cream,.55,1.1,F+.08,.05,.42,.04);a('box',cream,.55,1.1,F+.08,.46,.05,.04);
+  a('cyl',cream,0,2.05,F+.03,.2,.06,.2,Math.PI/2,Math.PI/2);a('cyl','#4d3228',0,2.05,F+.05,.14,.06,.14,Math.PI/2,Math.PI/2);
+  // Leiter: schräges Brett mit Sprossen
+  {const v0=F+.03,v1=.44,n=6,L=Math.hypot(v1-v0,.5);a('box','#c98b52',-.35,.27,(v0+v1)/2,L,.06,.44,-Math.atan2(.5,v1-v0),-Math.PI/2);for(let i=0;i<n;i++){const t=(i+.5)/n;a('box','#8a5e3a',-.35,.55-.5*t,v0+(v1-v0)*t,.44,.05,.05)}}
+  a('box','#c98b52',1.28,.82,V,.34,.42,.8);a('box',red,1.3,1.07,V,.44,.08,.92,-.2);
 }
