@@ -6,7 +6,7 @@ const BEE={honey:10,brood:20,range:6,jar:480,store:5,max:6,grow:600};   // Blume
 const newColony=()=>({n:[0,0],h:0,t:now(),p:0,q:broodTime()}), broodTime=()=>3600+Math.random()*2400;   // 60 bis 100 gespielte Minuten
 const beeN=()=>Object.values(S.hive).reduce((s,v)=>s+v.n.length,0), grownBees=v=>v.n.filter(g=>g<=now()).length;
 // Blumen im Umkreis; mine = nur selbst gepflanzte
-function flowersAt(i,mine){const[X,Y,Z]=cellOf(+i),l=[],R=BEE.range;for(let x=X-R;x<=X+R;x++)for(let z=Z-R;z<=Z+R;z++)if(inW(x,z)&&Math.hypot(x-X,z-Z)<=R+.5)for(let y=Math.max(1,Y-3);y<=Math.min(H-1,Y+3);y++){const b=at(x,y,z);if(BLOOM(b)&&b!==B.hemp&&b!==B.shroom&&!(mine&&BASE[idx(x,y,z)]===b&&!S.pl[idx(x,y,z)]))l.push([x+.5,y+(b===B.sun?1.3:.75),z+.5])}return l}
+function flowersAt(i,mine){const[X,Y,Z]=cellOf(+i),l=[],R=BEE.range;for(let x=X-R;x<=X+R;x++)for(let z=Z-R;z<=Z+R;z++)if(inW(x,z)&&Math.hypot(x-X,z-Z)<=R+.5)for(let y=Math.max(1,Y-3);y<=Math.min(H-1,Y+3);y++){const b=at(x,y,z);if(BLOOM(b)&&b!==B.hemp&&b!==B.shroom&&!MAGF.has(b)&&!(mine&&BASE[idx(x,y,z)]===b&&!S.pl[idx(x,y,z)]))l.push([x+.5,y+(b===B.sun?1.3:.75),z+.5])}return l}
 // Mitgenommene Stöcke: das Volk bleibt zusammen
 function hiveSweep(){for(const i in S.hive)if(W[i]!==B.hive){const v=S.hive[i],n=Math.floor(v.h);if(n)give('honey',n);S.bq.push(v);delete S.hive[i]}}
 

@@ -37,6 +37,7 @@ function treeModel(m,t){
   if(kind===3)for(let i=0;i<9;i++){const a=a0+i*.7;m.add('lo','#ee5a4a',x+Math.cos(a)*(1.95-(i%3)*.25),top+.05+(i%3)*.5,z+Math.sin(a)*(1.95-(i%3)*.25),.17)}
 }
 function flora(m,b,x,y,z){
+  if(MAGF.has(b))return magicPlant(m,b,x,y,z);
   const r=hash(x,z,3),X=x+.3+r*.4,Z=z+.3+hash(z,x,4)*.4;
   if(b===B.tuft){for(let i=0;i<5;i++){const a=i*1.26+r*6;m.add('blade',i%2?'#8fd05f':'#70b84a',X+Math.cos(a)*.13,y+.17,Z+Math.sin(a)*.13,.05,.36+.12*(i%3),.05,Math.sin(a)*.35,-Math.cos(a)*.35)}return}
   if(b===B.hemp){   // Vogelhanf: hohe Stängel mit schmalen Blättern und Samenständen

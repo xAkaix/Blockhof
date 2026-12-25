@@ -1,6 +1,6 @@
 // Insel, Vermessung (Meshing) und Strahltest
 // Schutz vor halb aktualisierten Dateien im Browser: game.js prüft WORLD_V, und eine game.js von vor Version 9 scheitert am belegten Namen cropSig
-const WORLD_V = 9, cropSig = null;
+const WORLD_V = 10, cropSig = null;
 const VOL = N*N*(H+DEEP), W = new Uint8Array(VOL); let BASE;
 // Weltkoordinaten laufen von -OFF bis N-OFF. Der Hof und seine Insel liegen weiter bei 0 bis 47.
 const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:(!inW(x,z)||y>=H)?0:W[idx(x,y,z)];
@@ -9,7 +9,9 @@ const cellOf=i=>[i%N-OFF,(i/(N*N)|0)-DEEP,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OF
 const PN=N/P, PO=OFF/P, parcel=(x,z)=>{const a=Math.floor(x/P),c=Math.floor(z/P);return a>=0&&c>=0&&a<3&&c<3?a+3*c:9+a+PO+(c+PO)*PN};
 const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
-const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+// Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
+const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -22,7 +24,7 @@ const upper=(x,y,z)=>{for(let d=1;d<5;d++){const b=at(x,y-d,z);if(b&&!free(b)&&!
 // Mühlen unter einem Dach (alte Spielstände) werden nur so hoch, wie Platz ist
 const millH=(x,y,z)=>{let h=1;while(h<5){const b=at(x,y+h,z);if(!free(b)&&!wild(b))break;h++}return h<3?2:h};
 const opaque=b=>b&&b!==B.water&&b!==B.glass&&!MODEL.has(b);
-const free=b=>!b||b===B.water||FLORA.has(b);
+const free=b=>!b||b===B.water||FLORA.has(b)||HANG.has(b);
 // Leuchtkugeln: Block-Nummer -> Richtung, in der die Kugel festhält
 const ORB={[B.lamp]:[0,-1,0],[B.orbUp]:[0,1,0],[B.orbE]:[1,0,0],[B.orbW]:[-1,0,0],[B.orbS]:[0,0,1],[B.orbN]:[0,0,-1]}, isOrb=b=>b in ORB;
 // Farben: Gegenstand, Lichtfarbe, Kugelfarbe
@@ -70,7 +72,7 @@ function plant(b,x,z,h,sand){
   if(b===4)return r<.24?FLOWERS[hash(x,z,31)*7|0]:r<.32?B.tuft:0;
   if(b===6)return r<.07?B.shroom:r<.14?B.tuft:0; if(b===1||b===8)return r<.02?B.shroom:r<.03?B.flowerB:r<.13?B.tuft:0;
   return r<.018?B.flower:r<.036?B.flowerY:r<.054?B.flowerB:r<.08?R:r<.1?B.tuft:0}
-let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const CAVE=2-DEEP, HTREE=new Map;   // HTREE: wilder Stock -> sein Baum
+let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const CAVE=2-DEEP, CAVER=new Map, HTREE=new Map;   // CAVER: Höhle -> Radius, HTREE: wilder Stock -> sein Baum
 function generate(){
   W.fill(0);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){
@@ -99,13 +101,12 @@ function generate(){
   // Schatztruhen sind selten: eine je Gegend, in der Ruine, die am weitesten vom Hof entfernt ist
   const far_=[];for(const i of RUINS){const[x,,z]=cellOf(i),b=bio(x,z),d=Math.hypot(x-24,z-24);if(b&&!(far_[b]?.d>=d))far_[b]={d,i}}
   CHESTS=far_.filter(Boolean).map(o=>o.i);for(const i of CHESTS)W[i]=B.chest;
-  // Höhlen ganz unten im Fels, etwa eine auf sechs Landstücke, auf der Startinsel genau eine. Nur hier liegen Diamanten
-  CAVES=[];for(const p of PARCELS){const[a0,c0]=pxz(p),X=a0*P,Z=c0*P;if(p<9?p!==2:hash(a0*19,c0*23,71)>.17)continue;let best=null,bv=9;
-    for(let z=Z+4;z<Z+12;z++)for(let x=X+4;x<X+12;x++){const v=hash(x*7,z*13,5);if(v>=bv||CAVES.length&&ROSES.concat(CHESTS).some(i=>{const q=cellOf(i);return q[1]<6&&Math.hypot(q[0]-x,q[2]-z)<6}))continue;let ok=true;for(let a=-4;a<5&&ok;a++)for(let c=-4;c<5;c++){const g=ground(x+a,z+c);if(g.h<8||g.edge){ok=false;break}}if(ok){bv=v;best=[x,z]}}
-    if(!best)continue;const[x,z]=best;
+  // Höhlen ganz unten im Fels: elf riesige, magische (siehe magic.js) und dazwischen kleine. Nur dort liegen Diamanten
+  magicCaves();for(const p of PARCELS){const[a0,c0]=pxz(p),X=a0*P,Z=c0*P;if(p<9||hash(a0*19,c0*23,71)>.17)continue;
+    const x=X+5+(hash(a0,c0,72)*6|0),z=Z+5+(hash(c0,a0,72)*6|0);if(MAGIC.some(m=>Math.hypot(m.x-x,m.z-z)<m.R+8)||Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)<8)continue;
     for(let a=-4;a<5;a++)for(let c=-4;c<5;c++){const d=Math.hypot(a,c)+hash(x+a,z+c,31)*1.1;if(d>3.6)continue;for(let y=CAVE;y<=CAVE+(d<2.3?3:2);y++)W[idx(x+a,y,z+c)]=0}
     const spots=[];for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(!W[idx(x+a,CAVE,z+c)]&&(a||c))spots.push([hash(x+a,z+c,77),a,c]);spots.sort((q,w)=>q[0]-w[0]);
-    const n=1+(hash(a0,c0,12)<.55)+(p===2);spots.slice(0,n+2).forEach(([,a,c],i)=>{W[idx(x+a,CAVE,z+c)]=i<n?B.diamond:B.crystal});CAVES.push(idx(x,CAVE+1,z))}
+    const n=1+(hash(a0,c0,12)<.55);spots.slice(0,n+7).forEach(([v,a,c],i)=>{W[idx(x+a,CAVE,z+c)]=i<n?B.diamond:i<n+2?B.crystal:B.mFern+(v*997|0)%10});CAVES.push(idx(x,CAVE,z));CAVER.set(idx(x,CAVE,z),3)}
   // Wilde Bienenstöcke: nur vier in der ganzen Welt, an Baumstämmen: zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
   HIVES=[];HTREE.clear();const tr=startTrees();for(const[b,min]of[[4,40],[4,40],[0,44],[8,40]]){let r=null,rv=9;for(let e=0;e<3&&!r;e++)for(const t of tr){const{x,z,y}=t;   // e: findet sich kein Baum, wird weniger Platz ringsum verlangt
       if(GB[col(x,z)]!==b||old(x,z)||t.h<4||Math.hypot(x-24,z-24)<min-e*4||!hangable(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
@@ -141,7 +142,7 @@ function growTree(t){for(const[x,y,z,b]of treeCells(t))if(inW(x,z)&&y<H&&(free(a
 
 const CUBE={[B.grass]:['grass','dirt','grassS'],[B.dirt]:['dirt'],[B.stone]:['stone'],[B.sand]:['sand'],[B.water]:['water'],[B.log]:['logT','logT','logS'],[B.tree]:['logT','logT','logS'],
  [B.leaves]:['leaves'],[B.plank]:['plank'],[B.farm]:['farm','dirt','dirt'],[B.cobble]:['cobble'],[B.glass]:['glass'],[B.brick]:['brick'],[B.straw]:['straw'],[B.coal]:['coal'],[B.iron]:['iron'],
- [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.gold]:['gold']};
+ [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.gold]:['gold'],[B.moss]:['moss','moss','moss'],[B.gwood]:['gwood']};
 // Modelle: Quader in Sechzehnteln [x0,y0,z0,x1,y1,z1,Kachel]
 const BOX={
  [B.mill]:[[1,0,1,15,16,15,'cobble'],[2,16,2,14,24,14,'plaster'],[1,24,1,15,27,15,'roof'],[4,27,4,12,30,12,'roof'],[5,0,15,11,11,16,'dark']],
@@ -163,7 +164,7 @@ const BACK=[[0,-1],[1,0],[0,1],[-1,0]];
 function turnOf(b,x,y,z){if(b===B.chair)for(let k=0;k<4;k++)if(at(x-BACK[k][0],y,z-BACK[k][1])===B.table)return k;for(let k=0;k<4;k++)if(opaque(at(x+BACK[k][0],y,z+BACK[k][1])))return k;return 0}
 function turned(m,k){let[a,b,c,d,e,f,t]=m;while(k--)[a,c,d,f]=[16-f,a,16-c,d];return[a,b,c,d,e,f,t]}
 // Einrichten: Dach und Wände über der untersten Reihe ausblenden. CUT={y,top,in:Set,out:Set} mit Spalten x+z*N
-let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm,B.bed]);
+let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.moss,B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm,B.bed]);
 const ROCKY=new Uint8Array(256);NATUR.forEach(b=>ROCKY[b]=1);
 function cutAt(x,y,z){if(!CUT||y<=CUT.y)return false;const c=col(x,z);if(!(CUT.in.has(c)||(y>CUT.top&&CUT.out.has(c))))return false;const b=at(x,y,z);return !!b&&!NATUR.has(b)&&!(FURN.has(b)&&y<=CUT.top)}
 const see=(x,y,z)=>cutAt(x,y,z)?0:at(x,y,z);
@@ -214,7 +215,7 @@ function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließ
 function relight(touch){if(!CHG)return;const c=CHG;CHG=null;lightArea(c[0]-15,c[1]-15,c[2]+15,c[3]+15,touch)}
 function lightParcel(p){if(LIT.has(p))return;LIT.add(p);const[a,c]=pxz(p);lightArea(a*P-1,c*P-1,a*P+P,c*P+P)}
 const dayOf=v=>.2+.8*(v/14)**1.3, glowOf=v=>.95*(v/14)**1.5;
-function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=idx(x,y,z);const o=[CUT&&CUT.in.has(col(x,z))?.8:dayOf(DAY[i]),0,0,0,0];for(let c=0;c<TINT.length;c++){const v=GLOW[c]?.[i];if(v){const g=glowOf(v),t=TINT[c][1];o[1]+=g*t[0];o[2]+=g*t[1];o[3]+=g*t[2];if(t[3])o[4]=g}}const m=Math.max(o[1],o[2],o[3]);if(m>1.2)for(let k=1;k<4;k++)o[k]*=1.2/m;return o}
+function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=idx(x,y,z);const o=[CUT&&CUT.in.has(col(x,z))?.8:dayOf(DAY[i]),0,0,0,0];for(let c=0;c<TINT.length;c++){const v=GLOW[c]?.[i];if(v){const g=glowOf(v),t=TINT[c][1];o[1]+=g*t[0];o[2]+=g*t[1];o[3]+=g*t[2];if(t[3])o[4]=g}}if(y<LH-DEEP&&CMAP[col(x,z)])addCave(o,x,y,z);const m=Math.max(o[1],o[2],o[3]);if(m>1.2)for(let k=1;k<4;k++)o[k]*=1.2/m;return o}
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
@@ -236,17 +237,20 @@ function softBlock(m,x,y,z,b){
       return[k,cu?k:0,cv?k:0,1,cu?1:Fu===1&&G?.35:0,cv?1:Fv===1&&G?.35:0,l,bi(0,a,c),[bi(1,a,c),bi(2,a,c),bi(3,a,c),bi(4,a,c)]]});
   }
 }
-let treeList=()=>[];
-function meshParcel(p){
-  const m=new Mesh_,w=new Mesh_,l=new Plain,f=new Plain,[X,Z]=pxz(p).map(v=>v*P);
+let treeList=()=>[];const SPLIT=2;   // Flächen unterhalb dieser Höhe werden nur gezeichnet, wenn man unten ist
+// Führt vom Tageslicht ein offener Schacht nach unten?
+function shaftIn(p){const[A,E]=pxz(p),X=A*P,Z=E*P;for(let z=Z;z<Z+P;z++)for(let x=X;x<X+P;x++){const i=idx(x,SPLIT,z);if(!W[i]&&DAY[i]===14)return true}return false}
+function meshParcel(p,magic=true){
+  const mu=new Mesh_,md=new Mesh_,w=new Mesh_,l=new Plain,fu=new Plain,fd=new Plain,mg=new Plain,[X,Z]=pxz(p).map(v=>v*P);
   for(const t of treeList())if(parcel(t.x,t.z)===p&&!(CUT&&CUT.out.has(col(t.x,t.z))))treeModel(l,t);
   const rim=X===-OFF||Z===-OFF||X+P===N-OFF||Z+P===N-OFF;
   for(let y=-DEEP;y<H;y++)for(let z=Z;z<Z+P;z++)for(let x=X;x<X+P;x++){
     // Ringsum eingeschlossener Boden ist nie zu sehen
     if(y<27){const i=idx(x,y,z);if(ROCKY[W[i]]&&ROCKY[W[i+N*N]]&&(y===-DEEP||ROCKY[W[i-N*N]])&&(!rim||y<0||x>-OFF&&z>-OFF&&x<N-OFF-1&&z<N-OFF-1)&&(x===N-OFF-1||ROCKY[W[i+1]])&&(x===-OFF||ROCKY[W[i-1]])&&(z===N-OFF-1||ROCKY[W[i+N]])&&(z===-OFF||ROCKY[W[i-N]]))continue}
-    const b=see(x,y,z); if(!b||b===B.doorTop||b===B.part||wild(b))continue;
+    const b=see(x,y,z),m=y<SPLIT?md:mu,f=y<SPLIT?fd:fu; if(!b||b===B.doorTop||b===B.part||wild(b))continue;
     if(MODEL.has(b)||b===B.water){const[e,...h]=lightAt(x,y,z);for(const o of[m,w,f]){o.sky=e;o.glow=h}}
     if(isOrb(b)){orbModel(f,b,x,y,z);continue}
+    if(b>=B.gstem&&b<=B.hJelly&&(!MAGF.has(b)||y<SPLIT)){if(y<SPLIT&&!magic||b===B.gstem)continue;const o=y<SPLIT?mg:f;(HANG.has(b)?magicHang:MAGF.has(b)?magicPlant:magicTree)(o,b,x,y,z);continue}
     if(FLORA.has(b)){flora(f,b,x,y,z);continue}
     if(THING.has(b)){thing(f,b,x,y,z);continue}
     if(SIZE[b]&&idx(x,y,z)in S.big){stallModel(f,b,x,y,z,S.big[idx(x,y,z)]);continue}
@@ -259,7 +263,9 @@ function meshParcel(p){
     if(b===B.gate){gateModel(f,x,y,z);continue}
     if(b===B.water){const o=at(x,y+1,z);if(o!==B.water&&!opaque(o))w.patch(1,1,[x,y,z],[x+1,y+.86,z+1],T.water,[0,1],[0,1],()=>[0,0,0,1,0,0,1]);continue}
     softBlock(m,x,y,z,b);
-  } return[m.geo(),w.geo(),l.geo(),f.geo()];
+  }
+  const g=[mu.geo(),w.geo(),l.geo(),fu.geo(),md.geo(),fd.geo(),magic?mg.geo():null];
+  return g;
 }
 // Strahl durch das Raster; crop(i) sagt, ob über dem Acker etwas wächst
 function raycast(o,d,crop,skip){
@@ -271,7 +277,9 @@ function raycast(o,d,crop,skip){
       if(b===B.part){const i=PARTS.get(idx(x,y,z));if(i!=null){const c=cellOf(i);return{x:c[0],y:c[1],z:c[2],b:W[i],f:[0,1,0],t,over:1}}}
       if(isOrb(b)){   // nur die Kugel selbst treffen, nicht die ganze Zelle
         const c=ORB[b],v=[x+.5+c[0]*.28-O[0],y+.5+c[1]*.28-O[1],z+.5+c[2]*.28-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<.3)return{x,y,z,b,f:c.map(q=>-q),t:k}}
-      else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp?.5:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
+      else if((!b||HANG.has(b))&&y<H-4&&(tool==='hand'||tool==='mine')&&HANG.size){let k=0;while(k<4&&!at(x,y+k,z))k++;const e=at(x,y+k,z);   // Hängepflanze: rund um ihre Achse treffen
+        if(HANG.has(e)){const q=D[0]*D[0]+D[2]*D[2],a=x+.5-O[0],c=z+.5-O[2],u=q>1e-6?(a*D[0]+c*D[2])/q:(y+k+.5-O[1])/D[1],Y=O[1]+D[1]*u;if(u>0&&Math.hypot(O[0]+D[0]*u-x-.5,O[2]+D[2]*u-z-.5)<.28&&Y<y+k+1&&Y>y+k+1-hangLen(x,y+k,z)-.1)return{x,y:y+k,z,b:e,f:[0,-1,0],t:u}}}
+      else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp?.5:MAGF.has(b)?.4:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
       else if(b&&!free(b)&&!(skip&&wild(b))){const f=[0,0,0];f[ax]=-st[ax];return{x,y,z,b,f,t}}
       const u=see(x,y-1,z),up=upper(x,y,z); if(up&&see(x,y-up,z))return{x,y:y-up,z,b:at(x,y-up,z),f:[0,1,0],t,over:1};
       if((u===B.farm&&crop(idx(x,y-1,z))))return{x,y:y-1,z,b:u,f:[0,1,0],t,over:1};

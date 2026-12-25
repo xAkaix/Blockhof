@@ -14,7 +14,7 @@ function mineGap(h){const t=wild(h.b)&&treeAt(h.x,h.y,h.z);return gap(t?{x:t.x,y
 function under(x,y,z,deep=2){
   const X=Math.floor(x),Y=Math.round(y),Z=Math.floor(z);if(!inW(X,Z)||ground(X,Z).h+1-Y<deep)return false;
   for(let h=Y+1;h<H;h++)if(NATUR.has(at(X,h,Z)))return true;
-  let n=0;for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])for(let k=1;k<=4;k++)if(NATUR.has(at(X+a*k,Y+1,Z+c*k))){n++;break}
+  let n=0;for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])over:for(let k=1;k<=4;k++)for(let h=Y+1;h<Math.max(Y+2,9);h++)if(NATUR.has(at(X+a*k,h,Z+c*k))){n++;break over}   // auch die Decke einer Höhle neben dem Schacht zählt
   return n>=6}
 let below=false;
 function checkBelow(){const b=under(pos.x,pos.y,pos.z);if(b!==below){below=b;$('#eye').classList.toggle('off',b);if(!b&&fp)tip('Du bist wieder oben.')}if(b&&fp&&now()>smell)sniff();return b}
@@ -22,7 +22,7 @@ function checkBelow(){const b=under(pos.x,pos.y,pos.z);if(b!==below){below=b;$('
 let smell=0;
 function sniff(){smell=now()+1500;
   // Je Höhle nur ein einziger Hinweis, ohne Richtung
-  for(const i of CAVES)if(!S.stats['funkel:'+i]){const[X,Y,Z]=cellOf(i);if(Math.hypot(X-F.x,Z-F.z)>14)continue;for(let a=-4;a<5;a++)for(let c=-4;c<5;c++)if(at(X+a,CAVE,Z+c)===B.diamond&&Math.hypot(X+a+.5-F.x,CAVE-F.y,Z+c+.5-F.z)<8){S.stats['funkel:'+i]=1;smell=now()+9000;return tip('Etwas funkelt im Fels …')}}
+  for(const i of CAVES)if(!S.stats['funkel:'+i]){const[X,,Z]=cellOf(i),R=CAVER.get(i);if(Math.hypot(X-F.x,Z-F.z)<R+4&&F.y<(R>5?5:CAVE+8)){S.stats['funkel:'+i]=1;smell=now()+9000;return tip('Etwas funkelt im Fels …')}}
   let d=99;for(const i of ROSES){const[x,y,z]=cellOf(i);if(W[i]===B.roseK&&!S.stats['fund:'+i])d=Math.min(d,Math.hypot(x+.5-F.x,y-F.y,z+.5-F.z))}
   if(d>7)return;smell=now()+9000;tip(d<3.5?'Der Rosenduft ist ganz stark. Gleich hier muss sie sein!':'Es duftet nach Rosen. Irgendwo hier unten …')}
 function stuck(){if(!fp||!checkBelow())return false;tip('Du bist unter der Erde. Grabe oder baue dir erst einen Weg nach oben.');snd('no');return true}

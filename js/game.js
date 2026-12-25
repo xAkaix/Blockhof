@@ -1,5 +1,5 @@
 // Spielzustand, Regeln, Kamera, Steuerung
-if(WORLD_V!==9)throw Error('Alte und neue Spieldateien gemischt');   // bricht ab, bevor ein Spielstand verändert wird
+if(WORLD_V!==10)throw Error('Alte und neue Spieldateien gemischt');   // bricht ab, bevor ein Spielstand verändert wird
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
 const fresh=()=>({v:9,hive:{},bq:[],pl:{},seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
@@ -55,13 +55,14 @@ const sea=new THREE.MeshBasicMaterial({color:'#5cc0d8'});
 {const m=sea,a=-OFF,b=N-OFF,c=(a+b)/2; // Meer rund um die Welt
  for(const[x,z,w,d]of[[a-150,c,300,900],[b+150,c,300,900],[c,a-150,N,300],[c,b+150,N,300]]){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,7.84,z);scene.add(o)}}
 const chunks=new Map;   // Landstück -> genaue Flächen, nur in der Nähe (siehe explore.js)
-const newChunk=()=>{const a=new THREE.Mesh(new THREE.BufferGeometry,mat),w=new THREE.Mesh(new THREE.BufferGeometry,matW),l=new THREE.Mesh(new THREE.BufferGeometry,matT),f=new THREE.Mesh(new THREE.BufferGeometry,matP);for(const o of[a,l,f])o.castShadow=o.receiveShadow=true;l.castShadow=!ghost();w.receiveShadow=true;scene.add(a,w,l,f);return[a,w,l,f]};
+const newChunk=()=>{const a=new THREE.Mesh(new THREE.BufferGeometry,mat),w=new THREE.Mesh(new THREE.BufferGeometry,matW),l=new THREE.Mesh(new THREE.BufferGeometry,matT),f=new THREE.Mesh(new THREE.BufferGeometry,matP),da=new THREE.Mesh(new THREE.BufferGeometry,mat),df=new THREE.Mesh(new THREE.BufferGeometry,matP);dm=new THREE.Mesh(new THREE.BufferGeometry,matP);da.receiveShadow=df.receiveShadow=true;da.visible=df.visible=dm.visible=false;for(const o of[a,l,f])o.castShadow=o.receiveShadow=true;l.castShadow=!ghost();w.receiveShadow=true;scene.add(a,w,l,f,da,df,dm);return[a,w,l,f,da,df,dm]};
+const magicOld=new Set, deepOn=()=>fp&&F.y<7;   // Höhlenpflanzen leuchten selbst, deshalb nur neu bauen, wenn sich unten etwas ändert
 const dirty=new Set(), cropMesh=new THREE.Mesh(new THREE.BufferGeometry,matP); cropMesh.castShadow=true; scene.add(cropMesh); let cropKey_='x';
 let homesOld=true,penV=0;
-function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
+function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;if(y<SPLIT)magicOld.add(parcel(x,z));for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
 function remesh(){
   if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropKey_='x'}halos();
-  for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);meshParcel(p).forEach((g,i)=>{c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
+  for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);c.open=shaftIn(p);if(magicOld.delete(p))c.deep=false;const mk=!c.deep&&(c.open||deepOn());if(mk)c.deep=true;meshParcel(p,mk).forEach((g,i)=>{if(!g)return;c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
 const dur=c=>CROPS[c].s*1000*(1-.1*sk('green')-perk('green')-(hasBig(B.well)?.1:0));
 const stage=c=>{const r=c.e-now();return r<=0?2:r<dur(c.c)*.55?1:0};
 function meshCrops(){
@@ -85,7 +86,7 @@ const ring=j=>{const q=1+Math.sin(performance.now()*.008)*.05;jobBox.scale.set(q
 // Splitter
 const bits=[...Array(40)].map(()=>{const m=ball('#fff',0,0,0,.09);m.visible=false;m.castShadow=false;scene.add(m);return{m,r:m.scale.x,v:new THREE.Vector3,t:0}});let bi=0;
 const BC={[B.tree]:'#a5744a',[B.leaves]:'#7cc257',[B.grass]:'#86c95a',[B.dirt]:'#b98a5c',[B.sand]:'#f3dfa8',[B.plank]:'#dba56c',[B.farm]:'#8a5d3b',[B.straw]:'#f0cd6a'};FURN.forEach(b=>BC[b]='#c8955a');
-Object.assign(BC,{[B.wool]:'#6d9fd8',[B.woolW]:'#f7f1e6',[B.woolR]:'#dd5b50',[B.woolY]:'#f5c945',[B.fold]:'#dba56c',[B.hive]:'#ffcb3d',[B.diamond]:'#bdf0ff',[B.sty]:'#d08468',[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
+Object.assign(BC,{[B.wool]:'#6d9fd8',[B.woolW]:'#f7f1e6',[B.woolR]:'#dd5b50',[B.woolY]:'#f5c945',[B.fold]:'#dba56c',[B.hive]:'#ffcb3d',[B.diamond]:'#bdf0ff',[B.moss]:'#7a5fd0',[B.gwood]:'#6a55b0',...Object.fromEntries([...MAGF,...HANG].map((b,i)=>[b,['#35f0ff','#ff48d6','#8f5bff','#5dff9b'][i%4]])),[B.sty]:'#d08468',[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
 function burst(x,y,z,b,n=6){for(let i=0;i<n;i++){const p=bits[bi++%40];p.m.material.color.set(BC[b]||'#9b9ea6');p.m.scale.setScalar(p.r*(BLOOM(b)?.5:1));p.m.position.set(x+.2+Math.random()*.6,y+.2+Math.random()*.6,z+.2+Math.random()*.6);p.v.set((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3);p.t=.6;p.m.visible=true}}
 // Blasen über Tieren und Maschinen
 const sprM={};function bubble(k){if(!sprM[k]){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c),im=new Image;im.onload=()=>{const k=pen(g);g.scale(2,2);k.E('rgb(90 58 40/.35)',32,31,28,28);k.P('#fffaf0','M24 54l8 9 8-9z');k.E('#fffaf0',32,29,27,27);g.drawImage(im,11,8,42,42);t.needsUpdate=true};im.src=IC[k];sprM[k]=new THREE.SpriteMaterial({map:t,depthTest:false,fog:false})}return sprM[k]}
@@ -182,13 +183,14 @@ function tapDoor(i){checkHomes();const r=ROOMS.find(r=>r.doors.has(i));if(r)retu
 
 /* ---------- Aktionen ---------- */
 const toolT={tree:[2.2,1.3,.8,.25],rock:[9,1,.6,.22]};
-const ROCK=[B.stone,B.coal,B.iron,B.crystal,B.diamond], NATURAL=new Set([B.snow,B.cactus,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm]);
+const ROCK=[B.stone,B.coal,B.iron,B.crystal,B.diamond], NATURAL=new Set([B.moss,B.snow,B.cactus,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm]);
 const treeAt=(x,y,z)=>S.trees.map(t=>[t,Math.hypot(t.x-x,t.z-z)]).filter(([t,d])=>d<3&&treeCells(t).some(c=>c[0]===x&&c[1]===y&&c[2]===z)).sort((a,b)=>a[1]-b[1])[0]?.[0];
 const key3=(x,y,z)=>x+','+y+','+z;
 function queue(h){
   if(h.b===B.tree||h.b===B.leaves){const t=treeAt(h.x,h.y,h.z);if(!t){if(h.b===B.leaves){set(h.x,h.y,h.z,0)}return}h={...h,x:t.x,y:t.y,z:t.z,tree:t,b:B.tree}
     const v=hiveOn(t);if(v!=null){const[x,y,z]=cellOf(v);if(tool!=='mine')return hiveTap({x,y,z});h={x,y,z,b:B.hive,f:[0,1,0]}}}   // hängt hier ein Bienenstock, geht es zuerst um ihn
   if(h.b===B.hive&&!hiveTool())return;
+  if(h.b>=B.gstem&&h.b<=B.gtPalm){const y=gBase(h.x,h.y,h.z);h={...h,y,b:at(h.x,y,h.z)}}   // Glitzerbaum: immer den ganzen Baum
   // Steht oben eine Blume, wird zuerst nur sie gepflückt, der Boden bleibt
   if(!h.tree&&h.f?.[1]===1&&BLOOM(at(h.x,h.y+1,h.z)))h={...h,y:h.y+1,b:at(h.x,h.y+1,h.z)};
   if((h.tree||h.b===B.fence||h.b===B.gate)&&tiedAt(h.x,h.y,h.z)){snd('no');return tip('Hier ist ein Tier angebunden. Binde es zuerst los.')}
@@ -205,7 +207,7 @@ function queue(h){
     if(h.b===B.iron&&(L.pick||0)<2){snd('no');return tip('Eisen braucht die Steinspitzhacke (ab Level 4).')}
     if(S.st[idx(h.x,h.y,h.z)]?.q?.length){snd('no');return tip('Hier wird noch gearbeitet. Erst fertig machen lassen.')}
   }
-  h.k=k;h.T=h.tree?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
+  h.k=k;h.T=h.tree||h.b>=B.gtWillow&&h.b<=B.gtPalm?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
 }
 function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
 function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=z-d[2];if(at(X,Y,Z)===+b){set(X,Y,Z,0);give(orbItem(b),1,[X+.5,Y+.5,Z+.5])}}}
@@ -223,6 +225,7 @@ function finish(j){
     const ax=S.tools.axe||0;give('log',(t.h+Math.max(0,ax-1)+sk('wood'))*(S.master.axe?2:1),P3);if(!old(x,z)&&bio(x,z)===6)give('shroom',3,[x+.5,y+3.4,z+.5]);if(!owned(x,z))S.regrow.push([x,y,z,t.h,now()+600000]);const sn=saplingDrop();if(sn)give('sapling',sn,[x+.5,y+2.4,z+.5]);addXP(3);stat('chop');snd('pop');return}
   const b=at(x,y,z);if(b!==j.b||!b)return;const i=idx(x,y,z);
   if(BLOOM(b)){flowerPick(x,y,z);snd('pop');return}
+  if(b>=B.gtWillow&&b<=B.gtPalm)return magicFell(x,y,z);
   if(S.st[i]){delete S.st[i];syncDecor()}
   clearBig(i);
   if(b===B.farm)dropCrop(i);
@@ -232,6 +235,7 @@ function finish(j){
   if([B.stone,B.coal,B.iron].includes(b))stat('mine:cobble',it==='cobble'?1:0);
   const f=at(x,y+1,z);if(BLOOM(f))flowerPick(x,y+1,z);else if(FLORA.has(f))set(x,y+1,z,0);
   const s=S.sap.findIndex(s=>s.x===x&&s.z===z&&s.y===y+1);if(s>=0){S.sap.splice(s,1);give('sapling',1)}
+  {const u=at(x,y+1,z),v=at(x,y-1,z);if(u>=B.gtWillow&&u<=B.gtPalm)magicFell(x,y+1,z);if(HANG.has(v)){set(x,y-1,z,0);give(NAME[v],1,[x+.5,y-.5,z+.5])}}   // was darauf stand oder daran hing
   burst(x,y,z,b);snd('dig');
 }
 const occupied=(x,y,z)=>S.sap.some(s=>s.x===x&&s.y===y&&s.z===z)||(at(x,y-1,z)===B.farm&&S.crops[idx(x,y-1,z)]);
@@ -257,7 +261,8 @@ function place(x,y,z,quiet,face){
   {const n=b===B.door?2:TALLH[b]||1;for(let k=1;k<n;k++)if(y+k>=H||!free(at(x,y+k,z))||upper(x,y+k,z)){if(!quiet)tip(n>2?`Darüber müssen ${n-1} Blöcke frei sein.`:'Darüber muss ein Block frei sein.');return false}}
   const base=at(x,y-1,z);if((FLORA.has(b)||b===B.gnome||b===B.goldhen||b===B.goldcow||b===B.diamond||BOX[b]&&b!==B.pic||b===B.door)&&free(base)){if(!quiet)tip('Das braucht festen Boden.');return false}
   if(b===B.pic&&!DIR6.some(([a,q,c])=>!q&&opaque(at(x+a,y,z+c)))){if(!quiet)tip('Ein Bild braucht eine Wand daneben.');return false}
-  if(FLORA.has(b)&&base!==B.grass&&base!==B.dirt){if(!quiet)tip('Blumen wachsen auf Gras oder Erde.');return false}
+  if(HANG.has(b)&&free(at(x,y+1,z))){if(!quiet)tip('Das hängt von der Decke. Tippe von unten gegen einen Block.');return false}
+  if(FLORA.has(b)&&base!==B.grass&&base!==B.dirt&&base!==B.moss){if(!quiet)tip(MAGF.has(b)?'Das wächst auf Gras, Erde oder Zaubermoos.':'Blumen wachsen auf Gras oder Erde.');return false}
   if(TALL.has(b))set(x,y+1,z,0);
   S.inv[k]--;set(x,y,z,b);if(b===B.door)set(x,y+1,z,B.doorTop);undo.push([x,y,z,b,k]);if(undo.length>60)undo.shift();
   const i=idx(x,y,z);if(MAKE[k])S.st[i]={type:k,q:[]};if(BLOOM(b)&&BASE[i]===b)S.pl[i]=1;
@@ -322,6 +327,7 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.chest)return openChest(h);
   if(h.b===B.hive)return hiveTap(h);
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
+  if(h.b>=B.gstem&&h.b<=B.gtPalm||HANG.has(h.b))return queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
   if(STALL(h.b)&&led().length){const p=pensFor(kindOf(h.b),[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
   if(STALL(h.b)&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
@@ -413,7 +419,7 @@ function tick(t){
   for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g&&S.st[k].type==='mill'){const[x,y,z]=cellOf(+k),h=millH(x,y,z);g.scale.setScalar(h<3?.58:h/5);g.position.set(x+.5,y+(h<3?1.42:3.55*h/5),z+(h<3?1.02:1.1));s.position.y=y+h+.5}if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:S.st[k].type==='mill'?.25:0)}
   for(const p of bits)if(p.t>0){p.t-=dt;p.v.y-=dt*9;p.m.position.addScaledVector(p.v,dt);if(p.t<=0)p.m.visible=false}
   if((slow+=dt)>.4){slow=0;for(let i=S.sap.length;i--;){const s=S.sap[i];if(s.e<=now()){S.sap.splice(i,1);const tr={x:s.x,y:s.y,z:s.z,h:3+(Math.random()*3|0)};S.trees.push(tr);growTree(tr);[-3,0,3].forEach(a=>[-3,0,3].forEach(b=>inW(s.x+a,s.z+b)&&dirty.add(parcel(s.x+a,s.z+b))))}}regrow();explore();herdTick();meshCrops();checkHomes();uiTick()}
-  stream();if(dirty.size)remesh();ghostTrees();skyTick(dt,t);aim();gl.render(scene,cam);
+  stream();if(dirty.size)remesh();ghostTrees();skyTick(dt,t);magicTick(dt,t);aim();gl.render(scene,cam);
 }
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 function start(d){
@@ -422,7 +428,7 @@ function start(d){
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];if(v7)hiveMove(S.diff);S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
-  if(S.pos&&raw?.v<9&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer alten Höhle, die es dort nicht mehr gibt
+  if(S.pos&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
   if(S.pos&&checkBelow()){setView(true);F.yaw=S.pos[3]}
   if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else eyeHint();   // nur ganz am Anfang

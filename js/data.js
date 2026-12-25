@@ -9,7 +9,8 @@ const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, p
   orbUp:45, orbE:46, orbW:47, orbS:48, orbN:49,
   flowerB:50, lampR:51, lampB:57, lampG:63, lampV:69,
   roseR:75, roseP:76, roseW:77, roseY:78, roseK:79,
-  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105, well:106, glasshouse:107, tower:108, gnome:109, sun:110, goldhen:111, gold:112, goldcow:113, fountain:114, balloon:115, castle:116, fold:117, woolW:118, woolR:119, woolY:120, sty:121, hive:122, diamond:123 };   // Kugeln belegen wieder je 6 Nummern, bis 102
+  snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105, well:106, glasshouse:107, tower:108, gnome:109, sun:110, goldhen:111, gold:112, goldcow:113, fountain:114, balloon:115, castle:116, fold:117, woolW:118, woolR:119, woolY:120, sty:121, hive:122, diamond:123,
+  moss:124, gwood:125, gstem:126, gtWillow:127, gtCrystal:128, gtRainbow:129, gtSpiral:130, gtStar:131, gtMush:132, gtTier:133, gtPalm:134, mFern:135, mBell:136, mSpiral:137, mCoral:138, mPuff:139, mStar:140, mGrass:141, sBlue:142, sPink:143, sRing:144, hVine:145, hBell:146, hStar:147, hMoss:148, hFruit:149, hJelly:150 };   // ab hier: magische Höhlen   // Kugeln belegen wieder je 6 Nummern, bis 102
 //   // bunte Kugeln belegen je 6 Nummern (51 bis 74), Reihenfolge wie bei ORB
 // Leuchtkugeln: lamp am Boden, orbUp an der Decke, die übrigen an Wänden
 
@@ -30,6 +31,8 @@ const ITEMS = {
   table:{n:'Tisch',b:B.table}, chair:{n:'Stuhl',b:B.chair}, bed2:{n:'Bett',b:B.bed2}, rug:{n:'Teppich',b:B.rug}, shelf:{n:'Regal',b:B.shelf},
   stove:{n:'Herd',b:B.stove}, barrel:{n:'Fass',b:B.barrel}, pot:{n:'Blumentopf',b:B.pot}, hearth:{n:'Kamin',b:B.hearth}, pic:{n:'Bild',b:B.pic},
   snow:{n:'Schnee',b:B.snow}, cactus:{n:'Kaktus',p:5,b:B.cactus}, shroom:{n:'Pilz',p:6,b:B.shroom}, crystal:{n:'Kristall',p:30,b:B.crystal}, diamond:{n:'Diamant',p:150,b:B.diamond},
+  moss:{n:'Zaubermoos',p:4,b:B.moss}, gwood:{n:'Glitzerholz',p:14,b:B.gwood}, mFern:{n:'Neonfarn',p:8,b:B.mFern}, mBell:{n:'Mondglocke',p:9,b:B.mBell}, mSpiral:{n:'Kringelkraut',p:8,b:B.mSpiral}, mCoral:{n:'Korallenbusch',p:9,b:B.mCoral}, mPuff:{n:'Leuchtpuste',p:8,b:B.mPuff}, mStar:{n:'Sternblume',p:10,b:B.mStar}, mGrass:{n:'Glimmergras',p:6,b:B.mGrass},
+  sBlue:{n:'Leuchtpilz',p:9,b:B.sBlue}, sPink:{n:'Zauberhut',p:9,b:B.sPink}, sRing:{n:'Ringelpilz',p:9,b:B.sRing}, hVine:{n:'Leuchtranke',p:9,b:B.hVine}, hBell:{n:'Neonglocken',p:10,b:B.hBell}, hStar:{n:'Sternenschnur',p:12,b:B.hStar}, hMoss:{n:'Zauberbart',p:8,b:B.hMoss}, hFruit:{n:'Lampionfrucht',p:11,b:B.hFruit}, hJelly:{n:'Quallenblume',p:12,b:B.hJelly},
   fibre:{n:'Hanffasern',p:3}, coal:{n:'Kohle',p:3}, iron:{n:'Eisen',p:8},
   wheat:{n:'Weizen',p:2}, carrot:{n:'Karotte',p:4}, corn:{n:'Mais',p:7}, berry:{n:'Erdbeere',p:10}, pumpkin:{n:'Kürbis',p:14},
   flour:{n:'Mehl',p:5}, hen:{n:'Hühnerfutter',p:4}, cow:{n:'Kuhfutter',p:8}, sheep:{n:'Schaffutter',p:5}, fleece:{n:'Schafwolle',p:16}, meat:{n:'Fleisch',p:22}, honey:{n:'Honig',p:38}, egg:{n:'Ei',p:9}, milk:{n:'Milch',p:18},

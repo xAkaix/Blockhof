@@ -23,7 +23,7 @@ function farTree(m,t){const x=t.x+.5,z=t.z+.5,b=old(t.x,t.z)?0:bio(t.x,t.z),r=ha
 const away=(p,x,z)=>{const[a,c]=pxz(p),X=a*P,Z=c*P;return Math.hypot(Math.max(X-x,x-X-P,0),Math.max(Z-z,z-Z-P,0))};
 let wait_=0;   // neue Stücke einzeln und mit Pausen, damit das Laufen flüssig bleibt
 function stream(all){
-  const x=C.x,z=C.z,R=fp?17:Math.min(24,Math.max(14,C.d*.75)),L=fp?120:150;let best=null,bd=1e9,fb=[],moved=false;
+  const x=C.x,z=C.z,R=fp?mist>.1?27:17:Math.min(24,Math.max(14,C.d*.75)),L=fp?120:150;let best=null,bd=1e9,fb=[],moved=false;
   for(const p of PARCELS){const d=away(p,x,z),c=chunks.get(p);
     if(c&&d>R+9){c.forEach(o=>{scene.remove(o);o.geometry.dispose()});chunks.delete(p);moved=true}
     else if(!c&&d<R){if(all){chunks.set(p,newChunk());dirty.add(p);moved=true}else if(d<bd){bd=d;best=p}}

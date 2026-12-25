@@ -15,6 +15,7 @@ Reines HTML, CSS und JavaScript, ohne Installation oder Build-Schritt.
 | `js/data.js` | Alle Spielwerte (Preise, Rezepte, Level, Aufgaben) |
 | `js/textures.js`, `js/models.js` | Oberflächen, Symbole und 3D-Formen |
 | `js/world.js`, `js/explore.js` | Weltaufbau, Licht, Nachladen, Karte |
+| `js/magic.js` | Magische Höhlen: Aufbau, Licht, Glitzerbäume, Pilze und Hängepflanzen |
 | `js/game.js`, `js/fp.js` | Spielregeln, Steuerung, Ich-Perspektive |
 | `js/animals.js`, `js/bees.js`, `js/birds.js` | Tiere, Bienen, Vögel (nur Zierde) |
 | `js/sky.js` | Tag und Nacht, Himmel, Wetter |
