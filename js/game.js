@@ -1,7 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
-const fresh=()=>({v:4,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],mute:false});
+const fresh=()=>({v:5,seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
@@ -270,7 +270,7 @@ function tryBig(x,y,z,b,k,old){
 function clearBig(i){if(!(i in S.big))return;for(const[c,a]of PARTS)if(a===i&&c!==i&&W[c]===B.part)set(...cellOf(c),0);delete S.big[i];readParts()}
 function placeBig(x,y,z,k){
   const b=ITEMS[k].b,r=findBig(x,y,z,b);if(!Array.isArray(r)){tip(r);snd('no');return false}
-  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();return true}
+  if(!tryBig(r[0],y,r[1],b,r[2]))return false;S.inv[k]--;undo.push([r[0],y,r[1],b,k]);if(undo.length>60)undo.shift();stat('place:'+k);stat('built');snd('place');hotbar();if(!pensFor(b===B.coop?'hen':'cow',[[r[0],y,r[1]]]).length)tip(`Jetzt den ${NAME_(b)} einzäunen, so groß du magst. Vergiss das Gatter nicht.`);return true}
 function growStall(x,y,z,b){
   const r=findBig(x,y,z,b,idx(x,y,z));if(!Array.isArray(r))return tip(r===bigTip(b)?`Dein ${NAME_(b)} kann größer werden. Dafür braucht er ${SIZE[b][0]} × ${SIZE[b][1]} ebene, freie Felder und ${SIZE[b][2]} Blöcke Höhe.`:r);
   if(!tryBig(r[0],y,r[1],b,r[2],idx(x,y,z)))return;snd('place');tip(`Dein ${NAME_(b)} ist jetzt richtig groß.`)}
@@ -303,7 +303,7 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
   if(SIZE[h.b]&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
-  if(SIZE[h.b])return tip(`${NAME_(h.b)}: Steht er im Gehege, ist dort mehr Platz und ${h.b===B.coop?'Hühner legen':'Kühe geben Milch'} schneller.`);
+  if(SIZE[h.b]){const k=h.b===B.coop?'hen':'cow',p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
   if(h.b===B.door||h.b===B.doorTop)return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
   if(leadTo(h))return;
   const c=S.crops[i];if(c){if(harvest(h.x,h.y,h.z))return;if(S.tools.can&&!c.w){c.w=1;c.e-=dur(c.c)*.3;floaty('can','',[h.x+.5,h.y+1.4,h.z+.5]);snd('pop');goto(h.x,h.z);return}return tip(`${ITEMS[c.c].n}: reif in ${clock(c.e-now())}`)}
@@ -389,7 +389,7 @@ function tick(t){
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 function start(d){
   let raw=d?.save;if(!raw)try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}
-  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();   // zwei neue Aufgaben eingeschoben
+  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}   // zwei neue Aufgaben eingeschoben
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);while(S.orders.length<orderMax())S.orders.push(newOrder());

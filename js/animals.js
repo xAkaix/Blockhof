@@ -21,9 +21,24 @@ function floodPen(x,y,z){
   x=Math.floor(x);z=Math.floor(z);if(!owned(x,z))return null;const y0=standY(x,z,Math.round(y));if(y0==null)return null;
   const cells=new Map([[col(x,z),y0]]),q=[[x,y0,z]],st=new Set;
   while(q.length){const[a,h,c]=q.pop();for(const[d,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=a+d,Z=c+e,b=inW(X,Z)?at(X,h,Z):B.stone;if(b===B.part&&PARTS.has(idx(X,h,Z)))st.add(PARTS.get(idx(X,h,Z)));else if(SIZE[b])st.add(idx(X,h,Z));
-    if(!inW(X,Z)||cells.has(col(X,Z)))continue;const f=standY(X,Z,h);if(f==null||Math.abs(f-h)>1)continue;if(!owned(X,Z)||cells.size>=220)return null;cells.set(col(X,Z),f);q.push([X,f,Z])}}
+    if(!inW(X,Z)||cells.has(col(X,Z)))continue;const f=standY(X,Z,h);if(f==null||Math.abs(f-h)>1)continue;if(!owned(X,Z))return null;cells.set(col(X,Z),f);q.push([X,f,Z])}}
   if(cells.size<3)return null;const n=b=>[...st].filter(i=>W[i]===b).length;
   return{cells,coop:n(B.coop),barn:n(B.barn),room:cells.size+[...st].reduce((n,i)=>n+(i in S.big?SIZE[W[i]][0]*SIZE[W[i]][1]:0),0)+10*Math.min(3,st.size)}}
+// Reihenfolge: erst der Stall, dann der Zaun (so groß wie man mag), dann die Tiere. Alle geschlossenen Gehege mit passendem Stall:
+function stalls(k){const b=B[KIND[k].stall],l=[];for(const p of S.land){const[a,c]=pxz(p);for(let y=1;y<H;y++)for(let z=c*P;z<c*P+P;z++)for(let x=a*P;x<a*P+P;x++)if(at(x,y,z)===b)l.push([x,y,z])}return l}
+function pensFor(k,from=stalls(k)){const s=KIND[k].stall,l=[];
+  for(const[x,y,z]of from){const i=idx(x,y,z),f=i in S.big?floorOf(x,z,B[s],S.big[i]):[[x,z]];
+    for(const[a,c]of f)for(const[d,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=a+d,Z=c+e;if(f.some(q=>q[0]===X&&q[1]===Z)||l.some(p=>p.cells.has(col(X,Z))))continue;const p=floodPen(X+.5,y,Z+.5);if(p?.[s])l.push(p)}}
+  return l}
+const usedIn=p=>animals.filter(a=>a.r&&!a.r.l&&inPen(p,a.x,a.y,a.z)).reduce((s,a)=>s+KIND[a.k].room,0);
+// Was fehlt noch, bevor man diese Tierart fangen kann?
+function missing(k){
+  const K=KIND[k],n=ITEMS[K.stall].n,st=stalls(k),lv=CRAFT.find(r=>r.o===K.stall).l;
+  if(!st.length)return`Bau zuerst einen ${n} auf deinem Land.${S.lvl<lv?` Den gibt es ab Level ${lv}.`:' Den machst du an der Werkbank.'}`;
+  const l=pensFor(k,st);if(!l.length)return`Zäun zuerst deinen ${n} rundherum ein, mit Zaun und einem Gatter.`;
+  const on=led().reduce((s,a)=>s+KIND[a.k].room,0);return l.some(p=>usedIn(p)+on+K.room<=p.room)?'':`Im Gehege ist kein Platz mehr. Mach es größer, dann kannst du weitere Tiere holen.`}
+let fencV=-1;
+function fenced(){if(fencV===penV)return;fencV=penV;for(const k in KIND)if(!S.stats['pen:'+k]&&S.stats['place:'+KIND[k].stall]&&pensFor(k).length){stat('pen:'+k);snd('coin');tip(`Dein Gehege ist fertig. Jetzt kannst du ${k==='cow'?'Kühe':'Hühner'} in der Wildnis fangen.`)}}
 const unCol=c=>[c%N-OFF,(c/N|0)-OFF], inPen=(p,x,y,z)=>{const h=p.cells.get(col(Math.floor(x),Math.floor(z)));return h!=null&&Math.abs(h-y)<1.6};
 const penMates=p=>animals.filter(a=>a.r&&!a.r.l&&a.pen===p), penUsed=p=>penMates(p).reduce((n,a)=>n+KIND[a.k].room,0);
 let pensV=-1;
@@ -57,6 +72,7 @@ function rope(g,A,E,sag,loop){g.visible=true;const pt=(v,t)=>v.set(A[0]+(E[0]-A[
   g.o.position.set(...E);g.o.scale.setScalar(loop)}
 const neck=a=>{const s=a.m.scale.y,f=a.k==='cow'?.62:.12,r=a.m.rotation.y;return[a.x+Math.sin(r)*f*s,a.m.position.y+(a.k==='cow'?1:.62)*s,a.z+Math.cos(r)*f*s]};
 function catchWild(a){
+  const w=missing(a.k);if(w){snd('no');return tip(w)}
   if(!S.tools.rope){snd('no');return tip(`Dafür brauchst du ein Seil. Mach es an der Werkbank aus Hanffasern. Vogelhanf wächst im Wald.`)}
   if(led().length>=LEASH){snd('no');return tip('Zwei Tiere sind schon am Seil. Bring sie zuerst in dein Gehege.')}
   if(S.herd.length>=HERD)return tip('Mehr Tiere kannst du nicht versorgen.');
@@ -67,7 +83,7 @@ function catchWild(a){
 function caught(a){thrown=null;
   const p=a.f?a.f.p:a.p;if(p!=null)(S.gone[p]=S.gone[p]||[]).push(now()+600000);delete a.p;
   a.r={k:a.k,c:a.c,x:a.x,y:a.y,z:a.z,e:0,n:0,g:a.f?.g||0,l:1,p};if(a.f){S.loose=S.loose.filter(f=>f!==a.f);a.f=null}a.run=0;S.herd.push(a.r);stat('catch:'+a.k);addXP(5);snd(KIND[a.k].snd);floaty('rope','Gefangen!',[a.x,a.y+1.6,a.z]);
-  tip(S.herd.some(r=>!r.l)?'Bring es nach Hause und tippe in dein Gehege.':'Zu Hause: Zäun ein Stück Land ein, dann tippe hinein.');save();
+  tip('Bring es nach Hause und tippe in dein Gehege.');save();
   if(!S.stats['seen:binden']){S.stats['seen:binden']=1;setTimeout(()=>led().length&&tip('Hände frei? Tippe auf einen Baum oder Zaun, um das Tier anzubinden.'),3200)}}
 // Mit Tieren am Seil auf ein Gehege tippen
 function leadTo(h){
@@ -76,13 +92,14 @@ function leadTo(h){
   if(fence){if(!p){tieAt([h.x,h.y,h.z]);return true}const q=p;sheet('Gehege oder anbinden?',btn('in','','Ins Gehege',0,'big')+btn('tie','','Hier anbinden',0,'alt big'),d=>{closeSheet();if(d==='in')toPen(q);else tieAt([h.x,h.y,h.z])},null);return true}
   if(!p){if(owned(h.x,h.z)){let n=0;for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)for(let y=0;y<3;y++){const b=at(h.x+a,h.y+y,h.z+c);if(b===B.fence||b===B.gate)n++}if(n>3)tip('Das Gehege ist noch nicht zu. Schließ die Lücke mit Zaun oder Gatter.')}return false}
   return toPen(p)}
+const noStall=k=>`Hier fehlt ein ${ITEMS[KIND[k].stall].n}. Bau ihn zuerst ins Gehege.`;
 function toPen(p){
+  if(!led().some(a=>p[KIND[a.k].stall])){snd('no');tip(noStall(led()[0].k));return true}
   const[b,d]=nearCell(p,pos.x,pos.z);if(d<=(fp?4.5:2.6)){deliver(p);return true}
   if(fp){tip('Geh näher an dein Gehege heran.');return true}
   job=null;jobs.length=0;const tr=travel(Math.floor(b[0]),Math.floor(b[2]),2.3);if(!tr)return true;if(tr===2){pos.path=null;pos.tx=b[0];pos.tz=b[2]}bring=p;return true}
-function deliver(p){bring=null;pos.path=null;pos.tx=pos.x;pos.tz=pos.z;let used=penMates(p).length?penUsed(p):0,n=0,last;
-  used=animals.filter(a=>a.r&&!a.r.l&&inPen(p,a.x,a.y,a.z)).reduce((s,a)=>s+KIND[a.k].room,0);
-  for(const a of led()){if(used+KIND[a.k].room>p.room){snd('no');tip(`Hier ist kein Platz mehr. ${KIND[a.k].n==='Kuh'?'Eine Kuh braucht 5 Felder.':'Ein Huhn braucht 2 Felder.'} Mach das Gehege größer.`);break}
+function deliver(p){bring=null;pos.path=null;pos.tx=pos.x;pos.tz=pos.z;let used=usedIn(p),n=0,last;
+  for(const a of led()){if(!p[KIND[a.k].stall]){tip(noStall(a.k));continue}if(used+KIND[a.k].room>p.room){snd('no');tip(`Hier ist kein Platz mehr. ${KIND[a.k].n==='Kuh'?'Eine Kuh braucht 5 Felder.':'Ein Huhn braucht 2 Felder.'} Mach das Gehege größer.`);break}
     used+=KIND[a.k].room;const cs=[...p.cells],[c,h]=cs[Math.random()*cs.length|0],[b]=nearCell(p,a.x,a.z),[X,Z]=unCol(c);a.x=b[0];a.y=b[1];a.z=b[2];a.tx=X+.5;a.tz=Z+.5;a.w=0;a.r.l=0;a.pen=p;a.r.x=a.x;a.r.y=a.y;a.r.z=a.z;a.hx=a.x;a.hz=a.z;
     if(!a.r.t){a.r.t=1;stat('tame:'+a.k);addXP(8)}snd(KIND[a.k].snd);n++;last=a}
   pensV=-1;if(n){floaty('heart','',[last.x,last.y+1.7,last.z]);tip(n>1?'Willkommen zu Hause! Tippe die Tiere an, um sie zu füttern.':`${KIND[last.k].your} wohnt jetzt hier. Antippen zum Füttern.`)}save()}
@@ -134,8 +151,8 @@ function animalSheet(a){const r=a.r,K=KIND[a.k],m=mood(r);if(!S.herd.includes(r)
    <div class="row">${img('heart')}<div><b>Nachwuchs</b><small>${w||`Noch ${HEARTS-r.n}-mal füttern. ${ITEMS[K.eat[0][0]].n} zählt doppelt.`}</small><div class="pips">${Array.from({length:HEARTS},(_,i)=>`<i class="${i<r.n?'on':''}"></i>`).join('')}</div></div></div>
    ${a.pen?`<p>Gehege: ${penUsed(a.pen)} von ${a.pen.room} Plätzen belegt.</p>`:'<p>Kein geschlossenes Gehege. Zäun das Tier ein, dann gibt es Nachwuchs.</p>'}${S.tools.rope?btn('rope','','Ans Seil nehmen',led().length>=LEASH,'alt big'):''}`,
    d=>{if(d==='do'){tapAnimal(a);if(redraw?.id==='tier')animalSheet(a)}if(d==='rope'){r.l=1;a.pen=null;pensV=-1;closeSheet();tip(`${K.your} folgt dir. Tippe in ein Gehege, um es dort zu lassen.`.replace('um es','um das Tier'))}},view_('tier',()=>animalSheet(a)))}
-function ropeSheet(a){for(const[x,y,z]of[[pos.x,pos.y,pos.z],[a.x,a.y,a.z]]){const p=floodPen(x,y,z);if(p)return deliver(p)}
-  sheet(`${KIND[a.k].n} am Seil`,`<p>Bring das Tier auf dein Land. Zäun dort ein Stück mit Zaun und einem Gatter ein und tippe hinein. Zum Anbinden tippe auf einen Baum oder Zaun.</p>${nearPost(a)?btn('tie','','Hier anbinden',0,'big'):btn('ok','','Weiter',0,'big')}${btn('free','','Freilassen',0,'alt big')}`,
+function ropeSheet(a){for(const[x,y,z]of[[pos.x,pos.y,pos.z],[a.x,a.y,a.z]]){const p=floodPen(x,y,z);if(p?.[KIND[a.k].stall])return deliver(p)}
+  sheet(`${KIND[a.k].n} am Seil`,`<p>Bring das Tier in dein Gehege mit ${ITEMS[KIND[a.k].stall].n} und tippe hinein. Zum Anbinden tippe auf einen Baum oder Zaun.</p>${nearPost(a)?btn('tie','','Hier anbinden',0,'big'):btn('ok','','Weiter',0,'big')}${btn('free','','Freilassen',0,'alt big')}`,
    d=>{closeSheet();if(d==='tie'){const b=nearPost(a);if(b)tieAt(b)}if(d==='free')setFree(a)},null)}
 
 /* ---------- Start und Ablauf ---------- */
@@ -150,7 +167,7 @@ function herdStart(){
 function herdTick(){
   if(!S.stats['seen:hanf']&&!below&&$('#shade').hidden&&[1,6,8].includes(bio(pos.x,pos.z))){const X=Math.floor(pos.x),Y=Math.round(pos.y),Z=Math.floor(pos.z);out:for(let a=-6;a<7;a++)for(let c=-6;c<7;c++)for(let q=-2;q<3;q++)if(at(X+a,Y+q,Z+c)===B.hemp){S.stats['seen:hanf']=1;tip('Hier wächst Vogelhanf! Pflück ihn, aus den Fasern wird ein Seil.');break out}}
   for(const a of animals)if(a.r?.l===2&&!isPost(a.r.b)){a.r.l=1;delete a.r.b}
-  findPens();spawnWild();
+  findPens();fenced();spawnWild();
   if(!S.stats['seen:tier']&&!below&&$('#shade').hidden){const a=animals.find(a=>!a.r&&Math.hypot(a.x-pos.x,a.z-pos.z)<9);if(a){S.stats['seen:tier']=1;tip(a.k==='cow'?'Eine wilde Kuh! Mit einem Seil kannst du sie fangen.':'Ein wildes Huhn! Mit einem Seil kannst du es fangen.')}}}
 function animalsTick(dt,t){
   // Gatter gehen auf, wenn die Figur davorsteht
