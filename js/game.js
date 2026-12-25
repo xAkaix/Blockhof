@@ -260,7 +260,8 @@ function act(p){       // einzelnes Antippen
   const i=idx(h.x,h.y,h.z);
   if(tool==='build'){if(S.st[i]&&!h.over&&h.f[1]!==1)return station(i);if(h.over)return; let[x,y,z]=[h.x+h.f[0],h.y+h.f[1],h.z+h.f[2]];if(FLORA.has(at(h.x,h.y+1,h.z))&&h.f[1]===1)y=h.y+1;place(x,y,z,false,h.f);return}
   if(tool==='field')return field(h);
-  if(tool==='mine'){return queue(h)}
+  if(tool==='mine'){   // kurz tippen erntet nur, abgebaut wird erst beim Halten
+    if(h.b===B.chest)return openChest(h);if(!S.crops[i]){if(BLOOM(at(h.x,h.y+1,h.z))&&h.f[1]===1)return queue(h);return tip('Zum Abbauen gedrückt halten.')}}
   if(S.st[i])return station(i);
   if(h.b===B.chest)return openChest(h);
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
@@ -270,7 +271,7 @@ function act(p){       // einzelnes Antippen
   if(leadTo(h))return;
   const c=S.crops[i];if(c){if(harvest(h.x,h.y,h.z))return;if(S.tools.can&&!c.w){c.w=1;c.e-=dur(c.c)*.3;floaty('can','',[h.x+.5,h.y+1.4,h.z+.5]);snd('pop');goto(h.x,h.z);return}return tip(`${ITEMS[c.c].n}: reif in ${clock(c.e-now())}`)}
   const fl=at(h.x,h.y+1,h.z);if(fl===B.hemp&&tool==='hand')return queue(h);if(tool==='hand'&&BLOOM(fl)){flowerPick(h.x,h.y+1,h.z);snd('pop');goto(h.x,h.z);return}
-  if(ROCK.includes(h.b))tip('Wähle unten „Abbauen“, um das zu holen.');
+  if(ROCK.includes(h.b))tip('Wähle unten „Abbauen“ und halte den Finger darauf.');
   if(!fp){job=null;jobs.length=0;walkTo(h.x,h.z)}
 }
 
@@ -279,11 +280,13 @@ const C={x:24.5,y:9,z:24.5,d:33,yaw:.62,pitch:.82},ray=new THREE.Raycaster,V=new
 function aim(){leash();C.d=Math.min(60,Math.max(8,C.d));C.pitch=Math.min(1.45,Math.max(.25,C.pitch));const c=Math.cos(C.pitch)*C.d;cam.position.set(C.x+Math.sin(C.yaw)*c,C.y+Math.sin(C.pitch)*C.d,C.z+Math.cos(C.yaw)*c);cam.lookAt(C.x,C.y,C.z);if(fp)fpAim();else cam.updateMatrixWorld();sun.target.position.set(C.x,C.y,C.z);sun.position.set(C.x+22,C.y+42,C.z+14)}
 function rayAt(px,py){ray.setFromCamera({x:px/view.clientWidth*2-1,y:1-py/view.clientHeight*2},cam);return ray.ray}
 function pick(px,py){const r=rayAt(px,py),h=raycast(r.origin,r.direction,i=>S.crops[i],ghost());let a=null,ad=0,bd=h?h.t+1:1e9;for(const o of animals){V.set(o.x,o.y+.6*o.m.h,o.z);const d=V.distanceTo(r.origin);if(r.distanceSqToPoint(V)<Math.max(.45*o.m.h**2,fp||tool!=='hand'||o.r?.l===1?0:(20*2*d*Math.tan(cam.fov*Math.PI/360)/view.clientHeight)**2)&&d<bd+(fp?0:.6)&&(!a||r.distanceSqToPoint(V)<ad)){ad=r.distanceSqToPoint(V);a=o}}return a&&tool!=='build'?{a}:h&&{h}}
+const HOLD=380;   // so lange halten, bis abgebaut wird (Millisekunden)
 const pts=new Map;let g=null,hold;
 function paint(px,py){
   if(g.plane!=null){const r=rayAt(px,py),t=(g.plane+.5-r.origin.y)/r.direction.y;if(t<0)return;const x=Math.floor(r.origin.x+r.direction.x*t),z=Math.floor(r.origin.z+r.direction.z*t),y=g.plane;
     if([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(([a,b,c])=>!free(at(x+a,y+b,z+c))))place(x,y,z,true);return}
   const p=pick(px,py);if(!p?.h)return;const k=idx(p.h.x,p.h.y,p.h.z);if(g.seen.has(k))return;g.seen.add(k);
+  if(tool==='mine'){if(p.h.y===g.dig&&wild(p.h.b)===g.wild)queue(p.h);return}
   if(tool==='field')field(p.h,true);else harvest(p.h.x,p.h.y,p.h.z);
 }
 view.addEventListener('contextmenu',e=>e.preventDefault());
@@ -293,6 +296,7 @@ view.addEventListener('pointerdown',e=>{
   view.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:ex(e),y:ey(e)});clearTimeout(hold);
   if(pts.size>1){g={multi:1};return}
   const p=e.button===2?null:pick(ex(e),ey(e));g={x:ex(e),y:ey(e),p,rot:e.button===2,seen:new Set};
+  if(tool==='mine'&&p?.h&&signAt(g.x,g.y)==null)hold=setTimeout(()=>{if(!g||g.moved||g.multi)return;const h=pick(g.x,g.y)?.h;if(!h)return;g.dig=h.y;g.wild=wild(h.b);g.paint=g.started=1;navigator.vibrate?.(15);paint(g.x,g.y)},HOLD);
   if(p?.h&&owned(p.h.x,p.h.z)){const c=S.crops[idx(p.h.x,p.h.y,p.h.z)];if(tool==='field'&&(S.tools.hoe||sel.field==='sapling')&&p.h.b===B.farm)g.paint=1;
     if(tool==='field'&&(p.h.b===B.grass||p.h.b===B.dirt))hold=setTimeout(()=>{if(!g||g.moved||g.multi)return;g.paint=g.started=1;paint(g.x,g.y);navigator.vibrate?.(15)},280);if(tool==='hand'&&c&&stage(c)===2)g.paint=1;
     if(tool==='build'&&!TALL.has(p.h.b))hold=setTimeout(()=>{if(!g||g.moved||g.multi)return;const h=p.h,y=h.y+h.f[1];if(place(h.x+h.f[0],y,h.z+h.f[2],false,h.f)){g.plane=y;g.paint=g.started=1;navigator.vibrate?.(15)}},280)}
