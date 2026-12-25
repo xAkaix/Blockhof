@@ -67,7 +67,6 @@ function goHome(x0=24,z0=24,msg='Willkommen zu Hause!',R=20){
 /* ---------- Entdecken ---------- */
 const spots=()=>BIO.filter((_,i)=>i&&S.stats['da:'+i]).length;
 function explore(){
-  if(!below&&$('#shade').hidden)for(const i of CAVES)if(!S.stats['seen:cave'+i]){const[x,,z]=cellOf(i);if(Math.hypot(x-pos.x,z-pos.z)<4.5){S.stats['seen:cave'+i]=1;tip('Hier klingt der Boden hohl. Tief unter dir muss eine Höhle sein!');break}}
   const a=Math.floor(pos.x/P),c=Math.floor(pos.z/P);for(let i=-1;i<2;i++)for(let k=-1;k<2;k++){const p=parcel((a+i)*P,(c+k)*P);if(inW((a+i)*P,(c+k)*P)&&!S.seen.includes(p))S.seen.push(p)}
   const b=bio(pos.x,pos.z);if(b&&!S.stats['da:'+b]&&!owned(pos.x,pos.z)){S.stats['da:'+b]=1;stat('ort');snd('level');const m=20+10*spots();S.coins+=m;floaty('coin','+'+m,[pos.x,pos.y+2.5,pos.z]);addXP(20);tip(`Neue Gegend entdeckt: ${BIO[b].n}!`)}}
 // Inhalt je Gegend; dazu gibt es immer Münzen und eine Regenbogenkugel
@@ -98,7 +97,6 @@ function mapSheet(){
   g.putImageData(im,0,0);
   for(const t of S.trees)if(seen.has(parcel(t.x,t.z))){const b=old(t.x,t.z)?0:bio(t.x,t.z);g.fillStyle=b===4?'#e58fb0':b===8?'#c9652f':b===6?'#b5483c':'#3f7f45';g.fillRect(t.x+OFF-1,t.z+OFF-1,3,3)}
   for(const i of CHESTS)if(W[i]===B.chest){const[x,,z]=cellOf(i);if(seen.has(parcel(x,z))){g.fillStyle='#4a3024';g.fillRect(x+OFF-2,z+OFF-2,5,5);g.fillStyle='#ffce4f';g.fillRect(x+OFF-1,z+OFF-1,3,3)}}
-  for(const i of CAVES)if(S.stats['seen:cave'+i]){const[x,,z]=cellOf(i);g.fillStyle='#3a3440';g.beginPath();g.arc(x+OFF,z+OFF,3.4,0,7);g.fill();g.fillStyle='#9fe6f7';g.fillRect(x+OFF-1,z+OFF-1,2,2)}
   for(const i of HIVES)if(W[i]===B.hive){const[x,,z]=cellOf(i);if(seen.has(parcel(x,z))){g.fillStyle='#3f2d26';g.fillRect(x+OFF-2,z+OFF-2,5,5);g.fillStyle='#ffcb3d';g.fillRect(x+OFF-2,z+OFF-1,5,1);g.fillRect(x+OFF-2,z+OFF+1,5,1)}}
   for(const p of PARCELS){const[a,b]=pxz(p),X=a*P+OFF,Z=b*P+OFF;if(!S.land.includes(p)&&near(p)&&sellable(p)){g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(X+1.5,Z+1.5,P-3,P-3)}}
   g.fillStyle='#ffce4f';for(const p of S.land){const[a,b]=pxz(p),X=a*P+OFF,Z=b*P+OFF;for(const[dx,dz,r]of[[1,0,[X+P-2,Z,2,P]],[-1,0,[X,Z,2,P]],[0,1,[X,Z+P-2,P,2]],[0,-1,[X,Z,P,2]]])if(!S.land.includes(parcel((a+dx)*P,(b+dz)*P)))g.fillRect(...r)}

@@ -147,7 +147,7 @@ const QUESTS = [
   {t:'Finde eine Schwarze Rose',h:'Sie wächst nur tief unter der Erde, höchstens eine je Landstück. Riechst du Rosen, bist du nah dran.',k:'get:roseK',n:1,xp:80,c:150},
   {t:'Finde 3 seltene Schatztruhen',h:'In jeder fernen Gegend ist nur eine versteckt, in einer alten Ruine.',k:'truhe',n:3,xp:90,c:150},
   {t:'Entdecke alle 8 Gegenden',h:'Auf der Karte siehst du, wo du noch nicht warst.',k:'ort',n:8,xp:200,c:400},
-  {t:'Finde einen Diamanten',h:'Diamanten gibt es nur in Höhlen tief unter der Erde. Klingt der Boden hohl, grab dort nach unten.',k:'get:diamond',n:1,xp:150,c:200},
+  {t:'Finde einen Diamanten',h:'Diamanten gibt es nur in Höhlen tief unter der Erde. Da hilft nur graben.',k:'get:diamond',n:1,xp:150,c:200},
   {t:'Mach eine Diamantschaufel',h:'An der Werkbank, aus 3 Diamanten, 2 Eisen und 4 Brettern.',k:'tool:dshovel',n:1,xp:150,c:200},
   {t:'Hol dir einen Bienenstock',h:'Wilde Bienenstöcke hängen an Bäumen, die meisten im Kirschblütental. Nur die Diamantschaufel löst sie.',k:'place:hive',n:1,xp:250,c:400} ];
 const FOLK = ['Müllerin Grete','Fischer Ole','Bäcker Anton','Lehrerin Mila','Wirt Hannes','Oma Trude','Schmiedin Ida','Bürgermeister Knut'];
