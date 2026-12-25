@@ -180,3 +180,5 @@ img{display:block;pointer-events:none}
 .proj{display:grid;gap:7px;align-content:start}.proj.lock{opacity:.6}.proj .rh small,.proj>small{display:block;font-size:14px;font-weight:400}.proj .go{margin-top:2px}
 .low #sheet .body>.wide{grid-column:1/-1}
 @media(max-width:800px){.low #side{gap:4px}.low #side button{width:53px;font-size:10px}.low #side .s{width:40px}.low #side .k,.low #side [data-a=turn]{width:48px}}
+.lk{flex:none;display:grid;justify-items:center;font-size:13px;font-weight:600;gap:1px}.lk img{width:26px;height:26px}.proj>.lk{display:flex;align-items:center;gap:6px;font-size:15px}
+.mst{background:#ffe3a0}

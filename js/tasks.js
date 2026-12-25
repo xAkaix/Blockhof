@@ -70,12 +70,16 @@ const BOOK=[
     ['h2','coin','Verdiene # Münzen mit Aufträgen und Verkauf','earn',[500,5000,25000]],
     ['h3','box','Habe # Münzen auf einmal',()=>S.coins,[500,2500,10000]],
     ['h4','grass','Besitze # Landstücke',()=>S.land.length,[2,5,12]],
-    ['h5','star','Erreiche Level #',()=>S.lvl,[5,10,16]],
+    ['h5','star','Erreiche Level #',()=>S.lvl,[5,15,30]],
     ['h6','gear','Lerne # Fähigkeiten',()=>Object.values(S.skills).reduce((a,b)=>a+b,0),[3,10,22]],
     ['h7','book','Schaffe # Tagesaufgaben','tag',[3,20,75]] ]} ];
-const GOALS=BOOK.flatMap(c=>c.l), STARMAX=GOALS.length*3, PAY=[[40,10],[120,25],[400,60]];   // Münzen, Erfahrung je Stern
+const GOALS=BOOK.flatMap(c=>c.l), STARMAX=GOALS.length*3;
+// Ab welchem Level gibt es den Stern? Der erste früh, der zweite ab etwa Level 6 bis 17, der dritte ab Level 18 bis 37. Bei der Aufgabe „Erreiche Level“ zählt das Ziel selbst.
+const starL=(g,i)=>{if(g[0]==='h5')return g[4][i];const n=GOALS.indexOf(g),b=g[5]||1;return[b,b+5+n%4,b+17+n%5*3][i]};
+// Lohn: je höher das Level und je mehr Sterne, desto mehr Münzen und Erfahrung
+const PAY=(g,i)=>{const l=starL(g,i);return[Math.round([1,2,4][i]*(30+l*6)/5)*5,Math.round([1,2.5,6][i]*(8+l*2))]};
 const goalV=g=>typeof g[3]==='string'?S.stats[g[3]]||0:S.peak[g[0]]||0;
-const got=g=>S.book[g[0]]||0, ready=g=>got(g)<3&&goalV(g)>=g[4][got(g)], starN=()=>Object.values(S.book).reduce((a,b)=>a+b,0);
+const got=g=>S.book[g[0]]||0, done_=g=>got(g)<3&&goalV(g)>=g[4][got(g)], ready=g=>done_(g)&&S.lvl>=starL(g,got(g)), starN=()=>Object.values(S.book).reduce((a,b)=>a+b,0);
 
 /* ---------- Belohnungen für gesammelte Sterne ---------- */
 const HATS={straw:'Strohhut',wreath:'Blumenkranz',chef:'Kochmütze',miner:'Grubenhelm',crown:'Krone',wizard:'Zauberhut',gold:'Goldener Strohhut'};
@@ -84,11 +88,32 @@ const REWARDS=[ {s:5,hat:'wreath'}, {s:12,o:'gnome',n:2}, {s:20,hat:'chef'}, {s:
 const rewN=r=>r.hat?HATS[r.hat]:r.o?`${r.n>1?r.n+' × ':''}${ITEMS[r.o].n}`:r.t, rewI=r=>r.hat?'hat_'+r.hat:r.o||r.ic;
 const rewReady=()=>REWARDS.filter(r=>!S.rew[r.s]&&starN()>=r.s);
 
+/* ---------- Meisteraufgaben: ab Level 25, jede mit einer einmaligen Belohnung ---------- */
+const MASTER=[
+  {k:'axe',l:25,i:'log',t:'Fälle # Bäume',s:'chop',n:1500,ic:'axe2',rn:'Goldene Axt',d:'Doppeltes Holz von jedem Baum'},
+  {k:'oven',l:26,i:'bread',t:'Backe # Brote, Kuchen und Torten',s:()=>sumS(['make:bread','make:cake','make:jam','make:pie']),n:400,ic:'oven',rn:'Meisterofen',d:'Alle Maschinen arbeiten 15 % schneller'},
+  {k:'pet',l:28,i:'heart',t:'Ziehe # Jungtiere auf',s:'born',n:100,ic:'dog',rn:'Hofhund',d:'Er begleitet dich, findet Münzen und bringt 5 % mehr Erfahrung'},
+  {k:'pick',l:29,i:'cobble',t:'Baue # Stein ab',s:'mine:cobble',n:2500,ic:'pick2',rn:'Goldene Spitzhacke',d:'Doppelt Kohle, Eisen und Kristalle'},
+  {k:'hoe',l:30,i:'wheat',t:'Ernte insgesamt #-mal',s:'harvest',n:7000,ic:'hoe2',rn:'Goldene Hacke',d:'Erntet 3 × 3 Felder auf einmal'},
+  {k:'gold',l:32,i:'plank',t:'Verbaue # Blöcke',s:'built',n:5000,ic:'gold',rn:'64 Goldblöcke',d:'Bau dein Haus aus Gold. Mehr davon gibt es dann im Laden',give:['gold',64]},
+  {k:'boots',l:33,i:'map',t:'Laufe # Meter',s:'dist',n:50000,ic:'boots',rn:'Siebenmeilenstiefel',d:'Du läufst 40 % schneller'},
+  {k:'order',l:35,i:'list',t:'Liefere # Aufträge',s:'order',n:450,ic:'list2',rn:'Goldenes Auftragsbuch',d:'Zwei Aufträge mehr gleichzeitig'},
+  {k:'cow',l:37,i:'milk',t:'Mach # Käse und Butter',s:()=>sumS(['make:cheese','make:butter']),n:350,ic:'goldcow',rn:'Goldene Kuh',d:'Prunkstück für deinen Hof',give:['goldcow',1]},
+  {k:'cape',l:40,i:'coin',t:'Verdiene # Münzen mit Aufträgen und Verkauf',s:'earn',n:80000,ic:'cape',rn:'Königsmantel',d:'Den tragen nur die größten Bauern der Welt'} ];
+const mV=m=>typeof m.s==='string'?S.stats[m.s]||0:m.s(), mReady=m=>!S.master[m.k]&&S.lvl>=m.l&&mV(m)>=m.n, mPay=m=>[m.l*80,m.l*25];
+
 /* ---------- Große Projekte ---------- */
 const PROJ=[
   {k:'well',l:4,d:'Pflanzen wachsen 10 % schneller',st:[['Fundament',{cobble:80,dirt:40}],['Mauer',{cobble:100,brick:30}],['Dach und Eimer',{plank:80,roof:24,iron:5}]]},
   {k:'glasshouse',l:6,d:'Jede Ernte bringt mit 25 % Chance ein Stück extra',st:[['Boden',{cobble:100,path:40}],['Glaswände',{glass:120,iron:20}],['Pflanzen und Licht',{sapling:20,pumpkin:20,lamp:12}]]},
-  {k:'tower',l:8,d:'Antippen und hinaufsteigen. Von oben deckst du die Karte auf',st:[['Sockel',{cobble:200,brick:60}],['Turm',{log:150,plank:200,iron:30}],['Aussicht',{glass:30,roof:60,crystal:5}]]} ];
+  {k:'tower',l:8,d:'Antippen und hinaufsteigen. Von oben deckst du die Karte auf',st:[['Sockel',{cobble:200,brick:60}],['Turm',{log:150,plank:200,iron:30}],['Aussicht',{glass:30,roof:60,crystal:5}]]},
+  {k:'fountain',l:16,d:'10 % mehr Münzen für jeden Auftrag',st:[['Becken',{cobble:300,brick:80}],['Schalen',{plaster:80,iron:40,glass:60}],['Wasserspiel',{crystal:12,lampB:16,roseW:10}]]},
+  {k:'balloon',l:25,d:'Flieg in Sekunden zu jeder Gegend, die du entdeckt hast',st:[['Korb',{plank:250,fibre:60,straw:80}],['Hülle',{wool:250,fibre:80,flower:20,flowerB:20}],['Brenner',{iron:60,coal:120,crystal:15}]]},
+  {k:'castle',l:35,d:'20 % mehr Erfahrung für alles',st:[['Mauern',{cobble:1000,brick:300}],['Türme',{log:400,plank:500,iron:80}],['Dächer und Fahnen',{roof:300,wool:100,glass:120,crystal:30}]]} ];
+const projPay=(p,end)=>end?[p.l*100,p.l*20]:[p.l*30,p.l*6];
+function balloonSheet(){
+  if(fp&&stuck())return;const l=BIO.map((b,i)=>[b,i]).filter(([,i])=>!i||S.stats['da:'+i]);
+  sheet('Heißluftballon',`<p>Wohin möchtest du fliegen? ${l.length<BIO.length?`${BIO.length-l.length} Gegenden musst du erst zu Fuß entdecken.`:''} Zurück kommst du über die Karte mit „Nach Hause“.</p>`+l.map(([b,i])=>`<div class="row">${img('balloon')}<div><b>${i?b.n:'Nach Hause'}</b></div>${btn('fly',i,'Fliegen')}</div>`).join(''),(d,v)=>{const b=BIO[v];if(+v)goHome(b.x,b.z,`Gelandet: ${b.n}`,40);else goHome()},null)}
 const hasBig=b=>Object.keys(S.big).some(i=>W[i]===b);
 function climb(i){
   const[x,y,z]=cellOf(i),b=W[i],l=floorOf(x,z,b,S.big[i]),cx=l.reduce((s,c)=>s+c[0],0)/l.length+.5,cz=l.reduce((s,c)=>s+c[1],0)/l.length+.5;
@@ -134,26 +159,30 @@ function bookStart(){
   newDay();setHat()}
 function bookTick(dt){
   if((bookT+=dt)<1)return;bookT=0;
-  if(lastP){const d=Math.hypot(pos.x-lastP[0],pos.z-lastP[1]);if(d<9){distF+=d;if(distF>=5){const n=Math.floor(distF);distF-=n;S.stats.dist=(S.stats.dist||0)+n}}}lastP=[pos.x,pos.z];
+  if(lastP){const d=Math.hypot(pos.x-lastP[0],pos.z-lastP[1]);if(d<9){distF+=d;if(distF>=5){const n=Math.floor(distF);distF-=n;S.stats.dist=(S.stats.dist||0)+n;if(S.master.pet&&(petF+=n)>=150){petF=0;const c=S.lvl+(Math.random()*20|0);S.coins+=c;floaty('coin','+'+c,[pet.x,pet.y+1,pet.z]);snd('coin')}}}}lastP=[pos.x,pos.z];
   newDay();for(const g of GOALS)if(typeof g[3]!=='string'&&got(g)<3){const v=g[3]();if(v>(S.peak[g[0]]||0))S.peak[g[0]]=v}
-  const l=[...GOALS.filter(ready).map(g=>[g[0]+got(g),`Stern verdient: ${goalT(g,got(g))}`]),...dayReady().map(q=>['d'+S.day.d+q.k,'Tagesaufgabe geschafft! Hol dir die Belohnung.']),...rewReady().map(r=>['r'+r.s,`Neue Belohnung: ${rewN(r)}`])];
+  const l=[...GOALS.filter(ready).map(g=>[g[0]+got(g),`Stern verdient: ${goalT(g,got(g))}`]),...dayReady().map(q=>['d'+S.day.d+q.k,'Tagesaufgabe geschafft! Hol dir die Belohnung.']),...rewReady().map(r=>['r'+r.s,`Neue Belohnung: ${rewN(r)}`]),...MASTER.filter(mReady).map(m=>['m'+m.k,`Meisteraufgabe geschafft: ${m.rn} wartet auf dich!`])];
   const first=!known;known=known||new Set(l.map(a=>a[0]));
   $('#side [data-a=tasks]')?.classList.toggle('dot',l.length>0);if(!qn())hud();
   if($('#tip').classList.contains('on')||!$('#shade').hidden)return;
   if(first&&!S.stats['seen:buch']&&S.quest>1){S.stats['seen:buch']=1;return tip('Neu: Oben unter „Aufgaben“ findest du jetzt dein Aufgabenbuch.')}
   const nw=l.find(a=>!known.has(a[0]));if(nw){known.add(nw[0]);snd('coin');tip(nw[1])}}
-const goalT=(g,s)=>g[2].replace('#',nf(g[4][Math.min(2,s)]));
+const ONE={b5:'Bringe ein Zimmer auf Stufe 3',m6:'Finde eine Schwarze Rose',e2:'Finde eine seltene Schatztruhe'};
+const goalT=(g,s)=>s<1&&ONE[g[0]]||g[2].replace('#',nf(g[4][Math.min(2,s)]));
 // Was die Karte oben links zeigt, wenn die Einstiegsaufgaben geschafft sind
 function focusGoal(){
   const d=S.day?.l.find(q=>!q.c&&dayV(q)<q.n);if(d)return{t:'Heute: '+dayDef(d)[2].replace('#',nf(d.n)),p:dayV(d),n:d.n};
-  const g=GOALS.filter(g=>got(g)<3&&!ready(g)&&!(g[5]>S.lvl)).sort((a,b)=>goalV(b)/b[4][got(b)]-goalV(a)/a[4][got(a)])[0];
+  const g=GOALS.filter(g=>got(g)<3&&!done_(g)&&starL(g,got(g))<=S.lvl).sort((a,b)=>goalV(b)/b[4][got(b)]-goalV(a)/a[4][got(a)])[0];
   return g?{t:goalT(g,got(g)),p:Math.min(goalV(g),g[4][got(g)]),n:g[4][got(g)]}:null}
 
 /* ---------- Fenster ---------- */
 let bTab='tag',bCh=null;
 const bar=(p,n)=>`<div class="gm"><i style="width:${Math.min(100,p/n*100)}%"></i></div>`, pay=(c,x)=>`<div class="need"><span>${img('coin')}${nf(c)}</span><span>${img('star')}${nf(x)}</span></div>`;
-function goalRow(g){const s=got(g),n=g[4][Math.min(2,s)],v=Math.min(goalV(g),n),lock=g[5]>S.lvl&&!goalV(g);
-  return`<div class="row goal ${lock?'lock':''}">${img(g[1])}<div><b>${goalT(g,s)}</b>${lock?`<small>Ab Level ${g[5]}</small>`:s>2?'<small>Alle Sterne geholt!</small>':`${bar(v,n)}<small>${nf(v)} von ${nf(n)}</small>`}${stars(s)}</div>${ready(g)?btn('star',g[0],'Holen'):''}</div>`}
+function goalRow(g){const s=got(g),n=g[4][Math.min(2,s)],v=Math.min(goalV(g),n),L=s<3?starL(g,s):0,wait=L>S.lvl,lock=wait&&!s;
+  return`<div class="row goal ${lock?'lock':''}">${img(g[1])}<div><b>${goalT(g,s)}</b>${s>2?'<small>Alle Sterne geholt!</small>':`${bar(v,n)}<small>${nf(v)} von ${nf(n)}</small>`}${stars(s)}</div>${s>2?'':ready(g)?btn('star',g[0],'Holen'):wait?lockTag(L):pay(...PAY(g,s))}</div>`}
+const lockTag=l=>`<span class="lk">${img('lock')}Level ${l}</span>`;
+function masterRow(m){const has=S.master[m.k],v=Math.min(mV(m),m.n),w=m.l>S.lvl;
+  return`<div class="row goal ${w?'lock':''}">${img(m.ic)}<div><b>${m.rn}</b><small>${m.d}</small>${has?'<small><b>Geschafft!</b></small>':`${bar(v,m.n)}<small>${m.t.replace('#',nf(m.n))} (${nf(v)})</small>`}</div>${has?'':w?lockTag(m.l):mReady(m)?btn('master',m.k,'Holen'):pay(...mPay(m))}</div>`}
 function bookSheet(){
   let h='';const S_=starN();
   if(bTab==='tag'){
@@ -163,30 +192,36 @@ function bookSheet(){
       +`<div class="row goal ${S.day.x?'lock':''}">${img('chest')}<div><b>Tagesbonus</b><small>${S.day.x?'Schon geholt. Bis morgen!':'Schaffe alle drei Aufgaben'}</small></div>${all&&!S.day.x?btn('bonus','','Öffnen'):''}</div>`}
   if(bTab==='kap'){
     const c=BOOK.find(c=>c.id===bCh);
-    if(c)h=`<p class="benchp"><span><b>${c.n}</b>: ${c.l.reduce((s,g)=>s+got(g),0)} von ${c.l.length*3} Sternen</span>${btn('back','','Alle Kapitel',0,'alt')}</p>`+[...c.l].sort((a,b)=>ready(b)-ready(a)||(a[5]>S.lvl)-(b[5]>S.lvl)||(got(a)>2)-(got(b)>2)).map(goalRow).join('');
-    else{const r=GOALS.filter(ready).length;h=(r>1?`<p class="benchp"><span>${r} Sterne warten auf dich!</span>${btn('all','','Alle holen')}</p>`:'')+BOOK.map(c=>{const s=c.l.reduce((s,g)=>s+got(g),0),r=c.l.filter(ready).length;return`<button class="row goal chap" data-do="ch" data-v="${c.id}">${img(c.ic)}<div><b>${c.n}</b>${bar(s,c.l.length*3)}<small>${s} von ${c.l.length*3} Sternen</small></div>${r?`<em>${r}</em>`:''}</button>`}).join('')}}
+    if(bCh==='meister')h=`<p class="benchp"><span><b>Meister</b>: die schwersten Aufgaben mit den besten Belohnungen</span>${btn('back','','Alle Kapitel',0,'alt')}</p>`+MASTER.map(masterRow).join('');
+    else if(c)h=`<p class="benchp"><span><b>${c.n}</b>: ${c.l.reduce((s,g)=>s+got(g),0)} von ${c.l.length*3} Sternen</span>${btn('back','','Alle Kapitel',0,'alt')}</p>`+[...c.l].sort((a,b)=>ready(b)-ready(a)||(got(a)>2)-(got(b)>2)||(starL(a,Math.min(2,got(a)))>S.lvl)-(starL(b,Math.min(2,got(b)))>S.lvl)).map(goalRow).join('');
+    else{const r=GOALS.filter(ready).length;h=(r>1?`<p class="benchp"><span>${r} Sterne warten auf dich!</span>${btn('all','','Alle holen')}</p>`:'')+BOOK.map(c=>{const s=c.l.reduce((s,g)=>s+got(g),0),r=c.l.filter(ready).length;return`<button class="row goal chap" data-do="ch" data-v="${c.id}">${img(c.ic)}<div><b>${c.n}</b>${bar(s,c.l.length*3)}<small>${s} von ${c.l.length*3} Sternen</small></div>${r?`<em>${r}</em>`:''}</button>`}).join('');
+      const n=MASTER.filter(m=>S.master[m.k]).length,q=MASTER.filter(mReady).length;h+=`<button class="row goal chap mst" data-do="ch" data-v="meister">${img('hat_crown')}<div><b>Meister</b>${bar(n,MASTER.length)}<small>${S.lvl<25&&!n?'Ab Level 25':`${n} von ${MASTER.length} geschafft`}</small></div>${q?`<em>${q}</em>`:''}</button>`}}
   if(bTab==='proj')h=`<p>Sammle Material und gib es nach und nach ab. Am Ende bekommst du das Bauwerk für deinen Hof.</p>`+PROJ.map(p=>{
     const o=S.proj[p.k]||{s:0,g:{}},st=p.st[o.s],lock=p.l>S.lvl;
-    return`<div class="order proj ${lock?'lock':''}"><div class="rh">${img(p.k)}<div><b>${ITEMS[p.k].n}</b><small>${p.d}</small></div></div>${lock?`<small>Ab Level ${p.l}</small>`:st?`<small><b>Etappe ${o.s+1} von 3: ${st[0]}</b></small><div class="need">${Object.entries(st[1]).map(([k,n])=>`<span class="${(o.g[k]||0)>=n?'':'no'}">${img(k)}${o.g[k]||0}/${n}</span>`).join('')}</div>${btn('give',p.k,'Material abgeben',!Object.entries(st[1]).some(([k,n])=>have(k)&&(o.g[k]||0)<n),'big')}`:`<small><b>${have(p.k)?'Fertig! Stell es mit „Bauen“ auf.':'Fertig und aufgestellt.'}</b></small>`}</div>`}).join('');
+    return`<div class="order proj ${lock?'lock':''}"><div class="rh">${img(p.k)}<div><b>${ITEMS[p.k].n}</b><small>${p.d}</small></div></div>${lock?lockTag(p.l):st?`<small><b>Etappe ${o.s+1} von 3: ${st[0]}</b></small><div class="need">${Object.entries(st[1]).map(([k,n])=>`<span class="${(o.g[k]||0)>=n?'':'no'}">${img(k)}${o.g[k]||0}/${n}</span>`).join('')}</div>${btn('give',p.k,'Material abgeben',!Object.entries(st[1]).some(([k,n])=>have(k)&&(o.g[k]||0)<n),'big')}`:`<small><b>${have(p.k)?'Fertig! Stell es mit „Bauen“ auf.':'Fertig und aufgestellt.'}</b></small>`}</div>`}).join('');
   if(bTab==='rew')h=`<p>Du hast ${S_} von ${STARMAX} Sternen. Für viele Sterne gibt es Dinge, die man sonst nirgends bekommt.</p>`
     +(REWARDS.some(r=>r.hat&&S.rew[r.s])?`<div class="row">${img('hat_straw')}<div><b>Strohhut</b><small>Dein erster Hut</small></div>${btn('hat','straw',(S.hat||'straw')==='straw'?'Trägst du':'Aufsetzen',(S.hat||'straw')==='straw','alt')}</div>`:'')
-    +REWARDS.map(r=>{const has=S.rew[r.s],ok=S_>=r.s,on=S.hat===r.hat;return`<div class="row ${ok?'':'lock'}">${img(rewI(r))}<div><b>${rewN(r)}</b><small>${has?r.o?'Gibt es jetzt auch im Laden':r.hat?'Hut für deine Figur':r.d:`${r.d||(r.hat?'Hut für deine Figur':'Besondere Deko')}${r.c?`, dazu ${nf(r.c)} Münzen`:''}. Bei ${r.s} Sternen`}</small></div>${!ok?'':!has?btn('rew',r.s,'Holen'):r.hat?btn('hat',r.hat,on?'Trägst du':'Aufsetzen',on,'alt'):''}</div>`}).join('');
-  const dot={tag:dayReady().length||(S.day.l.every(q=>q.c)&&!S.day.x)||(qn()&&qp()>=qn().n),kap:GOALS.some(ready),rew:rewReady().length};
+    +REWARDS.map(r=>{const has=S.rew[r.s],ok=S_>=r.s,on=S.hat===r.hat;return`<div class="row ${ok?'':'lock'}">${img(rewI(r))}<div><b>${rewN(r)}</b><small>${has?r.o?'Gibt es jetzt auch im Laden':r.hat?'Hut für deine Figur':r.d:`${r.d||(r.hat?'Hut für deine Figur':'Besondere Deko')}${r.c?`, dazu ${nf(r.c)} Münzen`:''}. Bei ${r.s} Sternen`}</small></div>${!ok?'':!has?btn('rew',r.s,'Holen'):r.hat?btn('hat',r.hat,on?'Trägst du':'Aufsetzen',on,'alt'):''}</div>`}).join('')
+    +(S.master.cape?`<div class="row">${img('cape')}<div><b>Königsmantel</b><small>Für die größten Bauern der Welt</small></div>${btn('cape','',S.master.cape===1?'Ablegen':'Anziehen',0,'alt')}</div>`:'')
+    +`<h3>Ab Level 25</h3><p>Die besten Belohnungen gibt es für Meisteraufgaben, zum Beispiel einen Hofhund oder eine goldene Axt. Du findest sie unter „Kapitel“.</p>`;
+  const dot={tag:dayReady().length||(S.day.l.every(q=>q.c)&&!S.day.x)||(qn()&&qp()>=qn().n),kap:GOALS.some(ready)||MASTER.some(mReady),rew:rewReady().length};
   sheet(`Aufgaben <span class="sum">${img('star')}${S_}</span>`,h,bookAct,view_('buch'+bTab+(bCh||''),bookSheet),`<div class="tabs">${[['tag','Heute'],['kap','Kapitel'],['proj','Projekte'],['rew','Belohnungen']].map(([k,n])=>`<button data-do="tab" data-v="${k}" class="${bTab===k?'on':''} ${dot[k]?'dot':''}">${n}</button>`).join('')}</div>`)}
 // Erst das Fenster neu zeichnen, dann Erfahrung geben: ein Levelaufstieg öffnet sein eigenes Fenster
 function gain(c,x){S.coins+=c;snd('coin');hud();bookSheet();if(x)addXP(x);save();bookT=9}
 function bookAct(d,v){
   if(d==='tab'){bTab=v;bCh=null;return bookSheet()} if(d==='ch'){bCh=v;return bookSheet()} if(d==='back'){bCh=null;return bookSheet()}
   if(d==='quest'){const q=qn();if(!q||qp()<q.n)return;S.quest++;return gain(q.c,q.xp)}
-  if(d==='star'){const g=GOALS.find(g=>g[0]===v);if(!g||!ready(g))return;const p=PAY[got(g)];S.book[v]=got(g)+1;return gain(...p)}
-  if(d==='all'){let c=0,x=0;for(const g of GOALS)while(ready(g)){const p=PAY[got(g)];S.book[g[0]]=got(g)+1;c+=p[0];x+=p[1]}return gain(c,x)}
+  if(d==='star'){const g=GOALS.find(g=>g[0]===v);if(!g||!ready(g))return;const p=PAY(g,got(g));S.book[v]=got(g)+1;return gain(...p)}
+  if(d==='all'){let c=0,x=0;for(const g of GOALS)while(ready(g)){const p=PAY(g,got(g));S.book[g[0]]=got(g)+1;c+=p[0];x+=p[1]}return gain(c,x)}
   if(d==='day'){const q=S.day.l[v];if(!q||q.c||dayV(q)<q.n)return;q.c=1;stat('tag');return gain(...dayPay())}
   if(d==='bonus'){if(S.day.x||!S.day.l.every(q=>q.c))return;S.day.x=1;const[k,n]=[['crystal',2],['lampK',3],['roseY',4],['iron',5],['glass',16],['roseP',4]][Math.random()*6|0],c=100+20*S.lvl;give(k,n);gain(c,0);return tip(`Tagesbonus: ${c} Münzen und ${n} × ${ITEMS[k].n}`)}
   if(d==='rew'){const r=REWARDS.find(r=>r.s==v);if(!r||S.rew[v]||starN()<r.s)return;S.rew[v]=1;if(r.o)give(r.o,r.n);if(r.can){S.tools.can=2;if(!S.stats['tool:can'])stat('tool:can')}if(r.hat){S.hat=r.hat;setHat()}gain(r.c||0,0);snd('level');return tip(`${rewN(r)}: gehört jetzt dir!`)}
+  if(d==='master'){const m=MASTER.find(m=>m.k===v);if(!m||!mReady(m))return;S.master[v]=1;if(m.give)give(...m.give);setHat();while(S.orders.length<orderMax())S.orders.push(newOrder());gain(...mPay(m));snd('level');return tip(`${m.rn}: gehört jetzt dir!`)}
+  if(d==='cape'){S.master.cape=S.master.cape===1?2:1;setHat();save();return bookSheet()}
   if(d==='hat'){S.hat=v;setHat();save();return bookSheet()}
   if(d==='give'){const p=PROJ.find(p=>p.k===v),o=S.proj[v]=S.proj[v]||{s:0,g:{}},st=p.st[o.s];if(!st||p.l>S.lvl)return;
     for(const[k,n]of Object.entries(st[1])){const m=Math.min(have(k),n-(o.g[k]||0));if(m>0){S.inv[k]-=m;o.g[k]=(o.g[k]||0)+m}}hotbar();
-    if(Object.entries(st[1]).every(([k,n])=>o.g[k]>=n)){o.s++;o.g={};const end=o.s===3;if(end)give(p.k,1);gain(end?600:150,end?120:40);snd('level');return tip(end?`${ITEMS[p.k].n} ist fertig! Stell das Bauwerk mit „Bauen“ auf.`:`Etappe geschafft: ${st[0]}!`)}
+    if(Object.entries(st[1]).every(([k,n])=>o.g[k]>=n)){o.s++;o.g={};const end=o.s===3;if(end)give(p.k,1);gain(...projPay(p,end));snd('level');return tip(end?`${ITEMS[p.k].n} ist fertig! Stell das Bauwerk mit „Bauen“ auf.`:`Etappe geschafft: ${st[0]}!`)}
     snd('place');save();return bookSheet()}}
 
 /* ---------- Hüte ---------- */
@@ -198,4 +233,19 @@ const HAT={
   wizard:()=>[cyl('#5a4a9e',0,1.48,0,.52,.045,.52),cone('#6f5cc0',0,1.86,-.03,.34,.8,.34,-.08),cyl('#ffcf4a',0,1.54,0,.335,.07,.335),ball('#ffe07a',0,2.27,-.06,.06),...[[.15,1.75,.2],[-.13,1.92,.13],[.02,1.66,.3]].map(([x,y,z])=>ball('#ffe07a',x,y,z,.045))],
   gold:()=>[cyl('#ffcf3a',0,1.47,0,.56,.055,.56),ball('#ffe27a',0,1.5,0,.33,.27,.33),cyl('#ffffff',0,1.54,0,.337,.07,.337),ball('#fff4b8',.2,1.62,.2,.05),ball('#e8485a',0,1.55,.33,.06)] };
 const strawHat=me.head.children.slice(-3);let hatG=null;
-function setHat(){if(hatG)me.head.remove(hatG);hatG=null;const h=HAT[S.hat];strawHat.forEach(o=>o.visible=!h);if(h)me.head.add(hatG=grp(...h()))}
+function setHat(){if(hatG)me.head.remove(hatG);hatG=null;const h=HAT[S.hat];strawHat.forEach(o=>o.visible=!h);if(h)me.head.add(hatG=grp(...h()));
+  if(S.master.cape===1&&!cape){cape=grp(ball('#b8324a',0,.6,-.27,.4,.5,.12,.12),ball('#cc4560',-.14,.58,-.33,.09,.42,.07,.12),ball('#cc4560',.14,.58,-.33,.09,.42,.07,.12),cyl('#ffcf4a',0,.2,-.33,.34,.06,.12),ball('#ffffff',0,1,-.1,.33,.09,.24),ball('#ffcf4a',0,.96,.2,.07,.07,.04));for(const e of[-1,1])cape.add(ball('#ffffff',e*.24,.97,.05,.1,.08,.14),ball('#4a3226',e*.27,1.03,.1,.02));me.add(cape)}
+  if(cape)cape.visible=S.master.cape===1}
+let cape=null;
+
+/* ---------- Hofhund (Meisteraufgabe) ---------- */
+let petF=0;const pet={x:0,y:0,z:0,yaw:0,m:null};
+function dogModel(){const f='#d99a5c',w='#fff3df',d='#8a5534',g=grp(ball(f,0,.46,-.04,.2,.19,.33),ball(w,0,.4,.14,.16,.15,.17),ball(f,0,.74,.3,.2,.19,.19),ball(w,0,.67,.44,.11,.085,.12),ball('#3b2b26',0,.71,.555,.042,.034,.03),cyl('#e0483c',0,.6,.2,.155,.05,.15,.5),ball('#ffcf4a',0,.52,.32,.04));
+  for(const e of[-1,1])g.add(ball(d,e*.18,.76,.27,.055,.15,.09,0,e*.35),ball('#3b2b26',e*.08,.79,.47,.028,.035,.02),ball('#ffffff',e*.072,.802,.487,.009));
+  g.T=limb(0,.55,-.33,ball(f,0,.12,-.05,.05,.17,.055,-.4),ball(w,0,.25,-.1,.045,.06,.045));g.L=[[-.1,.16],[.1,.16],[-.1,-.22],[.1,-.22]].map(([x,z])=>limb(x,.32,z,cyl(f,0,-.12,0,.055,.26,.055),ball(w,0,-.27,.03,.065,.05,.085)));g.add(g.T,...g.L);return g}
+function petTick(dt,t){
+  if(!S.master.pet)return;if(!pet.m){pet.m=dogModel();scene.add(pet.m);pet.x=1e4}
+  const m=pet.m,dx=pos.x-pet.x,dz=pos.z-pet.z,d=Math.hypot(dx,dz);let run=0;m.visible=!deco;
+  if(d>12){for(const[a,c]of[[-1.3,0],[1.3,0],[0,1.3],[0,-1.3],[0,0]]){const y=standY(pos.x+a,pos.z+c,Math.round(pos.y));if(y!=null){pet.x=pos.x+a;pet.z=pos.z+c;pet.y=pet.gy=y;break}}if(Math.hypot(pos.x-pet.x,pos.z-pet.z)>12)m.visible=false}
+  else if(d>(pet.go?1.5:2.4)){pet.go=1;run=Math.min(d-1.3,dt*Math.min(12,3+d*1.8));const x=pet.x+dx/d*run,z=pet.z+dz/d*run,y=standY(x,z,Math.round(pet.y));if(y!=null){pet.gy=y;pet.x=x;pet.z=z}else if(d>4&&Math.abs(pos.y-pet.y)<4){const q=standY(pos.x,pos.z,Math.round(pos.y));if(q!=null){pet.x=pos.x;pet.z=pos.z;pet.y=pet.gy=q}}pet.yaw=Math.atan2(dx,dz)}else pet.go=0;
+  pet.y+=((pet.gy??pet.y)-pet.y)*Math.min(1,dt*12);const w=run?Math.sin(t*.02)*.7:0;m.L.forEach((l,i)=>l.rotation.x=(i===0||i===3?w:-w));m.T.rotation.z=Math.sin(t*.012)*.5;m.position.set(pet.x,pet.y+Math.abs(w)*.07,pet.z);let q=pet.yaw-m.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));m.rotation.y+=q*Math.min(1,dt*9)}

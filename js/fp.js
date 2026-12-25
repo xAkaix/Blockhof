@@ -50,7 +50,7 @@ function fpTick(dt){
   let mx=stick.x+(keys.has('d')||keys.has('ArrowRight'))-(keys.has('a')||keys.has('ArrowLeft')), mz=stick.y+(keys.has('s')||keys.has('ArrowDown'))-(keys.has('w')||keys.has('ArrowUp'));
   if(!$('#shade').hidden)mx=mz=0;const q=Math.hypot(mx,mz);if(q>1){mx/=q;mz/=q}
   F.wet=at(Math.floor(F.x),Math.floor(F.y+.4),Math.floor(F.z))===B.water;
-  const sp=(F.wet?2.4:4.4)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
+  const sp=(F.wet?2.4:4.4)*(S.master.boots?1.4:1)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
   const go=(nx,nz)=>{nx=Math.min(N-OFF-.3,Math.max(.3-OFF,nx));nz=Math.min(N-OFF-.3,Math.max(.3-OFF,nz));if(!blocked(nx,F.y,nz)){F.x=nx;F.z=nz;return}
     if(F.ground||F.wet)for(let u=1;u<=(F.wet?2:1);u++){const y=Math.floor(F.y+.01)+u;if(!blocked(nx,y,nz)&&!blocked(F.x,y,F.z)){F.x=nx;F.z=nz;F.y=y;F.vy=0;return}}};
   if(wx)go(F.x+wx,F.z);if(wz)go(F.x,F.z+wz);

@@ -60,9 +60,9 @@ function leash(){
   if(fp)return;const lim=v=>Math.min(N-OFF,Math.max(-OFF,v));C.x=lim(C.x);C.z=lim(C.z);if(deco)return;
   const dx=C.x-pos.x,dz=C.z-pos.z,d=Math.hypot(dx,dz);if(d>42&&!S.land.some(p=>away(p,C.x,C.z)<20)){C.x=pos.x+dx/d*42;C.z=pos.z+dz/d*42}
   let h=0;for(const a of[-5,0,5])for(const c of[-5,0,5])h+=Math.max(8,ground(Math.floor(C.x+a),Math.floor(C.z+c)).h);C.y+=(Math.max(9,h/9+1)-C.y)*.12}
-function goHome(){
-  if(fp&&stuck())return;let b=null;for(let r=0;r<20&&!b;r++)for(let a=-r;a<=r&&!b;a++)for(let c=-r;c<=r&&!b;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=24+a,z=24+c,y=topOf(x,z)+1,q=at(x,y-1,z);if(y===ground(x,z).h+1&&q!==B.water&&at(x,y,z)!==B.water&&!wild(at(x,y,z))&&!wild(at(x,y+1,z)))b=[x+.5,y,z+.5]}
-  if(!b)return;const v=fp;if(v)setView(false);job=null;jobs.length=0;pos.path=null;pos.x=pos.tx=b[0];pos.z=pos.tz=b[2];pos.y=pos.gy=b[1];pos.lx=null;C.x=b[0];C.z=b[2];C.y=9;stream(true);if(v)setView(true);closeSheet();tip('Willkommen zu Hause!')}
+function goHome(x0=24,z0=24,msg='Willkommen zu Hause!',R=20){
+  if(fp&&stuck())return;let b=null;for(let r=0;r<R&&!b;r++)for(let a=-r;a<=r&&!b;a++)for(let c=-r;c<=r&&!b;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=x0+a,z=z0+c;if(!inW(x,z))continue;const y=topOf(x,z)+1,q=at(x,y-1,z);if(y===ground(x,z).h+1&&q!==B.water&&at(x,y,z)!==B.water&&!wild(at(x,y,z))&&!wild(at(x,y+1,z)))b=[x+.5,y,z+.5]}
+  if(!b)return;const v=fp;if(v)setView(false);job=null;jobs.length=0;pos.path=null;pos.x=pos.tx=b[0];pos.z=pos.tz=b[2];pos.y=pos.gy=b[1];pos.lx=null;C.x=b[0];C.z=b[2];C.y=b[1];C.pitch=Math.max(.7,C.pitch);C.d=Math.max(18,C.d);stream(true);if(v)setView(true);closeSheet();tip(msg)}
 
 /* ---------- Entdecken ---------- */
 const spots=()=>BIO.filter((_,i)=>i&&S.stats['da:'+i]).length;
