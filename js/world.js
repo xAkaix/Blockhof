@@ -9,7 +9,11 @@ const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
 const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.cactus,B.crystal,B.chest]), MODEL=new Set([B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
-const TALL=new Set([B.mill,B.coop,B.barn]);
+const TALL=new Set([B.mill,B.coop,B.barn]), TALLH={[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
+// Gehört die Zelle zum oberen Teil eines hohen Gebäudes? Liefert, wie viele Felder darunter es steht, sonst 0
+const upper=(x,y,z)=>{for(let d=1;d<5;d++){const b=at(x,y-d,z);if(b&&!free(b)&&!wild(b))return TALLH[b]>d?d:0}return 0};
+// Mühlen unter einem Dach (alte Spielstände) werden nur so hoch, wie Platz ist
+const millH=(x,y,z)=>{let h=1;while(h<5){const b=at(x,y+h,z);if(!free(b)&&!wild(b))break;h++}return h<3?2:h};
 const opaque=b=>b&&b!==B.water&&b!==B.glass&&!MODEL.has(b);
 const free=b=>!b||b===B.water||FLORA.has(b);
 // Leuchtkugeln: Block-Nummer -> Richtung, in der die Kugel festhält
@@ -220,6 +224,7 @@ function meshParcel(p){
     if(isOrb(b)){orbModel(f,b,x,y,z);continue}
     if(FLORA.has(b)){flora(f,b,x,y,z);continue}
     if(THING.has(b)){thing(f,b,x,y,z);continue}
+    if(b===B.mill&&millH(x,y,z)>2){millModel(f,x,y,z,millH(x,y,z)/5);continue}
     if(ROUND[b]){roundModel(f,b,x,y,z,b===B.mill?0:turnOf(b,x,y,z));continue}
     if(BOX[b]){const k=FURN.has(b)?turnOf(b,x,y,z):0;BOX[b].forEach(q=>m.box(x,y,z,k?turned(q,k):q));continue}
     if(b===B.door){const a=doorAxis(x,y,z)===0,op=OPEN===idx(x,y,z);for(const o of cutAt(x,y+1,z)?[0]:[0,1])m.box(x,y+o,z,op?(a?[0,0,0,3,16,16,'door']:[0,0,0,16,16,3,'door']):a?[0,0,6,16,16,10,'door']:[6,0,0,10,16,16,'door']);continue}
@@ -241,7 +246,8 @@ function raycast(o,d,crop,skip){
         const c=ORB[b],v=[x+.5+c[0]*.28-O[0],y+.5+c[1]*.28-O[1],z+.5+c[2]*.28-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<.3)return{x,y,z,b,f:c.map(q=>-q),t:k}}
       else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp?.5:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
       else if(b&&!free(b)&&!(skip&&wild(b))){const f=[0,0,0];f[ax]=-st[ax];return{x,y,z,b,f,t}}
-      const u=see(x,y-1,z); if(TALL.has(u)||(u===B.farm&&crop(idx(x,y-1,z))))return{x,y:y-1,z,b:u,f:[0,1,0],t,over:1};
+      const u=see(x,y-1,z),up=upper(x,y,z); if(up&&see(x,y-up,z))return{x,y:y-up,z,b:at(x,y-up,z),f:[0,1,0],t,over:1};
+      if((u===B.farm&&crop(idx(x,y-1,z))))return{x,y:y-1,z,b:u,f:[0,1,0],t,over:1};
     }
     if(y<-1)return null; ax=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2); t=tm[ax]; p[ax]+=st[ax]; tm[ax]+=dt[ax];
   } return null;

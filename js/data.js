@@ -47,7 +47,7 @@ const CRAFT = [
   {c:'Licht',o:'lampK',q:4,i:{lamp:4,roseK:1},l:3,w:1}, {c:'Licht',o:'lampG',q:2,i:{lamp:2,flowerY:1,flowerB:1},l:4,w:1}, {c:'Licht',o:'lampV',q:2,i:{lamp:2,flower:1,flowerB:1},l:4,w:1},
   {c:'Blöcke',o:'brick',q:4,i:{dirt:3,coal:1},l:4,w:1}, {c:'Blöcke',o:'roof',q:4,i:{dirt:3,coal:1},l:5,w:1},
   {c:'Blöcke',o:'plaster',q:4,i:{sand:2,cobble:1},l:6,w:1},
-  {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'Im Gehege: mehr Platz, schneller Eier'},
+  {c:'Werkzeug',o:'bench',q:1,i:{plank:8},l:1}, {c:'Hof',o:'mill',q:1,i:{plank:12,cobble:10},l:3,w:1,d:'5 Blöcke hoch, für Mehl und Tierfutter'}, {c:'Hof',o:'coop',q:1,i:{plank:20,wheat:6},l:3,w:1,d:'Im Gehege: mehr Platz, schneller Eier'},
   {c:'Hof',o:'oven',q:1,i:{cobble:16,coal:3},l:4,w:1}, {c:'Hof',o:'barn',q:1,i:{plank:30,straw:8},l:6,w:1,d:'Im Gehege: mehr Platz, schneller Milch'}, {c:'Hof',o:'dairy',q:1,i:{plank:16,iron:4},l:7,w:1},
   {c:'Möbel',o:'table',q:1,i:{plank:4},l:1,w:1}, {c:'Möbel',o:'chair',q:1,i:{plank:2},l:1,w:1},
   {c:'Möbel',o:'bed2',q:1,i:{plank:4,straw:2},l:2,w:1}, {c:'Möbel',o:'rug',q:1,i:{straw:2},l:2,w:1}, {c:'Möbel',o:'shelf',q:1,i:{plank:6},l:3,w:1},

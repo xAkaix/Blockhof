@@ -93,3 +93,13 @@ function gateModel(m,x,y,z){
   for(const u of[.06,.94]){const[X,Z]=P_(u,.5);m.add('taper','#a86f3d',X,y+.55,Z,.1,1.1,.1);m.add('ball','#ffcf4a',X,y+1.13,Z,.12)}
   const u=op?.1:.5,v=op?.9:.5;for(const h of[.3,.58,.86])bar('cyl','#e8b87e',u,v,h,.78,.05);bar('cyl','#c98b52',u,v,.58,.86,.045,.6);
 }
+
+// Mühle: fünf Blöcke hoher Turm mit Steinsockel, Holzringen und rotem Dach, k = Anteil der vollen Höhe
+function millModel(m,x,y,z,k){
+  const X=x+.5,Z=z+.5,a=(g,c,h,r,l,d=0,w=r,o=0)=>m.add(g,c,X+o,y+h*k,Z+d,r,l*k,w);
+  a('taper','#b9bfc9',.4,.64,.8);a('cyl','#a5704a',.84,.64,.09);a('taper','#f6ead2',2.35,.57,3.1);
+  a('cyl','#c98b52',1.95,.515,.09);a('cyl','#c98b52',3.05,.465,.09);a('cyl','#a5704a',3.88,.54,.1);a('ball','#e0604c',3.95,.53,.22);a('cone','#e0604c',4.38,.56,.95);a('ball','#ffcf4a',4.88,.08,.09);
+  a('ball','#8a5e3a',.5,.2,.46,.55,.1);a('ball','#6b4630',.5,.13,.36,.61,.08);a('ball','#ffcf4a',.5,.03,.04,.68,.03,.07);
+  for(const h of[1.45,2.5]){a('ball','#c98b52',h,.17,.22,.47,.09);a('ball','#8fcbe6',h,.12,.16,.52,.08)}
+  m.add('cyl','#8a5e3a',X,y+3.55*k,Z+.45,.07,.4,.07,Math.PI/2);
+}

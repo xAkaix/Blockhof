@@ -120,7 +120,7 @@ function standY(x,z,y){x=Math.floor(x);z=Math.floor(z);for(let h=y+1;h>=y-2;h--)
 function syncDecor(){
   for(const k in decor)if(!S.st[k]){decor[k].forEach(o=>scene.remove(o));delete decor[k]}
   for(const k in S.st){const s=S.st[k],[x,y,z]=cellOf(+k);
-    if(MAKE[s.type]&&!decor[k]){const o=[spr()];o[0].position.set(x+.5,y+(s.type==='mill'?2.5:1.45),z+.5);if(s.type==='mill'){const g=grp();for(let i=0;i<4;i++){const q=grp(cyl('#8a5e3a',0,.5,0,.035,1.05,.035),ball('#fffaf0',.1,.66,0,.17,.42,.025));q.rotation.z=i*Math.PI/2;g.add(q)}g.add(ball('#8a5e3a',0,0,.04,.1));g.position.set(x+.5,y+1.42,z+1.02);scene.add(g);o.push(g)}decor[k]=o}
+    if(MAKE[s.type]&&!decor[k]){const o=[spr()];o[0].position.set(x+.5,y+(s.type==='mill'?2.5:1.45),z+.5);if(s.type==='mill'){const g=grp();for(let i=0;i<4;i++){const q=grp(cyl('#8a5e3a',0,.9,0,.045,1.8,.045),ball('#fffaf0',.17,1.15,0,.2,.68,.03),...[.7,1.05,1.4].map(h=>cyl('#c98b52',.17,h,.03,.02,.34,.02,0,Math.PI/2)));q.rotation.z=i*Math.PI/2;g.add(q)}g.add(ball('#8a5e3a',0,0,.05,.16),ball('#ffcf4a',0,0,.18,.07));scene.add(g);o.push(g)}decor[k]=o}
   }}
 const NAME_=b=>ITEMS[Object.keys(ITEMS).find(k=>ITEMS[k].b===b)].n;
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=60?(s/60|0)+':'+String(s%60).padStart(2,'0'):s+' s'};
@@ -228,8 +228,9 @@ function place(x,y,z,quiet,face){
   if(inBody(x,y,z)&&!PASS.has(b)){if(!quiet)tip('Da stehst du gerade selbst.');return false}
   if(!free(b)&&animals.some(a=>Math.floor(a.x)===x&&Math.floor(a.z)===z&&Math.abs(a.y-y)<1)){if(!quiet)tip('Da steht gerade ein Tier.');return false}
   if(cutAt(x,y,z)){if(!quiet)tip('Hier steht schon eine Wand, sie ist nur ausgeblendet.');return false}
-  if(!inW(x,z)||y>=H-2||!free(at(x,y,z))||occupied(x,y,z)||TALL.has(at(x,y-1,z)))return false;
-  if((b===B.door||TALL.has(b))&&!free(at(x,y+1,z))){if(!quiet)tip('Darüber muss ein Block frei sein.');return false}
+  if(!inW(x,z)||y>=H-2||!free(at(x,y,z))||occupied(x,y,z))return false;
+  if(upper(x,y,z)){if(!quiet)tip('Hier steht schon ein hohes Gebäude.');return false}
+  {const n=b===B.door?2:TALLH[b]||1;for(let k=1;k<n;k++)if(y+k>=H||!free(at(x,y+k,z))||upper(x,y+k,z)){if(!quiet)tip(n>2?`Darüber müssen ${n-1} Blöcke frei sein.`:'Darüber muss ein Block frei sein.');return false}}
   const base=at(x,y-1,z);if((FLORA.has(b)||BOX[b]&&b!==B.pic||b===B.door)&&free(base)){if(!quiet)tip('Das braucht festen Boden.');return false}
   if(b===B.pic&&!DIR6.some(([a,q,c])=>!q&&opaque(at(x+a,y,z+c)))){if(!quiet)tip('Ein Bild braucht eine Wand daneben.');return false}
   if(FLORA.has(b)&&base!==B.grass&&base!==B.dirt){if(!quiet)tip('Blumen wachsen auf Gras oder Erde.');return false}
@@ -344,7 +345,7 @@ function tick(t){
   halo.material.opacity=.55+Math.sin(t*.0022)*.07;
   // Tiere
   animalsTick(dt,t);
-  for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:.25)}
+  for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g){const[x,y,z]=cellOf(+k),h=millH(x,y,z);g.scale.setScalar(h<3?.58:h/5);g.position.set(x+.5,y+(h<3?1.42:3.55*h/5),z+(h<3?1.02:1.1));s.position.y=y+h+.5}if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:.25)}
   for(const p of bits)if(p.t>0){p.t-=dt;p.v.y-=dt*9;p.m.position.addScaledVector(p.v,dt);if(p.t<=0)p.m.visible=false}
   if((slow+=dt)>.4){slow=0;for(let i=S.sap.length;i--;){const s=S.sap[i];if(s.e<=now()){S.sap.splice(i,1);const tr={x:s.x,y:s.y,z:s.z,h:3+(Math.random()*3|0)};S.trees.push(tr);growTree(tr);[-3,0,3].forEach(a=>[-3,0,3].forEach(b=>inW(s.x+a,s.z+b)&&dirty.add(parcel(s.x+a,s.z+b))))}}regrow();explore();herdTick();meshCrops();checkHomes();uiTick()}
   stream();if(dirty.size)remesh();ghostTrees();aim();gl.render(scene,cam);
