@@ -16,7 +16,7 @@ Reines HTML, CSS und JavaScript, ohne Installation oder Build-Schritt.
 | `js/textures.js`, `js/models.js` | Oberflächen, Symbole und 3D-Formen |
 | `js/world.js`, `js/explore.js` | Weltaufbau, Licht, Nachladen, Karte |
 | `js/game.js`, `js/fp.js` | Spielregeln, Steuerung, Ich-Perspektive |
-| `js/animals.js`, `js/birds.js` | Tiere, Vögel (nur Zierde) |
+| `js/animals.js`, `js/bees.js`, `js/birds.js` | Tiere, Bienen, Vögel (nur Zierde) |
 | `js/sky.js` | Tag und Nacht, Himmel, Wetter |
 | `js/tasks.js` | Aufgabenbuch, Tagesaufgaben, große Projekte, Belohnungen |
 | `js/ui.js` | Menüs und Fenster |

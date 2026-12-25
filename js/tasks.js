@@ -37,6 +37,8 @@ const BOOK=[
     ['t10','sheep','Halte # Schafe gleichzeitig',()=>herdN('sheep'),[3,6,12],4],
     ['t11','fleece','Sammle # Schafwolle','get:fleece',[20,100,400],4],
     ['t12','pig','Halte # Schweine gleichzeitig',()=>herdN('pig'),[3,6,12],5],
+    ['t13','honey','Sammle # Honig','get:honey',[5,30,120],5],
+    ['t14','bee','Halte # Bienen gleichzeitig',()=>beeN(),[2,5,12],5],
     ['t5','heart','Ziehe # Jungtiere auf','born',[3,15,50],3],
     ['t6','hen','Füttere #-mal','feed',[50,250,1000],3],
     ['t7','rope','Fange # wilde Tiere',()=>sumS(['catch:hen','catch:cow','catch:sheep','catch:pig']),[3,10,25],3],
@@ -96,7 +98,7 @@ const rewReady=()=>REWARDS.filter(r=>!S.rew[r.s]&&starN()>=r.s);
 /* ---------- Meisteraufgaben: ab Level 25, jede mit einer einmaligen Belohnung ---------- */
 const MASTER=[
   {k:'axe',l:25,i:'log',t:'Fälle # Bäume',s:'chop',n:1500,ic:'axe2',rn:'Goldene Axt',d:'Doppeltes Holz von jedem Baum'},
-  {k:'oven',l:26,i:'bread',t:'Backe # Brote, Kuchen und Torten',s:()=>sumS(['make:bread','make:cake','make:jam','make:pie']),n:400,ic:'oven',rn:'Meisterofen',d:'Alle Maschinen arbeiten 15 % schneller'},
+  {k:'oven',l:26,i:'bread',t:'Backe # Brote, Kuchen und Torten',s:()=>sumS(['make:bread','make:cake','make:jam','make:pie','make:honeycake']),n:400,ic:'oven',rn:'Meisterofen',d:'Alle Maschinen arbeiten 15 % schneller'},
   {k:'pet',l:28,i:'heart',t:'Ziehe # Jungtiere auf',s:'born',n:100,ic:'dog',rn:'Hofhund',d:'Er begleitet dich, findet Münzen und bringt 5 % mehr Erfahrung'},
   {k:'pick',l:29,i:'cobble',t:'Baue # Stein ab',s:'mine:cobble',n:2500,ic:'pick2',rn:'Goldene Spitzhacke',d:'Doppelt Kohle, Eisen und Kristalle'},
   {k:'hoe',l:30,i:'wheat',t:'Ernte insgesamt #-mal',s:'harvest',n:7000,ic:'hoe2',rn:'Goldene Hacke',d:'Erntet 3 × 3 Felder auf einmal'},
@@ -144,7 +146,7 @@ function syncGlass(){
 const DAILY=[ ['chop','log','Fälle # Bäume',l=>8+l], ['harvest','wheat','Ernte #-mal',l=>20+4*l], ['order','list','Liefere # Aufträge',l=>2+(l/3|0)], ['built','plank','Verbaue # Blöcke',l=>40+5*l],
   ['pick','flower','Pflücke # Blumen',l=>8+l], ['dist','hand','Laufe # Meter',l=>300+30*l], ['earn','coin','Verdiene # Münzen',l=>40+30*l], ['plant','sapling','Pflanze # Setzlinge',l=>4+(l/3|0)],
   ['hanf','fibre','Pflücke # Vogelhanf',l=>4+(l/4|0)], ['mine:cobble','cobble','Baue # Stein ab',l=>15+3*l,()=>S.tools.pick], ['get:coal','coal','Sammle # Kohle',l=>6+l,()=>S.tools.pick&&S.lvl>2],
-  ['get:egg','egg','Sammle # Eier',l=>5+l,()=>herdN('hen')], ['get:milk','milk','Sammle # Milch',l=>2+(l/2|0),()=>herdN('cow')], ['get:fleece','fleece','Sammle # Schafwolle',l=>3+(l/2|0),()=>herdN('sheep')&&S.tools.shears], ['get:meat','meat','Sammle # Fleisch',l=>2+(l/3|0),()=>herdN('pig')], ['feed','hen','Füttere #-mal',l=>8+l,()=>S.herd.length],
+  ['get:egg','egg','Sammle # Eier',l=>5+l,()=>herdN('hen')], ['get:milk','milk','Sammle # Milch',l=>2+(l/2|0),()=>herdN('cow')], ['get:fleece','fleece','Sammle # Schafwolle',l=>3+(l/2|0),()=>herdN('sheep')&&S.tools.shears], ['get:meat','meat','Sammle # Fleisch',l=>2+(l/3|0),()=>herdN('pig')], ['get:honey','honey','Sammle # Honig',l=>2+(l/4|0),()=>Object.values(S.hive).some(v=>v.f>=BEE.honey)], ['feed','hen','Füttere #-mal',l=>8+l,()=>S.herd.length],
   ['make:flour','flour','Mahle # Mehl',l=>6+l,()=>S.stats['place:mill']], ['make:bread','bread','Backe # Brote',l=>2+(l/2|0),()=>S.stats['place:oven']], ['make:cheese','cheese','Mach # Käse',l=>1+(l/4|0),()=>S.stats['place:dairy']] ];
 const today=()=>{const d=new Date;return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()}, dayPay=()=>[40+15*S.lvl,12+4*S.lvl];
 const dayDef=q=>DAILY.find(d=>d[0]===q.k), dayV=q=>Math.max(0,Math.min(q.n,(S.stats[q.k]||0)-q.b));

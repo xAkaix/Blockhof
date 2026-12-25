@@ -7,7 +7,7 @@ const cellOf=i=>[i%N-OFF,i/(N*N)|0,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OFF)*N;
 const PN=N/P, PO=OFF/P, parcel=(x,z)=>{const a=Math.floor(x/P),c=Math.floor(z/P);return a>=0&&c>=0&&a<3&&c<3?a+3*c:9+a+PO+(c+PO)*PN};
 const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
-const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([B.part,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.hive,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([B.part,B.hive,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -68,7 +68,7 @@ function plant(b,x,z,h,sand){
   if(b===4)return r<.24?FLOWERS[hash(x,z,31)*7|0]:r<.32?B.tuft:0;
   if(b===6)return r<.07?B.shroom:r<.14?B.tuft:0; if(b===1||b===8)return r<.02?B.shroom:r<.03?B.flowerB:r<.13?B.tuft:0;
   return r<.018?B.flower:r<.036?B.flowerY:r<.054?B.flowerB:r<.08?R:r<.1?B.tuft:0}
-let ROSES=[], RUINS=[], CHESTS=[];
+let ROSES=[], RUINS=[], CHESTS=[], HIVES=[];
 function generate(){
   W.fill(0);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){
@@ -97,6 +97,10 @@ function generate(){
   // Schatztruhen sind selten: eine je Gegend, in der Ruine, die am weitesten vom Hof entfernt ist
   const far_=[];for(const i of RUINS){const[x,,z]=cellOf(i),b=bio(x,z),d=Math.hypot(x-24,z-24);if(b&&!(far_[b]?.d>=d))far_[b]={d,i}}
   CHESTS=far_.filter(Boolean).map(o=>o.i);for(const i of CHESTS)W[i]=B.chest;
+  // Wilde Bienenstöcke: nur vier in der ganzen Welt, zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
+  HIVES=[];const tr=startTrees(),spot=(b,min)=>{let r=null,rv=9;for(let z=4-OFF;z<N-OFF-4;z++)for(let x=4-OFF;x<N-OFF-4;x++){if(GB[col(x,z)]!==b||old(x,z)||Math.hypot(x-24,z-24)<min)continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;const h=GH[col(x,z)];
+    if(h<=WATER||W[idx(x,h,z)]!==B.grass||!free(W[idx(x,h+1,z)])||GH[col(x,z+1)]!==h||HIVES.some(i=>{const q=cellOf(i);return Math.hypot(q[0]-x,q[2]-z)<26})||tr.some(t=>Math.hypot(t.x-x,t.z-z)<3.6||Math.abs(t.x-x)<4&&t.z>z&&t.z<z+8))continue;rv=v;r=idx(x,h+1,z)}if(r!=null)HIVES.push(r)};
+  for(const[b,m]of[[4,40],[4,40],[0,44],[8,40]])spot(b,m);for(const i of HIVES){W[i]=B.hive;const[x,y,z]=cellOf(i);[[1,1],[-1,1],[0,2],[2,0],[-2,0]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   BASE=W.slice();
 }
 const WOOD=[[.05,5],[.3,3],[.07,4],[0,9],[.045,5],[.06,5],[.12,4],[.012,6],[.17,4]];

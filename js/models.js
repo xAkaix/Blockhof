@@ -88,6 +88,10 @@ function thing(m,b,x,y,z){
   const X=x+.5,Z=z+.5,r=hash(x,z,3);
   if(b===B.cactus){m.add('ball','#5aa865',X,y+.62,Z,.27,.66,.27);m.add('ball','#6cba74',X+.32,y+.62,Z,.13,.28,.13);m.add('ball','#6cba74',X-.3,y+.8,Z,.12,.24,.12);m.add('lo','#5aa865',X+.22,y+.45,Z,.15,.09,.09);m.add('lo','#5aa865',X-.2,y+.64,Z,.15,.09,.09);m.add('lo','#f79cbc',X,y+1.27,Z,.13,.09,.13);
     for(let i=0;i<8;i++)m.add('lo','#eaf6d2',X+Math.cos(i*2.4)*.26,y+.25+i*.11,Z+Math.sin(i*2.4)*.26,.025);return}
+  if(b===B.hive){   // runder Bienenstock in Bienenfarben auf einem kleinen Holztisch
+    m.add('cyl','#c98b52',X,y+.13,Z,.42,.07,.42);for(let i=0;i<3;i++)m.add('cyl','#9c6b45',X+Math.cos(i*2.1+.5)*.28,y+.05,Z+Math.sin(i*2.1+.5)*.28,.05,.12,.05);
+    for(let i=0;i<10;i++){const d=(i-4.5)/5,r=.47*Math.sqrt(1-d*d*.92);m.add('ball',(i>>1)%2?'#4a342b':i%2?'#ffc52e':'#ffd255',X,y+.6+d*.44,Z,r,.075,r)}
+    m.add('ball','#ffd255',X,y+1.05,Z,.13,.07,.13);m.add('ball','#c98b52',X,y+.4,Z+.415,.17,.16,.07);m.add('ball','#2f211b',X,y+.4,Z+.45,.12,.115,.06);m.add('ball','#c98b52',X,y+.26,Z+.5,.16,.03,.1);return}
   if(b===B.crystal){const g=m.glow,s=m.sky;m.glow=[.5,.5,.7,0].map((v,i)=>v+(g[i]||0)*.5);m.sky=Math.max(.4,s);
     [['#8f80ea',0,0,1,0],['#b3a7f8',.22,.1,.62,.35],['#6fc6e8',-.2,.14,.7,-.3],['#a6e2f5',.04,-.24,.5,.1]].forEach(([c,a,d,h,t],i)=>m.add('blade',c,X+a,y+h*.42,Z+d,.17,h*.95,.17,i===3?-.35:.08,-t,r*3+i));m.glow=g;m.sky=s;return}
   if(b===B.gnome){   // Gartenzwerg
