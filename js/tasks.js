@@ -62,6 +62,7 @@ const BOOK=[
     ['m4','crystal','Sammle # Kristalle','get:crystal',[3,12,40],4],
     ['m5','dirt','Grabe dich # Blöcke tief',()=>Math.max(0,ground(Math.floor(pos.x),Math.floor(pos.z)).h+1-Math.round(pos.y)),[3,5,7]],
     ['m6','roseK','Finde # Schwarze Rosen','get:roseK',[1,3,6]],
+    ['m8','diamond','Finde # Diamanten','get:diamond',[1,6,20],4],
     ['m7','glass','Schmilz # Glas','craft:glass',[20,100,400],3] ]},
   {id:'welt',n:'Entdecker',ic:'map',l:[
     ['e1','map','Entdecke # Gegenden',()=>spots(),[2,5,8]],

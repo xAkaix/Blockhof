@@ -7,7 +7,7 @@ const cellOf=i=>[i%N-OFF,i/(N*N)|0,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OFF)*N;
 const PN=N/P, PO=OFF/P, parcel=(x,z)=>{const a=Math.floor(x/P),c=Math.floor(z/P);return a>=0&&c>=0&&a<3&&c<3?a+3*c:9+a+PO+(c+PO)*PN};
 const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
-const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.hive,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([B.part,B.hive,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b)&&b!==B.tuft, THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -68,7 +68,7 @@ function plant(b,x,z,h,sand){
   if(b===4)return r<.24?FLOWERS[hash(x,z,31)*7|0]:r<.32?B.tuft:0;
   if(b===6)return r<.07?B.shroom:r<.14?B.tuft:0; if(b===1||b===8)return r<.02?B.shroom:r<.03?B.flowerB:r<.13?B.tuft:0;
   return r<.018?B.flower:r<.036?B.flowerY:r<.054?B.flowerB:r<.08?R:r<.1?B.tuft:0}
-let ROSES=[], RUINS=[], CHESTS=[], HIVES=[];
+let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const HTREE=new Map;   // HTREE: wilder Stock -> sein Baum
 function generate(){
   W.fill(0);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){
@@ -97,10 +97,18 @@ function generate(){
   // Schatztruhen sind selten: eine je Gegend, in der Ruine, die am weitesten vom Hof entfernt ist
   const far_=[];for(const i of RUINS){const[x,,z]=cellOf(i),b=bio(x,z),d=Math.hypot(x-24,z-24);if(b&&!(far_[b]?.d>=d))far_[b]={d,i}}
   CHESTS=far_.filter(Boolean).map(o=>o.i);for(const i of CHESTS)W[i]=B.chest;
-  // Wilde Bienenstöcke: nur vier in der ganzen Welt, zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
-  HIVES=[];const tr=startTrees(),spot=(b,min)=>{let r=null,rv=9;for(let z=4-OFF;z<N-OFF-4;z++)for(let x=4-OFF;x<N-OFF-4;x++){if(GB[col(x,z)]!==b||old(x,z)||Math.hypot(x-24,z-24)<min)continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;const h=GH[col(x,z)];
-    if(h<=WATER||W[idx(x,h,z)]!==B.grass||!free(W[idx(x,h+1,z)])||GH[col(x,z+1)]!==h||HIVES.some(i=>{const q=cellOf(i);return Math.hypot(q[0]-x,q[2]-z)<26})||tr.some(t=>Math.hypot(t.x-x,t.z-z)<3.6||Math.abs(t.x-x)<4&&t.z>z&&t.z<z+8))continue;rv=v;r=idx(x,h+1,z)}if(r!=null)HIVES.push(r)};
-  for(const[b,m]of[[4,40],[4,40],[0,44],[8,40]])spot(b,m);for(const i of HIVES){W[i]=B.hive;const[x,y,z]=cellOf(i);[[1,1],[-1,1],[0,2],[2,0],[-2,0]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
+  // Höhlen tief im Fels, etwa eine auf sechs Landstücke, auf der Startinsel genau eine. Nur hier liegen Diamanten
+  CAVES=[];for(const p of PARCELS){const[a0,c0]=pxz(p),X=a0*P,Z=c0*P;if(p<9?p!==2:hash(a0*19,c0*23,71)>.17)continue;let best=null,bv=9;
+    for(let z=Z+4;z<Z+12;z++)for(let x=X+4;x<X+12;x++){const v=hash(x*7,z*13,5);if(v>=bv||CAVES.length&&ROSES.concat(CHESTS).some(i=>{const q=cellOf(i);return q[1]<6&&Math.hypot(q[0]-x,q[2]-z)<6}))continue;let ok=true;for(let a=-4;a<5&&ok;a++)for(let c=-4;c<5;c++){const g=ground(x+a,z+c);if(g.h<8||g.edge){ok=false;break}}if(ok){bv=v;best=[x,z]}}
+    if(!best)continue;const[x,z]=best;
+    for(let a=-4;a<5;a++)for(let c=-4;c<5;c++){const d=Math.hypot(a,c)+hash(x+a,z+c,31)*1.1;if(d>3.6)continue;for(let y=2;y<=(d<2.3?5:4);y++)W[idx(x+a,y,z+c)]=0}
+    const spots=[];for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(!W[idx(x+a,2,z+c)]&&(a||c))spots.push([hash(x+a,z+c,77),a,c]);spots.sort((q,w)=>q[0]-w[0]);
+    const n=1+(hash(a0,c0,12)<.55)+(p===2);spots.slice(0,n+2).forEach(([,a,c],i)=>{W[idx(x+a,2,z+c)]=i<n?B.diamond:B.crystal});CAVES.push(idx(x,3,z))}
+  // Wilde Bienenstöcke: nur vier in der ganzen Welt, an Baumstämmen: zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
+  HIVES=[];HTREE.clear();const tr=startTrees();for(const[b,min]of[[4,40],[4,40],[0,44],[8,40]]){let r=null,rv=9;for(let e=0;e<3&&!r;e++)for(const t of tr){const{x,z,y}=t;   // e: findet sich kein Baum, wird weniger Platz ringsum verlangt
+      if(GB[col(x,z)]!==b||old(x,z)||t.h<4||Math.hypot(x-24,z-24)<min-e*4||!hangable(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
+      if([[0,1],[0,2],[1,1],[-1,1]].some(([a,c])=>GH[col(x+a,z+c)]!==y-1||!free(W[idx(x+a,y,z+c)]))||W[idx(x,y+1,z+1)]||[4,5,6,7,8,9].some(c=>[-1,0,1].some(a=>GH[col(x+a,z+c)]>y-1+(c>>1)-1))||HIVES.some(i=>{const q=cellOf(i);return Math.hypot(q[0]-x,q[2]-z)<26})||tr.some(o=>o!==t&&(Math.hypot(o.x-x,o.z-z)<4||Math.abs(o.x-x)<4-e&&o.z>z&&o.z<z+9-e*2)))continue;rv=v;r=t}
+    if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   BASE=W.slice();
 }
 const WOOD=[[.05,5],[.3,3],[.07,4],[0,9],[.045,5],[.06,5],[.12,4],[.012,6],[.17,4]];

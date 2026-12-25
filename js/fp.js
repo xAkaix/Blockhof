@@ -20,7 +20,10 @@ let below=false;
 function checkBelow(){const b=under(pos.x,pos.y,pos.z);if(b!==below){below=b;$('#eye').classList.toggle('off',b);if(!b&&fp)tip('Du bist wieder oben.')}if(b&&fp&&now()>smell)sniff();return b}
 // Rosenduft verrät, dass eine unentdeckte Schwarze Rose nah ist
 let smell=0;
-function sniff(){smell=now()+1500;let d=99;for(const i of ROSES){const[x,y,z]=cellOf(i);if(W[i]===B.roseK&&!S.stats['fund:'+i])d=Math.min(d,Math.hypot(x+.5-F.x,y-F.y,z+.5-F.z))}
+function sniff(){smell=now()+1500;
+  {let b=null,m=8;for(const i of CAVES){const[X,Y,Z]=cellOf(i);if(Math.hypot(X-F.x,Z-F.z)>14)continue;for(let a=-4;a<5;a++)for(let c=-4;c<5;c++)if(at(X+a,2,Z+c)===B.diamond){const d=Math.hypot(X+a+.5-F.x,2-F.y,Z+c+.5-F.z);if(d<m){m=d;b=[X+a+.5,Z+c+.5]}}}
+    if(b){smell=now()+8000;const x=b[0]-F.x,z=b[1]-F.z,v=-x*Math.sin(F.yaw)-z*Math.cos(F.yaw),r=x*Math.cos(F.yaw)-z*Math.sin(F.yaw),w=Math.hypot(x,z)<1.5?'unter dir':Math.abs(v)>Math.abs(r)?v>0?'vor dir':'hinter dir':r>0?'rechts von dir':'links von dir';return tip(`Etwas funkelt im Fels, ${w}!`)}}
+  let d=99;for(const i of ROSES){const[x,y,z]=cellOf(i);if(W[i]===B.roseK&&!S.stats['fund:'+i])d=Math.min(d,Math.hypot(x+.5-F.x,y-F.y,z+.5-F.z))}
   if(d>7)return;smell=now()+9000;tip(d<3.5?'Der Rosenduft ist ganz stark. Gleich hier muss sie sein!':'Es duftet nach Rosen. Irgendwo hier unten …')}
 function stuck(){if(!fp||!checkBelow())return false;tip('Du bist unter der Erde. Grabe oder baue dir erst einen Weg nach oben.');snd('no');return true}
 const inBody=(x,y,z)=>fp&&x<F.x+.28&&x+1>F.x-.28&&z<F.z+.28&&z+1>F.z-.28&&y<F.y+1.65&&y+1>F.y+.01;

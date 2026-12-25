@@ -15,8 +15,11 @@ class Plain extends Mesh_ {
     for(const i of g.index.array)this.i.push(i+b);return this}
 }
 const GREEN=['#6fb84e','#7cc257','#62ad4a','#8acb5d'];
+// Baumart: 0 Laubbaum, 1 Tanne, 2 Birke, 3 Apfelbaum, 4 Riesenpilz
+function treeKind(t){const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===2?1:bi===4||bi===8?0:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
+const hangable=t=>![1,4].includes(treeKind(t));   // an Tannen und Pilzen ist am Stamm kein Platz
 function treeModel(m,t){
-  const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=bi===2?1:bi===4||bi===8?0:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3,a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
+  const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=treeKind(t),a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
   if(kind===4){ // Riesenpilz
     const c=['#e0604c','#c98ac0','#e8953f'][r*3|0],T=y+h+.3;m.add('taper','#f6ead2',x,y+h*.5,z,.42,h+.6,.42);m.add('ball','#ead9ba',x,T-.1,z,1.7,.35,1.7);m.add('ball',c,x,T+.35,z,2.2,1.15,2.2);
     for(let i=0;i<7;i++){const a=a0+i*.9,q=i%2?1.55:.8;m.add('lo','#fff6e2',x+Math.cos(a)*q,T+.35+1.15*Math.sqrt(Math.max(0,1-(q/2.2)**2)),z+Math.sin(a)*q,.26,.1,.26)}return}
@@ -88,10 +91,16 @@ function thing(m,b,x,y,z){
   const X=x+.5,Z=z+.5,r=hash(x,z,3);
   if(b===B.cactus){m.add('ball','#5aa865',X,y+.62,Z,.27,.66,.27);m.add('ball','#6cba74',X+.32,y+.62,Z,.13,.28,.13);m.add('ball','#6cba74',X-.3,y+.8,Z,.12,.24,.12);m.add('lo','#5aa865',X+.22,y+.45,Z,.15,.09,.09);m.add('lo','#5aa865',X-.2,y+.64,Z,.15,.09,.09);m.add('lo','#f79cbc',X,y+1.27,Z,.13,.09,.13);
     for(let i=0;i<8;i++)m.add('lo','#eaf6d2',X+Math.cos(i*2.4)*.26,y+.25+i*.11,Z+Math.sin(i*2.4)*.26,.025);return}
-  if(b===B.hive){   // runder Bienenstock in Bienenfarben auf einem kleinen Holztisch
-    m.add('cyl','#c98b52',X,y+.13,Z,.42,.07,.42);for(let i=0;i<3;i++)m.add('cyl','#9c6b45',X+Math.cos(i*2.1+.5)*.28,y+.05,Z+Math.sin(i*2.1+.5)*.28,.05,.12,.05);
-    for(let i=0;i<10;i++){const d=(i-4.5)/5,r=.47*Math.sqrt(1-d*d*.92);m.add('ball',(i>>1)%2?'#4a342b':i%2?'#ffc52e':'#ffd255',X,y+.6+d*.44,Z,r,.075,r)}
-    m.add('ball','#ffd255',X,y+1.05,Z,.13,.07,.13);m.add('ball','#c98b52',X,y+.4,Z+.415,.17,.16,.07);m.add('ball','#2f211b',X,y+.4,Z+.45,.12,.115,.06);m.add('ball','#c98b52',X,y+.26,Z+.5,.16,.03,.1);return}
+  if(b===B.hive){   // runder Bienenstock in Bienenfarben, hängt an einem Ast am Stamm; o zeigt vom Stamm weg
+    const o=hiveOut(idx(x,y,z)),hx=X-o[0]*.27,hz=Z-o[1]*.27,at_=(k,c,f,py,a,h,q)=>m.add(k,c,hx+o[0]*f,y+py,hz+o[1]*f,o[0]?q:a,h,o[0]?a:q);
+    m.add('cyl','#8a5a3a',X-o[0]*.42,y+1.1,Z-o[1]*.42,.065,.95,.065,o[1]*Math.PI/2,o[0]*Math.PI/2);m.add('cyl','#7c4f33',hx,y+1.02,hz,.03,.2,.03);at_('ball','#8a5a3a',-.33,.32,.16,.07,.2);
+    for(let i=0;i<10;i++){const d=(i-4.5)/5,r=.46*Math.sqrt(1-d*d*.92);m.add('ball',(i>>1)%2?'#4a342b':i%2?'#ffc52e':'#ffd255',hx,y+.5+d*.44,hz,r,.075,r)}
+    m.add('ball','#ffd255',hx,y+.95,hz,.13,.07,.13);at_('ball','#c98b52',.405,.32,.17,.16,.07);at_('ball','#2f211b',.44,.32,.12,.115,.06);at_('ball','#c98b52',.47,.18,.16,.03,.1);return}
+  if(b===B.diamond){   // Diamant: geschliffene, funkelnde Steine auf einem Felsbrocken
+    m.add('ball','#a3aab6',X,y+.08,Z,.4,.2,.36);m.add('ball','#8f97a5',X+.2,y+.06,Z+.16,.2,.14,.2);const g=m.glow,s=m.sky;m.glow=[.75,.95,1.1,0].map((v,i)=>v+(g[i]||0)*.4);m.sky=Math.max(.6,s);
+    for(const[a,c,q,w,t]of[[0,0,1,.05,.1],[-.25,.14,.6,.5,-.2],[.24,-.12,.55,-.55,.25]]){const u=y+.2+q*.12,L=q*.2;   // Spitze unten, Krone oben
+      m.add('cone','#8fdcf2',X+a,u+L*.8,Z+c,L,L*1.7,L,Math.PI+t,w);m.add('taper','#d8f7ff',X+a-Math.sin(w)*L*1.9,u+L*1.95,Z+c+Math.sin(t)*L*1.9,L,L*.6,L,t,w);m.add('lo','#ffffff',X+a-Math.sin(w)*L*2.2+.03,u+L*2.25,Z+c+Math.sin(t)*L*2.2,L*.3,L*.12,L*.3)}
+    m.glow=g;m.sky=s;return}
   if(b===B.crystal){const g=m.glow,s=m.sky;m.glow=[.5,.5,.7,0].map((v,i)=>v+(g[i]||0)*.5);m.sky=Math.max(.4,s);
     [['#8f80ea',0,0,1,0],['#b3a7f8',.22,.1,.62,.35],['#6fc6e8',-.2,.14,.7,-.3],['#a6e2f5',.04,-.24,.5,.1]].forEach(([c,a,d,h,t],i)=>m.add('blade',c,X+a,y+h*.42,Z+d,.17,h*.95,.17,i===3?-.35:.08,-t,r*3+i));m.glow=g;m.sky=s;return}
   if(b===B.gnome){   // Gartenzwerg
