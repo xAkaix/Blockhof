@@ -1,4 +1,5 @@
 // Spielzustand, Regeln, Kamera, Steuerung
+if(WORLD_V!==9)throw Error('Alte und neue Spieldateien gemischt');   // bricht ab, bevor ein Spielstand verändert wird
 const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
 const fresh=()=>({v:9,hive:{},bq:[],pl:{},seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
@@ -55,16 +56,16 @@ const sea=new THREE.MeshBasicMaterial({color:'#5cc0d8'});
  for(const[x,z,w,d]of[[a-150,c,300,900],[b+150,c,300,900],[c,a-150,N,300],[c,b+150,N,300]]){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,7.84,z);scene.add(o)}}
 const chunks=new Map;   // Landstück -> genaue Flächen, nur in der Nähe (siehe explore.js)
 const newChunk=()=>{const a=new THREE.Mesh(new THREE.BufferGeometry,mat),w=new THREE.Mesh(new THREE.BufferGeometry,matW),l=new THREE.Mesh(new THREE.BufferGeometry,matT),f=new THREE.Mesh(new THREE.BufferGeometry,matP);for(const o of[a,l,f])o.castShadow=o.receiveShadow=true;l.castShadow=!ghost();w.receiveShadow=true;scene.add(a,w,l,f);return[a,w,l,f]};
-const dirty=new Set(), cropMesh=new THREE.Mesh(new THREE.BufferGeometry,matP); cropMesh.castShadow=true; scene.add(cropMesh); let cropSig='x';
+const dirty=new Set(), cropMesh=new THREE.Mesh(new THREE.BufferGeometry,matP); cropMesh.castShadow=true; scene.add(cropMesh); let cropKey_='x';
 let homesOld=true,penV=0;
 function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
 function remesh(){
-  if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropSig='x'}halos();
+  if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropKey_='x'}halos();
   for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);meshParcel(p).forEach((g,i)=>{c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
 const dur=c=>CROPS[c].s*1000*(1-.1*sk('green')-perk('green')-(hasBig(B.well)?.1:0));
 const stage=c=>{const r=c.e-now();return r<=0?2:r<dur(c.c)*.55?1:0};
 function meshCrops(){
-  let sig='';for(const k in S.crops)sig+=k+stage(S.crops[k])+S.crops[k].c;for(const s of S.sap)sig+='s'+s.x+s.z; if(sig===cropSig)return; cropSig=sig;
+  let sig='';for(const k in S.crops)sig+=k+stage(S.crops[k])+S.crops[k].c;for(const s of S.sap)sig+='s'+s.x+s.z; if(sig===cropKey_)return; cropKey_=sig;
   const m=new Plain;for(const k in S.crops){const[x,y,z]=cellOf(+k),c=S.crops[k];[m.sky,...m.glow]=lightAt(x,y+1,z);cropModel(m,c.c,stage(c),x,y+1-.02,z)}
   m.sky=1;m.glow=DARK;for(const s of S.sap)saplingModel(m,s.x,s.y,s.z); cropMesh.geometry.dispose();cropMesh.geometry=m.geo();
 }

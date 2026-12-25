@@ -1,4 +1,6 @@
 // Insel, Vermessung (Meshing) und Strahltest
+// Schutz vor halb aktualisierten Dateien im Browser: game.js prüft WORLD_V, und eine game.js von vor Version 9 scheitert am belegten Namen cropSig
+const WORLD_V = 9, cropSig = null;
 const VOL = N*N*(H+DEEP), W = new Uint8Array(VOL); let BASE;
 // Weltkoordinaten laufen von -OFF bis N-OFF. Der Hof und seine Insel liegen weiter bei 0 bis 47.
 const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:(!inW(x,z)||y>=H)?0:W[idx(x,y,z)];

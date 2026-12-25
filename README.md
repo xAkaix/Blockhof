@@ -21,6 +21,8 @@ Reines HTML, CSS und JavaScript, ohne Installation oder Build-Schritt.
 | `js/tasks.js` | Aufgabenbuch, Tagesaufgaben, große Projekte, Belohnungen |
 | `js/ui.js` | Menüs und Fenster |
 
+Bei jeder Änderung die Zahl hinter `?v=` in `index.html` erhöhen, damit Browser alle Dateien zusammen neu laden.
+
 Block-Nummern in `js/data.js` nie ändern, sonst passen alte Spielstände nicht mehr.
 
 Lokal starten: `python3 -m http.server` im Projektordner, dann `http://localhost:8000` öffnen.
