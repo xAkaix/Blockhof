@@ -302,6 +302,7 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.chest)return openChest(h);
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
+  if(SIZE[h.b]&&led().length){const p=pensFor(h.b===B.coop?'hen':'cow',[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
   if(SIZE[h.b]&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
   if(SIZE[h.b]){const k=h.b===B.coop?'hen':'cow',p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
   if(h.b===B.door||h.b===B.doorTop)return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
