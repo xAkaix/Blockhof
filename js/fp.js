@@ -82,7 +82,7 @@ const fpp=new Map;let rep=0;
 function stickDraw(){const e=$('#stick'),r=e.firstElementChild;if(stick.id!=null){e.style.left=stick.cx-55+'px';e.style.top=stick.cy-55+'px';e.style.bottom='auto'}else e.removeAttribute('style');r.style.transform=`translate(${stick.x*34}px,${stick.y*34}px)`}
 function fpDown(e){const w=view.clientWidth,h=view.clientHeight,r={x:ex(e),y:ey(e),sx:ex(e),sy:ey(e),t:now()};
   if(e.pointerType!=='mouse'&&stick.id==null&&r.x<w*.45&&r.y>h*.4){r.stick=1;stick.id=e.pointerId;stick.cx=r.x;stick.cy=r.y;stickDraw()}
-  else{clearInterval(rep);if(tool!=='build')rep=setInterval(()=>{if(!fp||r.moved)return clearInterval(rep);if(now()-r.t<HOLD)return;const p=pick(r.x,r.y);if(tool==='mine'&&p?.h&&mineGap(p.h)<=MINE&&!jobs.length&&!job){r.held=1;if(p.h.f[1]===1&&BLOOM(at(p.h.x,p.h.y+1,p.h.z))||S.crops[idx(p.h.x,p.h.y,p.h.z)])clearInterval(rep);queue(p.h)}},50);r.rep=rep}
+  else{clearInterval(rep);if(tool!=='build')rep=setInterval(()=>{if(!fp||r.moved)return clearInterval(rep);if(now()-r.t<320)return;const p=pick(r.x,r.y);if(tool==='mine'&&p?.h&&mineGap(p.h)<=MINE&&!jobs.length&&!job){r.held=1;if(p.h.f[1]===1&&BLOOM(at(p.h.x,p.h.y+1,p.h.z))||S.crops[idx(p.h.x,p.h.y,p.h.z)])clearInterval(rep);queue(p.h)}},120);r.rep=rep}
   fpp.set(e.pointerId,r)}
 function fpMove(e){const r=fpp.get(e.pointerId);if(!r)return;const dx=ex(e)-r.x,dy=ey(e)-r.y;if(!r.moved&&Math.hypot(ex(e)-r.sx,ey(e)-r.sy)<9)return;r.moved=1;
   if(r.stick){let x=(ex(e)-stick.cx)/46,y=(ey(e)-stick.cy)/46;const q=Math.hypot(x,y);if(q>1){x/=q;y/=q}stick.x=x;stick.y=y;stickDraw()}
