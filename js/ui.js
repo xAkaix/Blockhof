@@ -44,7 +44,8 @@ const view_=(id,f)=>Object.assign(f,{id});
 function uiTick(){if($('#shade').hidden)return;let done=false;document.querySelectorAll('#sheet [data-e]').forEach(e=>{const r=+e.dataset.e-now();e.textContent=clock(r);if(r<=0)done=true});if(done)redraw?.()}
 const btn=(d,v,t,off,c='')=>`<button class="go ${c}" data-do="${d}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
 
-const can5=i=>Object.entries(i).every(([k,n])=>have(k)>=n*5);
+// Wie oft reicht das Material? Höchstens 5 auf einmal
+const many=i=>Math.min(5,...Object.entries(i).map(([k,n])=>Math.floor(have(k)/n)));
 const bulk=r=>r.c==='Blöcke'||r.c==='Licht';
 // Steht die Figur an einer Werkbank (höchstens 3 Blöcke entfernt)?
 function atBench(r=3){const Y=Math.round(fp?F.y:pos.y),X=Math.floor(pos.x),Z=Math.floor(pos.z);for(let y=Math.max(1-DEEP,Y-2);y<=Y+2&&y<H;y++)for(let z=Z-r-1;z<=Z+r+1;z++)for(let x=X-r-1;x<=X+r+1;x++)if(inW(x,z)&&at(x,y,z)===B.bench&&Math.hypot(x+.5-pos.x,z+.5-pos.z)<=r+.5)return true;return false}
@@ -57,8 +58,8 @@ const handSheet=()=>craftSheet(true);
 function craftSheet(hand){
   const hasBench=atBench(),me=hand===true||!hasBench?handSheet:craftSheet;hand=me===handSheet;
   const rows=CRAFT.map((r,i)=>[r,i]).filter(([r])=>hand?!r.w:r.c===tab.craft&&!(r.t&&((S.tools[r.t]||0)>=r.v||(S.tools[r.t]||0)<r.v-1))).map(([r,i])=>{const lock=r.l>S.lvl;
-    return`<div class="row ${lock?'lock':''}">${img(r.o||r.t)}<div><b>${r.n||ITEMS[r.o].n}${r.q>1?` ×${r.q}`:''}</b>${r.d?`<small>${r.d}</small>`:''}${lock?`<small>Ab Level ${r.l}</small>`:needs(r.i)}</div>${lock?'':(bulk(r)?btn('c5',i,'5×',!can5(r.i),'alt'):'')+btn('c',i,bulk(r)?'1×':'Bauen',!can(r.i))}</div>`}).join('')||'<p>Du hast schon jedes Werkzeug. Stark!</p>';
-  sheet(hand?'Herstellen':'An der Werkbank',rows+(hand?'<p>Alles andere machst du an der Werkbank.</p>':''),(d,v)=>{if(d==='tab')tab.craft=v;else{const r=CRAFT[v];if(r.w&&!atBench())return craftSheet();const m=d==='c5'?5:1;if(m>1?!can5(r.i):!can(r.i)||r.l>S.lvl)return;for(let j=0;j<m;j++)take(r.i);if(r.t){S.tools[r.t]=r.v;if(r.t==='helm'){S.hat='miner';S.lamp=0;setHat()}stat('tool:'+r.t);addXP(5);tip(`${r.n} ist bereit.${r.t==='helm'?' Lade die Lampe mit Lithium auf.':''}`)}else{let q=r.q*m;if(bulk(r)){const e=q*perk('shop');q+=Math.floor(e)+(Math.random()<e%1?1:0)}give(r.o,q);stat('craft:'+r.o,r.q*m);if(r.c==='Hof'||r.o==='bench'){addXP(4);sel.build=r.o;tool='build';tools();tip(`${ITEMS[r.o].n} fertig. Tippe auf den Boden zum Aufstellen.`);snd('place');return closeSheet()}}snd('place');hotbar()}me()},view_(hand?'hand':'craft',me),
+    return`<div class="row ${lock?'lock':''}">${img(r.o||r.t)}<div><b>${r.n||ITEMS[r.o].n}${r.q>1?` ×${r.q}`:''}</b>${r.d?`<small>${r.d}</small>`:''}${lock?`<small>Ab Level ${r.l}</small>`:needs(r.i)}</div>${lock?'':(bulk(r)?btn('c5',i,(many(r.i)>1?many(r.i):5)+'×',many(r.i)<2,'alt'):'')+btn('c',i,bulk(r)?'1×':'Bauen',!can(r.i))}</div>`}).join('')||'<p>Du hast schon jedes Werkzeug. Stark!</p>';
+  sheet(hand?'Herstellen':'An der Werkbank',rows+(hand?'<p>Alles andere machst du an der Werkbank.</p>':''),(d,v)=>{if(d==='tab')tab.craft=v;else{const r=CRAFT[v];if(r.w&&!atBench())return craftSheet();const m=d==='c5'?many(r.i):1;if(m<1||!can(r.i)||r.l>S.lvl)return;for(let j=0;j<m;j++)take(r.i);if(r.t){S.tools[r.t]=r.v;if(r.t==='helm'){S.hat='miner';S.lamp=0;setHat()}stat('tool:'+r.t);addXP(5);tip(`${r.n} ist bereit.${r.t==='helm'?' Lade die Lampe mit Lithium auf.':''}`)}else{let q=r.q*m;if(bulk(r)){const e=q*perk('shop');q+=Math.floor(e)+(Math.random()<e%1?1:0)}give(r.o,q);stat('craft:'+r.o,r.q*m);if(r.c==='Hof'||r.o==='bench'){addXP(4);sel.build=r.o;tool='build';tools();tip(`${ITEMS[r.o].n} fertig. Tippe auf den Boden zum Aufstellen.`);snd('place');return closeSheet()}}snd('place');hotbar()}me()},view_(hand?'hand':'craft',me),
     hand?'':`<div class="tabs">${['Blöcke','Licht','Möbel','Hof','Werkzeug'].map(t=>`<button data-do="tab" data-v="${t}" class="${tab.craft===t?'on':''}">${t}</button>`).join('')}</div>`);
 }
 function orderSheet(){
