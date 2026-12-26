@@ -155,7 +155,7 @@ function shear(a,P3){
     return sheet('Schwein ist satt',`<p>Holst du das Fleisch, ist das Schwein danach weg. ${w?w:`Für Ferkel noch ${left}-mal füttern.`}</p>${btn('meat','','Fleisch holen',0,'big')}${btn('feed','','Weiter füttern',!f,'alt big')}`,d=>{closeSheet();if(!S.herd.includes(a.r)||a.dead)return;
       if(d==='feed')return feedIt(a,foodOf('pig'));if(d!=='meat')return;
       const n=4+(Math.random()*3|0);give('meat',n,P3);addXP(15);vanish(a);if(fp)F.swing=.01;tip(`${n} Fleisch für deine Küche!`+(S.herd.some(r=>r.k==='pig')?'':' Du hast kein Schwein mehr. Fang neue im Wald.'));save()},null)}
-  if(!S.tools.shears){snd('no');return tip(`Die Wolle ist dick genug! Zum Scheren brauchst du eine Schere. ${S.lvl<4?'Die gibt es ab Level 4.':'Die machst du an der Werkbank.'}`)}
+  if(!S.tools.shears){snd('no');return tip(`Die Wolle ist dick genug! Zum Schoren brauchst du eine Schere. ${S.lvl<4?'Die gibt es ab Level 4.':'Die machst du an der Werkbank.'}`)}
   const n=3+(Math.random()<.35);a.r.wool=0;a.r.e=0;a.m.position.y+=.55;give('fleece',n,P3);addXP(12);stat('shear');snd('pop');setTimeout(()=>snd('baa'),160);if(fp)F.swing=.01;
   for(let i=0;i<4;i++)setTimeout(()=>floaty('fleece','',[a.x+Math.sin(i*1.6)*.7,a.y+.8,a.z+Math.cos(i*1.6)*.7]),i*70);
   tip(`Geschoren! Du bekommst ${n} Schafwolle. Füttere das Schaf, dann wächst neue.`);save()}
