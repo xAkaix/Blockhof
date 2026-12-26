@@ -71,14 +71,16 @@ function fpTick(dt){
   let mx=stick.x+(keys.has('d')||keys.has('ArrowRight'))-(keys.has('a')||keys.has('ArrowLeft')), mz=stick.y+(keys.has('s')||keys.has('ArrowDown'))-(keys.has('w')||keys.has('ArrowUp'));
   if(!$('#shade').hidden)mx=mz=0;const q=Math.hypot(mx,mz);if(q>1){mx/=q;mz/=q}
   F.wet=at(Math.floor(F.x),Math.floor(F.y+.4),Math.floor(F.z))===B.water;
-  const sp=(F.wet?2.4:4.4)*(S.master.boots?1.4:1)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
+  const sp=(F.wet?3.4:4.4)*(S.master.boots?1.4:1)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
   // Auf Eis rutscht man: Die Geschwindigkeit ändert sich nur langsam
   {const e=F.ground&&at(Math.floor(F.x),Math.floor(F.y-.1),Math.floor(F.z))===B.ice,u=Math.min(1,dt*1.5);if(e){F.sx+=(wx/dt*1.25-F.sx)*u;F.sz+=(wz/dt*1.25-F.sz)*u;wx=F.sx*dt;wz=F.sz*dt;if(Math.hypot(F.sx,F.sz)<.05&&!q)wx=wz=0}else if(F.ground||F.wet){F.sx=wx/dt;F.sz=wz/dt}}const ox=F.x,oz=F.z;
   const go=(nx,nz)=>{nx=Math.min(N-OFF+SEAW,Math.max(-OFF-SEAW,nx));nz=Math.min(N-OFF+SEAW,Math.max(-OFF-SEAW,nz));if(!blocked(nx,F.y,nz)){F.x=nx;F.z=nz;return}
     if(F.ground||F.wet)for(let u=1;u<=(F.wet?2:1);u++){const y=Math.floor(F.y+.01)+u;if(!blocked(nx,y,nz)&&!blocked(F.x,y,F.z)){F.x=nx;F.z=nz;F.y=y;F.vy=0;return}}};
   if(wx)go(F.x+wx,F.z);if(wz)go(F.x,F.z+wz);if(wx&&F.x===ox)F.sx=0;if(wz&&F.z===oz)F.sz=0;
   // Fallen, Schwimmen
-  F.vy=F.wet?F.vy<0?Math.min(.6,F.vy+32*dt):Math.min(F.vy+7*dt,Math.max(F.vy-20*dt,F.y>0&&F.y<WTOP-1.7?2.6:1.2)):Math.max(-18,F.vy-21*dt);
+  // An der Oberfläche treibt man ruhig auf einer Höhe, statt ständig ein- und aufzutauchen
+  const wy_=Math.floor(F.y+.4),top_=F.wet&&F.vy>-.5&&F.vy<2.7&&at(Math.floor(F.x),wy_+1,Math.floor(F.z))!==B.water?(wy_+.58-F.y)*6:9;
+  F.vy=top_<2.6?Math.max(-.6,top_<1.2?top_:Math.min(top_,F.vy+7*dt)):F.wet?F.vy<0?Math.min(.6,F.vy+32*dt):Math.min(F.vy+7*dt,Math.max(F.vy-20*dt,F.y>0&&F.y<WTOP-1.7?2.6:1.2)):Math.max(-18,F.vy-21*dt);
   let ny=F.y+F.vy*dt;F.ground=false;
   if(blocked(F.x,ny,F.z)){if(F.vy<=0){ny=Math.floor(ny+.01)+1;if(blocked(F.x,ny,F.z))ny=F.y;F.ground=true}else ny=F.y;F.vy=0}
   else if(!F.wet&&F.vy<=0&&F.vy>-1&&blocked(F.x,ny-.02,F.z)){ny=Math.floor(ny-.01)+1;F.ground=true;F.vy=0}   // knapp über dem Boden heißt: steht
@@ -86,7 +88,7 @@ function fpTick(dt){
   riseTick();
   // Der Blick folgt der Schneedecke, auch beim Hinuntergehen; nur im Sprung nicht
   if(F.ground||F.wet)F.hop=false;else if(F.vy>0)F.hop=true;
-  const sy_=F.hop||F.wet?null:snowY(F.x,F.z),on_=sy_!=null;F.eye+=((on_?Math.max(F.y-1,Math.min(F.y+.6,sy_)):F.y)+1.5-F.eye)*Math.min(1,dt*(on_?11:F.ground?14:40));
+  const sy_=F.hop||F.wet?null:snowY(F.x,F.z),on_=sy_!=null&&Math.abs(sy_-F.y)<2.6;F.eye+=((on_?Math.max(F.y-1,Math.min(F.y+.6,sy_)):F.y)+1.5-F.eye)*Math.min(1,dt*(on_?11:F.ground?14:40));
   if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);
   Object.assign(pos,{x:F.x,z:F.z,tx:F.x,tz:F.z,y:F.y,gy:F.y});C.x=F.x;C.z=F.z;
   if(job&&gap(job)>MINE){job=null;jobs.length=0;tip('Zu weit weg, Abbauen abgebrochen.')}
