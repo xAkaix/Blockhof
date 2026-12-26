@@ -10,8 +10,9 @@ function newBat(){const mt=new THREE.MeshLambertMaterial({vertexColors:true,side
 
 /* ---------- Schlafplätze ---------- */
 // In welcher Höhle ist man gerade? Magische Höhle oder eine der kleinen
-function batCave(){if(!fp||!below)return null;const X=Math.floor(F.x),Z=Math.floor(F.z),m=caveAt(X,Z);if(m)return Math.hypot(F.x-m.x,F.z-m.z)<m.R+6?m:null;
-  return CAVES.map(i=>cellOf(i)).map(c=>Array.isArray(c)?{x:c[0],z:c[2]}:c).filter(c=>CAVER.get(idx(c.x,CAVE,c.z))&&Math.hypot(c.x-F.x,c.z-F.z)<11)[0]||null}
+function batCave(){if(!fp||!below)return null;const X=Math.floor(F.x),Z=Math.floor(F.z),m=caveAt(X,Z);let k=null,d=11;
+  for(const i of CAVES){if(CAVER.get(i)!==3)continue;const[x,,z]=cellOf(i),q=Math.hypot(x-F.x,z-F.z);if(q<d){d=q;k={x,z}}}
+  if(k&&d<5)return k;if(m&&Math.hypot(F.x-m.x,F.z-m.z)<m.R+6)return m;return k}   // kleine Höhlen dicht neben einer magischen zählen für sich
 function batScan(h){
   batSpots=[];batTrees=[];const R=h.R?h.R+4:5,T=h.R?Math.min(1,LH-DEEP+2):CAVE+5;
   for(let x=h.x-R;x<=h.x+R;x++)for(let z=h.z-R;z<=h.z+R;z++){if(!inW(x,z)||Math.hypot(x-h.x,z-h.z)>R)continue;
