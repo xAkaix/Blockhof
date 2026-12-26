@@ -61,7 +61,7 @@ const CRAFT = [
   {c:'Möbel',o:'bed2',q:1,i:{plank:4,straw:2},l:2,w:1}, {c:'Möbel',o:'rug',q:1,i:{straw:2},l:2,w:1}, {c:'Möbel',o:'shelf',q:1,i:{plank:6},l:3,w:1},
   {c:'Möbel',o:'stove',q:1,i:{cobble:8,coal:1},l:3,w:1,d:'Antippen zum Kochen'}, {c:'Möbel',o:'barrel',q:1,i:{plank:5},l:3,w:1}, {c:'Möbel',o:'hearth',q:1,i:{cobble:10,coal:2},l:4,w:1},
   {c:'Möbel',o:'pic',q:1,i:{plank:2,wheat:2},l:4,w:1}, {c:'Möbel',o:'pot',q:1,i:{dirt:2,sapling:1},l:5,w:1},
-  {c:'Waffen',o:'swordWood',q:1,i:{plank:6,log:1},l:2,w:1,d:'Halbes Herz Schaden, hält 20 Schläge'}, {c:'Waffen',o:'swordIron',q:1,i:{iron:4,plank:4},l:5,w:1,d:'1 Herz Schaden, hält 55 Schläge'},
+  {c:'Waffen',o:'swordWood',q:1,i:{plank:6,log:1},l:2,w:1,d:'Halbes Herz Schaden, hält 20 Schläge'}, {c:'Waffen',o:'swordIron',q:1,i:{iron:4,plank:4},l:10,w:1,d:'1 Herz Schaden, hält 55 Schläge'},
   {c:'Werkzeug',t:'hoe',v:1,n:'Hacke',i:{plank:4},l:1,w:1,d:'Macht aus Gras einen Acker'},
   {c:'Werkzeug',t:'axe',v:1,n:'Holzaxt',i:{plank:6},l:1,w:1,d:'Fällt Bäume fast doppelt so schnell'},
   {c:'Werkzeug',t:'pick',v:1,n:'Holz\u00adspitzhacke',i:{plank:6,log:2},l:2,w:1,d:'Baut Stein und Kohle ab'},
