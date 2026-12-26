@@ -3,7 +3,7 @@
 const DAYLEN=1200, LIGHT=840, SLOT=150;
 const hourOf=t=>{const u=t%DAYLEN;return u<LIGHT?6+u/60:(20+(u-LIGHT)/36)%24};
 // Wetter: jede Gegend hat ihr eigenes, es wechselt alle 2,5 Minuten. Anteile für klar, wolkig, leicht, stark
-const KLIMA=[[.52,.2,.16,.12],[.44,.2,.2,.16],[.36,.2,.24,.2],[.6,.08,.12,.2],[.45,.3,.15,.1],[.42,.22,.2,.16],[.32,.26,.27,.15],[.5,.25,.15,.1],[.4,.3,.18,.12]];
+const KLIMA=[[.52,.2,.16,.12],[.44,.2,.2,.16],[.4,.12,.34,.14],[.6,.08,.12,.2],[.45,.3,.15,.1],[.42,.22,.2,.16],[.32,.26,.27,.15],[.5,.25,.15,.1],[.4,.3,.18,.12]];
 function weather(r){
   const t=S.t+r*37,n=Math.floor(t/SLOT),v=hash(n,r*13+5,77),k=KLIMA[r];if(n<2)return{lv:0,ramp:1};   // am Anfang scheint die Sonne
   let lv=0,s=k[0];while(v>=s&&lv<3)s+=k[++lv];return{lv,ramp:Math.min(1,(t%SLOT)/8)}}
@@ -75,12 +75,12 @@ function skyTick(dt,t){
   // Wetter dort, wo man gerade ist, weich überblendet; in Höhlen und im Haus gibt es keinen Sandsturm
   const X=Math.floor(fp?F.x:C.x),Z=Math.floor(fp?F.z:C.z),r=inW(X,Z)?bio(X,Z):0,{lv}=weather(r),k=KIND_(r,lv),q=Math.min(1,dt/4),to=(n,v)=>sky[n]+=(v-sky[n])*q,inside=fp&&(below||topOf(X,Z)>F.y+1)?.15:1,st=lv===3?1:.5;
   to('cloud',[.1,.55,.8,1][lv]);to('wet',k==='rain'?st:0);to('sand',k==='sand'?st*inside:0);to('snow',k==='snow'?st*inside:0);to('fog',k==='fog'?inside:0);
-  const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
+  bergMood(dt,X,Z);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
   // Sonne und Mond ziehen von Osten über Süden nach Westen
   const y=s*(light?.92:.72),d=sky.dir.set(Math.cos(p*Math.PI),y,.6).normalize();
   sun.color.copy(light?SKC.sun:SKC.moon);if(light)sun.color.lerp(SKC.low,sm(.55,.05,s)*.85);
   sun.intensity=(light?.62*sm(-.03,.24,s):.24*sm(0,.25,s))*(1-.72*sm(.3,1,cl))*(1-.5*sky.sand)*(1-.5*sky.fog)*(1-.06*wa.wood);
-  hemi.intensity=(.5+.08*day+gold*.05)*(.86+.14*dim)+(.08*sm(.3,1,cl)+.12*sky.snow+.1*sky.sand)*day;hemi.intensity*=1+.1*wa.wood*day;hemi.color.copy(SKC.hNight).lerp(SKC.hDay,day).lerp(SKC.gHor,gold*.22);hemi.groundColor.copy(SKC.gNight).lerp(SKC.gDay,day);if(sky.sand>.02)hemi.color.lerp(SKC.sand,sky.sand*.4);
+  hemi.intensity=(.5+.08*day+gold*.05)*(.86+.14*dim)+(.08*sm(.3,1,cl)+.12*sky.snow+.1*sky.sand)*day;hemi.intensity*=1+.1*wa.wood*day;hemi.color.copy(SKC.hNight).lerp(SKC.hDay,day).lerp(SKC.gHor,gold*.22);hemi.groundColor.copy(SKC.gNight).lerp(SKC.gDay,day);if(bergAir.k>.01)hemi.groundColor.lerp(colT.set('#b4c8e2'),bergAir.k*day*.85);if(sky.sand>.02)hemi.color.lerp(SKC.sand,sky.sand*.4);
   UDAY.value.set(day*(1-.25*sm(.3,1,cl)),.58/hemi.intensity);
   // Himmelsfarben
   const T_=skyU.top.value.copy(SKC.nTop).lerp(SKC.dTop,day).lerp(SKC.gTop,gold*.5),H_=skyU.hor.value.copy(SKC.nHor).lerp(fp?SKC.dHor:SKC.dMap,day).lerp(SKC.gHor,gold*(fp?.8:.45));const br=.2+.8*day,g=sm(.25,1,cl);

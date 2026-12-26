@@ -7,7 +7,8 @@ function farParcel(p){
   const m=new Plain,[a,c]=pxz(p),X=a*P,Z=c*P,hs=new Int8Array(324),bs=new Uint8Array(324);
   for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=5;bs[k]=B.sand;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if((b&&b!==B.water&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
   const quad=(v,n,col,l)=>{const b=m.p.length/3;for(const q of v){m.p.push(...q);m.n.push(...n);m.u.push(0,0);m.c.push(col[0]*l,col[1]*l,col[2]*l);m.lit.push(1,0,0,0);m.rn.push(0)}m.i.push(b,b+1,b+2,b,b+2,b+3)};
-  for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=b===B.grass&&waldG(X+x,Z+z)?WCUBE:CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
+  for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=b===B.grass&&waldG(X+x,Z+z)?WCUBE:b===B.stone&&hs[k]>7&&GB[col(X+x,Z+z)]===2?FCUBE:CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
+    if(b===B.snow&&snOk(wx,wz)===hs[k]){const w=tone('snow'),f=tone('fels');snowFaces(wx,wz,hs[k],Q=>quad(Q,snN(wx+.5|0,wz+.5|0,hs[k]),w,1),(p,q,u,v,n)=>{const deep=!(snOk(wx+n[0],wz+n[2])>=hs[k]-1),low=deep?Math.max(-6,Math.min(u,(inW(wx+n[0],wz+n[2])?topH(wx+n[0],wz+n[2]):5)+.5)):0;quad([p,[p[0],deep?low:u,p[2]],[q[0],deep?low:v,q[2]],q],n,deep?f:w,.95)});continue}
     quad([[wx,y,wz],[wx,y,wz+1],[wx+1,y,wz+1],[wx+1,y,wz]],[0,1,0],tone(t[0]),l);
     for(const[dx,dz,v]of[[1,0,[[1,0],[1,1]]],[-1,0,[[0,1],[0,0]]],[0,1,[[1,1],[0,1]]],[0,-1,[[0,0],[1,0]]]]){const o=k+dz*18+dx,w=hs[o]+(bs[o]===B.water?.86:1);if(w>=y)continue;const col=b===B.grass?tone('dirt'):tone(t[2]||t[0]);
       // Wand vom tieferen Nachbarn bis zur eigenen Kante
@@ -18,7 +19,8 @@ function farTree(m,t){const x=t.x+.5,z=t.z+.5,b=old(t.x,t.z)?0:bio(t.x,t.z),r=ha
   if(b===6)return m.add('lo',['#e0604c','#c98ac0','#e8953f'][r*3|0],x,T_+.6,z,2.2,1.1,2.2);
   if(t.h>9){m.add('blade','#5f432e',x,t.y+t.h*.5,z,1.3,t.h+2,1.3);return m.add('lo','#478640',x,T_+.6,z,4.3,2.7,4.3)}
   if(b===1&&r<.75)return m.add('blade','#2f6a48',x,t.y+t.h*.5+2.6,z,2,t.h+3.4,2);
-  if(b===2||b!==4&&b!==8&&r>=.42&&r<.66)return m.add('blade','#4a9660',x,t.y+t.h*.5+2.2,z,1.9,t.h+2.6,1.9);
+  if(b===2){if(treeKind(t)===6)return m.add('blade','#a29ca6',x,t.y+t.h*.5+.6,z,.9,t.h+1.4,.9);m.add('blade','#3d7466',x,t.y+t.h*.5+2,z,1.8,t.h+2.4,1.8);return m.add('blade','#f4faff',x,t.y+t.h*.5+3.3,z,1.25,t.h+.4,1.25)}
+  if(b!==4&&b!==8&&r>=.42&&r<.66)return m.add('blade','#4a9660',x,t.y+t.h*.5+2.2,z,1.9,t.h+2.6,1.9);
   m.add('lo',(b===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:b===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:b===1?['#4d8f3f','#569a45','#478539','#61a24b']:GREEN)[hash(t.x,t.z,9)*4|0],x,T_+.4,z,2.05,1.7,2.05)}
 
 /* ---------- Nachladen: genau in der Nähe, grob bis zum Horizont ---------- */
@@ -117,7 +119,7 @@ function mapSheet(){
   const c=$('#map canvas'),g=c.getContext('2d'),im=g.createImageData(N,N),D=im.data,seen=new Set(S.seen);S.land.forEach(p=>seen.add(p));
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){const i=col(x,z)*4,k=GB[i/4],h=GH[i/4];let q;
     if(!seen.has(parcel(x,z)))q=((x+z)>>2&1)?[222,190,136]:[217,184,127];
-    else{const w=h<WATER,b=at(x,h,z);q=w?[98,198,221]:(b===B.sand?[243,223,168]:b===B.snow?[238,244,250]:b===B.stone||b===B.coal||b===B.iron?[174,180,189]:[parseInt(BIO[k].c.slice(1,3),16),parseInt(BIO[k].c.slice(3,5),16),parseInt(BIO[k].c.slice(5),16)]);
+    else{const w=h<WATER,b=at(x,h,z);q=w?[98,198,221]:(b===B.sand?[243,223,168]:b===B.ice?[176,222,244]:b===B.snow?[238,244,250]:b===B.stone||b===B.coal||b===B.iron?[174,180,189]:[parseInt(BIO[k].c.slice(1,3),16),parseInt(BIO[k].c.slice(3,5),16),parseInt(BIO[k].c.slice(5),16)]);
       const s=w?1:Math.min(1.1,Math.max(.72,.92+(h-ground(x-1,z-1).h)*.09));q=q.map(v=>v*s);const t=topOf(x,z);if(t>h&&!w)q=[150,96,60]}
     D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255}
   g.putImageData(im,0,0);

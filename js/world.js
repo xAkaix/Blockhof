@@ -14,7 +14,7 @@ const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
 // Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
-const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,B.icec]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,B.icec,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.scare]:2,[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -151,7 +151,7 @@ function generate(){
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
-  carveLakes();carveBeach();waldWorld();
+  carveLakes();carveBeach();waldWorld();bergWorld();
   SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();
@@ -186,7 +186,7 @@ function growTree(t){for(const[x,y,z,b]of treeCells(t))if(inW(x,z)&&y<H&&(free(a
 
 const CUBE={[B.grass]:['grass','dirt','grassS'],[B.dirt]:['dirt'],[B.stone]:['stone'],[B.sand]:['sand'],[B.water]:['water'],[B.log]:['logT','logT','logS'],[B.tree]:['logT','logT','logS'],
  [B.leaves]:['leaves'],[B.plank]:['plank'],[B.farm]:['farm','dirt','dirt'],[B.cobble]:['cobble'],[B.glass]:['glass'],[B.brick]:['brick'],[B.straw]:['straw'],[B.coal]:['coal'],[B.iron]:['iron'],[B.lithium]:['lithium'],
- [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.gold]:['gold'],[B.moss]:['moss','moss','moss'],[B.gwood]:['gwood']};
+ [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.ice]:['ice'],[B.gold]:['gold'],[B.moss]:['moss','moss','moss'],[B.gwood]:['gwood']};
 // Modelle: Quader in Sechzehnteln [x0,y0,z0,x1,y1,z1,Kachel]
 const BOX={
  [B.mill]:[[1,0,1,15,16,15,'cobble'],[2,16,2,14,24,14,'plaster'],[1,24,1,15,27,15,'roof'],[4,27,4,12,30,12,'roof'],[5,0,15,11,11,16,'dark']],
@@ -208,7 +208,7 @@ const BACK=[[0,-1],[1,0],[0,1],[-1,0]];
 function turnOf(b,x,y,z){if(b===B.chair)for(let k=0;k<4;k++)if(at(x-BACK[k][0],y,z-BACK[k][1])===B.table)return k;for(let k=0;k<4;k++)if(opaque(at(x+BACK[k][0],y,z+BACK[k][1])))return k;return 0}
 function turned(m,k){let[a,b,c,d,e,f,t]=m;while(k--)[a,c,d,f]=[16-f,a,16-c,d];return[a,b,c,d,e,f,t]}
 // Einrichten: Dach und Wände über der untersten Reihe ausblenden. CUT={y,top,in:Set,out:Set} mit Spalten x+z*N
-let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.moss,B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.lithium,B.farm,B.bed]);
+let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.moss,B.snow,B.ice,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.lithium,B.farm,B.bed]);
 const ROCKY=new Uint8Array(256);NATUR.forEach(b=>ROCKY[b]=1);
 function cutAt(x,y,z){if(!CUT||y<=CUT.y)return false;const c=col(x,z);if(!(CUT.in.has(c)||(y>CUT.top&&CUT.out.has(c))))return false;const b=at(x,y,z);return !!b&&(!NATUR.has(b)||BASE[idx(x,y,z)]!==b)&&!(FURN.has(b)&&y<=CUT.top)}
 const see=(x,y,z)=>cutAt(x,y,z)?0:at(x,y,z);
@@ -235,10 +235,11 @@ const doorAxis=(x,y,z)=>opaque(at(x-1,y,z))||opaque(at(x+1,y,z))||at(x-1,y,z)===
 const wild=b=>b===B.tree||b===B.leaves;   // Bäume liegen in einem eigenen Netz, damit sie beim Bauen durchsichtig werden können
 /* Licht: Tageslicht fällt von oben ein und wird in Gängen schnell schwächer, Leuchtkugeln strahlen etwa 12 Blöcke weit.
    Gerechnet wird nur ein Ausschnitt: um eine Änderung herum oder für ein Landstück, das gerade in Sicht kommt. */
+TINT.push(['eis',[.42,.78,1.02],'#8fdcff']);   // Schein der Eiskristalle, keine eigene Leuchtkugel
 const DAY=new Uint8Array(VOL).fill(14), GLOW=TINT.map(()=>null), ORBS=new Set, LIT=new Set;let CHG=null;
 function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließlich)
   const lo=v=>Math.max(-OFF,v),hi=v=>Math.min(N-OFF-1,v);x0=lo(x0);z0=lo(z0);x1=hi(x1);z1=hi(z1);
-  const orbs=[];for(const i of ORBS){const[x,,z]=cellOf(i);if(x>=x0-14&&x<=x1+14&&z>=z0-14&&z<=z1+14)orbs.push(i)}
+  const orbs=[];for(const L of[ORBS,GLIM])for(const i of L){const[x,,z]=cellOf(i);if(x>=x0-14&&x<=x1+14&&z>=z0-14&&z<=z1+14)orbs.push(i)}
   const m=orbs.length?14:8,X=lo(x0-m),Z=lo(z0-m),w=hi(x1+m)-X+1,d=hi(z1+m)-Z+1,A=w*d;
   let hi_=1,bot=-DEEP;for(let y=H-1;y>0&&hi_===1;y--)for(let z=0;z<d&&hi_===1;z++){const i=idx(X,y,Z+z);for(let x=0;x<w;x++)if(W[i+x]){hi_=y;break}}
   find:for(;bot<0;bot++)for(let z=0;z<d;z++){const i=idx(X,bot,Z+z);for(let x=0;x<w;x++)if(!ROCKY[W[i+x]])break find}   // massiver Fels ganz unten muss nicht gerechnet werden
@@ -249,7 +250,7 @@ function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließ
   const S_=[1,-1,w,-w,A,-A],nb=(i,k)=>{const x=i%w,z=(i/w|0)%d;if((k===0&&x===w-1)||(k===1&&!x)||(k===2&&z===d-1)||(k===3&&!z))return -1;const j=i+S_[k];return j<0||j>=pass.length?-1:j};
   const run=(L,q,loss)=>{for(let h=0;h<q.length;h++){const i=q[h],v=L[i]-loss;if(v<=0)continue;for(let k=0;k<6;k++){const j=nb(i,k);if(j>=0&&pass[j]&&L[j]<v){L[j]=v;q.push(j)}}}};
   for(let i=0;i<day.length;i++)if(day[i]===14)for(let k=0;k<4;k++){const j=nb(i,k);if(j>=0&&pass[j]&&!day[j]){q.push(i);break}} run(day,q,2);
-  const glow=TINT.map((_,c)=>{const l=[];for(const i of orbs)if(ORBC[W[i]]===c){const[x,y,z]=cellOf(i);if(y>=bot)l.push(((y-bot)*d+z-Z)*w+x-X)}if(!l.length)return null;const L=new Uint8Array(A*top);for(const i of l)L[i]=14;run(L,l,1);GLOW[c]=GLOW[c]||new Uint8Array(VOL);return L});
+  const glow=TINT.map((_,c)=>{const l=[];for(const i of orbs)if((W[i]===B.icec?TINT.length-1:ORBC[W[i]])===c){const[x,y,z]=cellOf(i);if(y>=bot)l.push(((y-bot)*d+z-Z)*w+x-X)}if(!l.length)return null;const L=new Uint8Array(A*top);for(const i of l)L[i]=c===TINT.length-1?12:14;run(L,l,1);GLOW[c]=GLOW[c]||new Uint8Array(VOL);return L});
   const hit=new Set;
   for(let y=-bot-DEEP;y<H-bot;y++)for(let z=z0;z<=z1;z++){const g=idx(x0,y+bot,z),o=(y*d+z-Z)*w+x0-X;for(let k=0;k<=x1-x0;k++){let c=false;const v=y<0?0:y<top?day[o+k]:14;if(DAY[g+k]!==v){DAY[g+k]=v;c=true}
     for(let t=0;t<TINT.length;t++)if(GLOW[t]){const u=y>=0&&y<top&&glow[t]?glow[t][o+k]:0;if(GLOW[t][g+k]!==u){GLOW[t][g+k]=u;c=true}}
@@ -263,7 +264,7 @@ function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=id
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
-  const t=b===B.grass&&waldG(x,z)?WCUBE:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
+  const t=b===B.grass&&waldG(x,z)?WCUBE:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
   for(let d=0;d<3;d++)for(let s=0;s<2;s++){
     const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<-DEEP||(q[1]<0&&!inW(q[0],q[2]))||hard(...q)||(b===B.glass&&see(...q)===b))continue;
     const u=(d+1)%3,v=(d+2)%3,N3={};for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const A=pos.slice(),Q=q.slice();A[u]+=a;A[v]+=c;Q[u]+=a;Q[v]+=c;N3[a+','+c]=[hard(...A)||(b===B.glass&&see(...A)===b),hard(...Q),A]}
@@ -311,6 +312,7 @@ function meshParcel(p,magic=true){
     if(b===B.gate){gateModel(f,x,y,z);continue}
     if(b===B.water&&y<0&&CMAP[col(x,z)])continue;   // Höhlenseen zeichnet magic.js
     if(b===B.water){const o=at(x,y+1,z);if(y!==WATER&&o!==B.water&&!opaque(o))w.patch(1,1,[x,y,z],[x+1,y+.86,z+1],T.water,[0,1],[0,1],()=>[0,0,0,1,0,0,1]);continue}   // Seen und Meer zeichnet water.js
+    if(b===B.snow&&GH[col(x,z)]===y&&snOk(x,z)===y&&!CUT){snowTop(m,x,y,z);continue}
     softBlock(m,x,y,z,b);
   }
   const g=[mu.geo(),w.geo(),l.geo(),fu.geo(),md.geo(),fd.geo(),magic?mg.geo():null];

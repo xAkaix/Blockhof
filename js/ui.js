@@ -18,7 +18,7 @@ function hotbar(){
   const h=$('#hot'),sc=h.scrollLeft;let l=[];
   if(tool==='build'){l=Object.keys(ITEMS).filter(k=>ITEMS[k].b&&have(k)>0);if(deco)l.sort((a,b)=>FURN.has(ITEMS[b].b)-FURN.has(ITEMS[a].b));if(l.length&&!l.includes(sel.build)&&!have(sel.build))sel.build=l[0]}
   if(tool==='field')l=['hoe',...(have('seed')||sel.field==='seed'?['seed']:[]),...Object.keys(CROPS).filter(k=>CROPS[k].l<=S.lvl),'sapling'];
-  if(tool==='weapon'){weaponNow();l=Object.keys(WEAPON).filter(k=>have(k)>0)}
+  if(tool==='weapon'){weaponNow();l=[...Object.keys(WEAPON),'snowb'].filter(k=>have(k)>0)}
   const html=l.map(k=>`<button data-h="${k}" class="${sel[tool]===k?'on':''}" aria-label="${ITEMS[k]?.n||'Hacke'}">${img(k)}${k==='hoe'?'':`<small>${have(k)}</small>`}${WEAPON[k]?`<s><i style="width:${wearOf(k)/WEAPON[k].uses*100}%"></i></s>`:''}</button>`).join('')||(tool==='build'?'<p>Noch keine Blöcke. Fälle Bäume und stelle Bretter her.</p>':tool==='weapon'?'<p>Du hast noch keine Waffen. Du machst sie an der Werkbank.</p>':'');
   h.innerHTML=(tool==='build'&&!deco?`<button data-h="make" class="make">${img('hammer')}Herstellen</button>`:'')+(tool==='build'&&!deco?`<button data-h="field" class="make">${img('hoe')}Feld</button>`:tool==='field'?`<button data-h="blocks" class="make">${img('plank')}Blöcke</button>`:'')+(tool==='build'&&undo.length?`<button data-h="undo" aria-label="Rückgängig">${img('undo')}</button>`:'')+html;h.scrollLeft=sc;
 }
