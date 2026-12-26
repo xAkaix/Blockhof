@@ -11,7 +11,7 @@ const mesaQ=(m,x,z)=>Math.hypot((x+.5-m[0])/m[2],(z+.5-m[1])/m[3])+(noise(x,z,3,
 function duneH(x,z,o){const w=noise(x,z,14,513)*1.5+noise(x,z,31,514)*1.2,u=(x*.93+z*.36)/16.5+w,f=u-Math.floor(u),r=f<.66?sm(0,.66,f):1-sm(.66,1,f),A=.45+.75*noise(x,z,19,515);return 8.2+(Math.min(o,13)-8)*.42+4.9*r*A}
 
 function wuesteWorld(){
-  WUC.clear();WMES.clear();BOGC.clear();const frei=f=>{for(let z=-34;z<62;z++)for(let x=54;x<119;x++)if(f(x,z)&&(wuKeep(x,z)))return false;return true};
+  mkOrte=null;WUC.clear();WMES.clear();BOGC.clear();const frei=f=>{for(let z=-34;z<62;z++)for(let x=54;x<119;x++)if(f(x,z)&&(wuKeep(x,z)))return false;return true};
   oasOn=frei((x,z)=>oasQ(x,z)<1.3);tempOn=frei((x,z)=>tmpD(x,z)<4||x>109&&x<119&&z>31&&z<45);bogOn=frei((x,z)=>bogQ(x,z)<1.1);skelOn=frei((x,z)=>skelQ(x,z)<1.1);
   const ru=RUINS.map(cellOf),nh=new Map,fest=new Set;
   for(let z=-34;z<62;z++)for(let x=54;x<112;x++){if(!inWu(x,z)||wuKeep(x,z))continue;const c=col(x,z),o=GH[c],rim=rimD(x,z);if(rim<17)continue;
@@ -83,7 +83,12 @@ function kaktus(m,x,y,z){const X=x+.5,Z=z+.5,r=hash(x,z,551),r2=hash(z,x,552),a=
 
 /* ---------- Zierde: Büsche, Steine, Erdmännchenhügel, Gras an der Oase, das Skelett ---------- */
 const wuCh=new Map,wuDirty=new Set;let wuT=0,wuLand=0;const wuestAir={k:0};
-const mkSite=(x,z)=>hash(x>>3,z>>3,561)<.85&&x===(x>>3)*8+2+(hash(z>>3,x>>3,562)*4|0)&&z===(z>>3)*8+2+(hash(x>>3,z>>3,563)*4|0)&&inWu(x,z)&&rimD(x,z)>20&&snOk(x,z)>7&&oasQ(x,z)>2&&tmpD(x,z)>5&&skelQ(x,z)>1.5&&bogQ(x,z)>1.3&&!at(x,GH[col(x,z)]+1,z)&&BASE[idx(x,GH[col(x,z)],z)]===B.sand;
+let mkOrte=null;
+// Plätze für die Baue: in jedem Feld von 12 × 12 Blöcken höchstens eine ebene Stelle, mit Abstand zueinander
+function mkSuche(){mkOrte=new Set;const l=[];for(let Z=-36;Z<60;Z+=12)for(let X=54;X<114;X+=12){let b=null,q=2;for(let z=Z;z<Z+12;z++)for(let x=X;x<X+12;x++){const r=hash(x,z,561);if(r<q&&inWu(x,z)&&rimD(x,z)>20&&snOk(x,z)>7&&oasQ(x,z)>1.9&&tmpD(x,z)>4&&skelQ(x,z)>1.4&&bogQ(x,z)>1.2&&BASE[idx(x,GH[col(x,z)],z)]===B.sand&&mkEben(x,z)&&l.every(o=>Math.hypot(o[0]-x,o[1]-z)>9)){q=r;b=[x,z]}}if(b){l.push(b);mkOrte.add(col(...b))}}}
+const mkSite=(x,z)=>{if(!mkOrte)mkSuche();return mkOrte.has(col(x,z))&&!at(x,GH[col(x,z)]+1,z)&&at(x,GH[col(x,z)],z)===B.sand};
+// Erdmännchen graben nur auf ebenem Sand, nicht am Hang und nicht direkt am Felsen
+function mkEben(x,z){const h=GH[col(x,z)];for(let a=-3;a<4;a++)for(let c=-3;c<4;c++){if(!inW(x+a,z+c)||WMES.has(col(x+a,z+c)))return false;const m=Math.max(Math.abs(a),Math.abs(c)),d=Math.abs(GH[col(x+a,z+c)]-h);if(m<2&&(d||snOk(x+a,z+c)<0)||m===2&&d>1)return false}return true}
 function wuBuild(a,c){const X=a*16,Z=c*16,s=new Plain;
   for(let z=Z;z<Z+16;z++)for(let x=X;x<X+16;x++){if(!inWu(x,z)||owned(x,z))continue;const h=GH[col(x,z)],b=at(x,h,z),u=at(x,h+1,z),r=hash(x,z,571),r2=hash(z,x,572),r3=hash(x,z,573);if(b!==BASE[idx(x,h,z)]||u)continue;const px=x+.25+.5*r2,pz=z+.25+.5*r3,y=snowY(px,pz)??h+1;
     if(b===B.grass){if(r<.5)for(let i=0;i<6;i++){const w=i*1.05+r*20;s.add('blade',i%2?'#6fae4c':'#8cc05a',px+Math.cos(w)*.13,h+1.2,pz+Math.sin(w)*.13,.03,.42+.3*hash(i,x,z),.03,Math.sin(w)*.28,-Math.cos(w)*.28)}continue}
