@@ -116,13 +116,13 @@ const XP = [0,25,60,110,180,270,380,500,650,850,1100,1400];                     
 
 const QUESTS = [
   {t:'Fälle 3 Bäume',h:'Tippe mit der Hand auf einen Baum.',k:'chop',n:3,xp:8,c:5},
-  {t:'Stelle 16 Bretter her',h:'Öffne rechts „Herstellen“.',k:'craft:plank',n:16,xp:8,c:5},
+  {t:'Stelle 16 Bretter her',h:'Öffne „Herstellen“.',k:'craft:plank',n:16,xp:8,c:5},
   {t:'Stelle eine Werkbank auf',h:'Herstellen, Bereich „Werkzeug“. Dann mit „Bauen“ auf den Boden tippen.',k:'place:bench',n:1,xp:10,c:10},
   {t:'Baue dein Holzhaus',h:'Rundum Wände, Dach und eine Tür von der Werkbank. Innen mindestens 2×2 Felder und 2 hoch. Form frei!',k:'house',n:1,xp:35,c:40},
   {t:'Baue eine Hacke',h:'Tippe auf deine Werkbank, Bereich „Werkzeug“.',k:'tool:hoe',n:1,xp:6,c:5},
   {t:'Säe 6 Weizen',h:'„Feld“ wählen, auf Gras tippen. Oder halten und ziehen für eine ganze Reihe.',k:'sow',n:6,xp:8,c:5},
   {t:'Ernte 6 Weizen',h:'Mit der Hand über reifen Weizen wischen.',k:'harvest',n:6,xp:10,c:10},
-  {t:'Liefere einen Auftrag',h:'Öffne rechts „Aufträge“.',k:'order',n:1,xp:12,c:15},
+  {t:'Liefere einen Auftrag',h:'Öffne „Aufträge“.',k:'order',n:1,xp:12,c:15},
   {t:'Richte ein Schlafzimmer ein',h:'Tippe auf deine Haustür, dann „Einrichten“. Nötig: Bett, Teppich und Stuhl.',k:'room:bed',n:1,xp:25,c:30},
   {t:'Baue 12 Stein ab',h:'Spitzhacke herstellen, dann „Abbauen“ am grauen Felsen.',k:'mine:cobble',n:12,xp:15,c:15},
   {t:'Bringe 2 Leuchtkugeln an',h:'Schmilz Sand zu Glas, dann Glas und Kohle zu Leuchtkugeln. Sie halten an Boden, Wand und Decke.',k:'place:lamp',n:2,xp:15,c:20},
