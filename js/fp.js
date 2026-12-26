@@ -35,9 +35,9 @@ function heldMat(k){if(!handM[k]){const t=new THREE.TextureLoader().load(IC[k]);
 const clouds=grp();{const m=new THREE.MeshBasicMaterial({color:'#fff',fog:false});for(let i=0;i<14;i++){const c=grp();for(let k=0;k<5;k++){const o=new THREE.Mesh(GEO.ball,m),r=2.5+hash(i,k)*2.5;o.scale.set(r*1.3,r*.8,r);o.position.set((k-2)*3.2,hash(k,i)*1.2,hash(i,k,3)*2);c.add(o)}c.position.set(hash(i,3)*180-66,38+hash(i,4)*8,hash(i,5)*180-66);clouds.add(c)}}clouds.visible=false;scene.add(clouds);
 
 // Von oben gibt es nur zum Bauen (samt Abbauen von selbst Gebautem) und beim Einrichten. Alles andere läuft in der Ich-Perspektive.
-function birdOk(){return!!deco||tool==='build'||tool==='mine'}
+function birdOk(){return!!deco||tool==='build'||tool==='field'||tool==='mine'}
 const builtBy=h=>{const i=idx(h.x,h.y,h.z);return W[i]!==BASE[i]&&!wild(h.b)&&!S.crops[i]};
-function eyeShow(){const e=$('#eye');e.hidden=!!deco||fp&&(below||tool!=='build');if(e.hidden)$('#eyehint').hidden=true}
+function eyeShow(){const e=$('#eye');e.hidden=!!deco||fp&&(below||tool!=='build'&&tool!=='field');if(e.hidden)$('#eyehint').hidden=true}
 function setView(on){
   if(on===fp)return;if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
   if(on){ // freien Platz in der Nähe suchen

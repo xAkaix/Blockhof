@@ -121,7 +121,7 @@ const QUESTS = [
   {t:'Stelle eine Werkbank auf',h:'Unter „Bauen“ herstellen, dann auf den Boden tippen.',k:'place:bench',n:1,xp:10,c:10},
   {t:'Baue dein Holzhaus',h:'Rundum Wände, Dach und eine Tür von der Werkbank. Innen mindestens 2×2 Felder und 2 hoch. Form frei!',k:'house',n:1,xp:35,c:40},
   {t:'Baue eine Hacke',h:'Tippe auf deine Werkbank, Bereich „Werkzeug“.',k:'tool:hoe',n:1,xp:6,c:5},
-  {t:'Säe 6 Weizen',h:'„Feld“ wählen, auf Gras tippen. Oder halten und ziehen für eine ganze Reihe.',k:'sow',n:6,xp:8,c:5},
+  {t:'Säe 6 Weizen',h:'Unter „Bauen“ auf „Feld“ tippen, dann auf Gras. Oder halten und ziehen für eine ganze Reihe.',k:'sow',n:6,xp:8,c:5},
   {t:'Ernte 6 Weizen',h:'Mit der Hand über reifen Weizen wischen.',k:'harvest',n:6,xp:10,c:10},
   {t:'Liefere einen Auftrag',h:'Öffne „Aufträge“.',k:'order',n:1,xp:12,c:15},
   {t:'Richte ein Schlafzimmer ein',h:'Tippe auf „Häuser“, dann auf „Einrichten“. Nötig: Bett, Teppich und Stuhl.',k:'room:bed',n:1,xp:25,c:30},

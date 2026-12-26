@@ -351,6 +351,7 @@ function act(p){       // einzelnes Antippen
   if(tool==='build'&&h.b===B.bench&&!deco)return useBench(h.x,h.z);
   if(tool==='build'){if(S.st[i]&&!h.over&&h.f[1]!==1)return station(i);if(sel.build==='hive')return hangHive(h);if(h.over)return; let[x,y,z]=[h.x+h.f[0],h.y+h.f[1],h.z+h.f[2]];if(FLORA.has(at(h.x,h.y+1,h.z))&&h.f[1]===1)y=h.y+1;if(buildUp(x,y,z,h.f))return;place(x,y,z,false,h.f);return}
   if(tool==='field')return field(h);
+  if(tool==='weapon')return;
   if(tool==='mine'){return queue(h)}
   if(S.st[i])return station(i);
   if(h.b===B.chest)return openChest(h);
