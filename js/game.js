@@ -212,15 +212,16 @@ function queue(h,sure){
   if(h.b===B.bench&&!sure){if($('#shade').hidden)sheet('Werkbank abbauen?',`<div class="yn">${btn('ja','','Ja',0,'big')}${btn('nein','','Nein',0,'alt big')}</div>`,d=>{closeSheet();if(d==='ja')queue(h,true)},null);return}
   h.k=k;h.T=h.tree||h.b>=B.gtWillow&&h.b<=B.gtPalm?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
 }
-/* ---------- Oben steht kurz, was gerade abgebaut wurde. Mehrmals dasselbe zählt zusammen ---------- */
-let loot=null,gotT,gotN='',gotL={};const gotBox=document.createElement('div');gotBox.id='got';gotBox.setAttribute('role','status');$('#tip').after(gotBox);
+/* ---------- Oben steht kurz, was gerade abgebaut wurde. Dasselbe hintereinander nur beim ersten Mal, Verschiedenes untereinander ---------- */
+let loot=null,gotN='',gotAt=0;const gotBox=document.createElement('div');gotBox.id='got';gotBox.setAttribute('role','status');$('#tip').after(gotBox);
 function mined(name,fn){
   if(loot)return fn();loot={};let r,l;try{r=fn()}finally{l=loot;loot=null}
   const k=Object.keys(l);if(!k.length)return r;
-  if(name!==gotN||!gotBox.classList.contains('on')){gotN=name;gotL={}}for(const i of k)gotL[i]=(gotL[i]||0)+l[i];
-  const a=Object.keys(gotL),one=a.length===1&&ITEMS[a[0]].n===name;
-  gotBox.innerHTML=(one?'':`<b>${name}</b>`)+a.map(i=>`<span>${img(i)}${one?`<b>${name}</b>`:ITEMS[i].n} +${gotL[i]}</span>`).join('');
-  gotBox.classList.add('on');clearTimeout(gotT);gotT=setTimeout(()=>gotBox.classList.remove('on'),2200);return r}
+  const again=name===gotN&&now()-gotAt<60000;gotN=name;gotAt=now();if(again)return r;   // nach einer Minute Pause wieder zeigen
+  const one=k.length===1&&ITEMS[k[0]].n===name,d=document.createElement('div');d.dataset.n=name;
+  d.innerHTML=(one?'':`<b>${name}</b>`)+k.map(i=>`<span>${img(i)}${one?`<b>${name}</b>`:ITEMS[i].n} +${l[i]}</span>`).join('');
+  for(const o of[...gotBox.children])if(o.dataset.n===name)o.remove();
+  gotBox.append(d);while(gotBox.children.length>3)gotBox.firstChild.remove();setTimeout(()=>d.remove(),2400);return r}
 const RAW={[B.grass]:'Gras',[B.farm]:'Acker',[B.coal]:'Kohle',[B.iron]:'Eisen',[B.stone]:'Stein',[B.tuft]:'Wilder Weizen',[B.hemp]:'Vogelhanf',[B.doorTop]:'Tür'};
 const rawName=b=>RAW[b]||(b>=B.gstem&&b<=B.gtPalm?'Glitzerbaum':(ITEMS[isOrb(b)?orbItem(b):NAME[b]]||{}).n||'Abgebaut');
 const treeName=t=>{const k=treeKind(t),b=old(t.x,t.z)?0:bio(t.x,t.z);return k?['','Tanne','Birke','Apfelbaum','Riesenpilz'][k]:b===4?'Kirschbaum':b===8?'Herbstbaum':'Laubbaum'};
