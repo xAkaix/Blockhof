@@ -39,13 +39,25 @@ function setView(on){
   if(on){ // freien Platz in der Nähe suchen
     let best=null;for(let r=0;r<6&&!best;r++)for(let a=-r;a<=r&&!best;a++)for(let c=-r;c<=r&&!best;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=Math.floor(pos.x)+a+.5,z=Math.floor(pos.z)+c+.5,y=standY(x,z,Math.round(pos.y));if(y!=null&&!blocked(x,y,z))best=[x,y,z]}
     if(!best){let y=9;while(y<H&&blocked(pos.x,y,pos.z))y++;best=[pos.x,y,pos.z]}
-    [F.x,F.y,F.z]=best;F.eye=F.y+1.5;F.vy=0;F.yaw=C.yaw;F.pitch=-.15;
+    [F.x,F.y,F.z]=best;F.eye=F.y+1.5;F.vy=0;F.base=Math.floor(F.y+.01);rise=null;F.yaw=C.yaw;F.pitch=-.15;
     if(!S.stats['seen:fp']){S.stats['seen:fp']=1;tip('Links laufen, rechts wischen zum Umsehen. Mit dem gelben Auge kommst du zurück.')}
   }else{C.x=F.x;C.z=F.z;C.y=9;C.yaw=F.yaw;pos.path=null;pos.x=pos.tx=F.x;pos.z=pos.tz=F.z;pos.lx=null;offRoof();C.x=pos.x;C.z=pos.z;if(OPEN!=null){markDoor(OPEN);OPEN=null}}
   arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',on);fit();stickDraw();
 }
 const markDoor=i=>{const[x,,z]=cellOf(i);dirty.add(parcel(x,z))};
 function jump(){if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
+
+// Sich nach oben bauen: springen und den Block unter die Füße setzen. Tippt man zu früh, wartet der Block, bis man hoch genug ist.
+// Unter der Erde geht das auch auf fremdem Land, damit man überall wieder herauskommt.
+let rise=null,climbing=false;
+function buildUp(x,y,z,f){
+  const b=ITEMS[sel.build]?.b,Y=F.base;if(!fp||!opaque(b)||x!==Math.floor(F.x)||z!==Math.floor(F.z)||y<Y||y>Y+2||!free(at(x,Y,z)))return false;
+  if(F.ground||F.wet){if(f[1]!==1)return false;
+    if(blocked(F.x,Y+1,F.z)){tip('Über dir ist zu wenig Platz. Bau zuerst einen Block über dir ab.');return true}jump()}
+  rise=[x,Y,z];return true}
+function riseTick(){
+  if(F.ground||F.wet)F.base=Math.floor(F.y+.01);if(!rise)return;const[x,y,z]=rise;
+  if(F.y>=y+1){rise=null;climbing=true;place(x,y,z);climbing=false}else if(F.ground&&F.vy<=0)rise=null}
 
 function fpTick(dt){
   // Bewegung
@@ -61,6 +73,7 @@ function fpTick(dt){
   let ny=F.y+F.vy*dt;F.ground=false;
   if(blocked(F.x,ny,F.z)){if(F.vy<=0){ny=Math.floor(ny+.01)+1;if(blocked(F.x,ny,F.z))ny=F.y;F.ground=true}else ny=F.y;F.vy=0}
   F.y=Math.max(1-DEEP,ny);if(blocked(F.x,F.y,F.z)){let y=Math.ceil(F.y);while(y<H&&blocked(F.x,y,F.z))y++;F.y=y}
+  riseTick();
   F.eye+=(F.y+1.5-F.eye)*Math.min(1,dt*(F.ground?14:40));
   if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);
   Object.assign(pos,{x:F.x,z:F.z,tx:F.x,tz:F.z,y:F.y,gy:F.y});C.x=F.x;C.z=F.z;

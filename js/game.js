@@ -246,7 +246,7 @@ function place(x,y,z,quiet,face){
     const want=face&&l.find(o=>ORB[o].every((q,i)=>q===-face[i]||(!q&&!face[i])));b=want&&ok(want)?want:l.find(ok);
     if(!b){if(!quiet)tip('Eine Leuchtkugel braucht Boden, Wand oder Decke zum Festhalten.');return false}
     if(isOrb(at(x,y,z))){if(!quiet)tip('Hier leuchtet schon eine Kugel.');return false}}
-  if(!owned(x,z)){if(!quiet){tip('Bauen geht nur auf deinem eigenen Land.');snd('no')}return false}
+  if(!owned(x,z)&&!(climbing&&y<=ground(x,z).h)){if(!quiet){tip('Bauen geht nur auf deinem eigenen Land.');snd('no')}return false}
   if(!have(k)){if(!quiet){tip(`Keine ${ITEMS[k].n} mehr. Unter „Herstellen“ gibt es Nachschub.`);snd('no')}return false}
   if(wild(at(x,y,z))){if(!quiet){tip('Hier steht ein Baum im Weg. Fälle ihn zuerst mit der Hand.');snd('no')}return false}
   if(fp&&y>ground(x,z).h&&checkBelow()){if(!quiet){tip('Du bist unter der Erde. Oben bauen geht erst, wenn du wieder oben bist.');snd('no')}return false}
@@ -320,7 +320,7 @@ function act(p){       // einzelnes Antippen
   benchGo=false;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
   const i=idx(h.x,h.y,h.z);
-  if(tool==='build'){if(S.st[i]&&!h.over&&h.f[1]!==1)return station(i);if(sel.build==='hive')return hangHive(h);if(h.over)return; let[x,y,z]=[h.x+h.f[0],h.y+h.f[1],h.z+h.f[2]];if(FLORA.has(at(h.x,h.y+1,h.z))&&h.f[1]===1)y=h.y+1;place(x,y,z,false,h.f);return}
+  if(tool==='build'){if(S.st[i]&&!h.over&&h.f[1]!==1)return station(i);if(sel.build==='hive')return hangHive(h);if(h.over)return; let[x,y,z]=[h.x+h.f[0],h.y+h.f[1],h.z+h.f[2]];if(FLORA.has(at(h.x,h.y+1,h.z))&&h.f[1]===1)y=h.y+1;if(buildUp(x,y,z,h.f))return;place(x,y,z,false,h.f);return}
   if(tool==='field')return field(h);
   if(tool==='mine'){return queue(h)}
   if(S.st[i])return station(i);
