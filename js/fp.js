@@ -13,7 +13,7 @@ function mineGap(h){const t=wild(h.b)&&treeAt(h.x,h.y,h.z);return gap(t?{x:t.x,y
 // Abgetragene Hügel zählen nicht, weil dort ringsum offen ist.
 function under(x,y,z,deep=2){
   const X=Math.floor(x),Y=Math.round(y),Z=Math.floor(z);if(!inW(X,Z)||ground(X,Z).h+1-Y<deep)return false;
-  for(let h=Y+1;h<H;h++)if(NATUR.has(at(X,h,Z)))return true;
+  for(let h=Y+1;h<H;h++)if(NATUR.has(at(X,h,Z))||at(X,h,Z)===B.sstein)return true;
   let n=0;for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])over:for(let k=1;k<=4;k++)for(let h=Y+1;h<Math.max(Y+2,9);h++)if(NATUR.has(at(X+a*k,h,Z+c*k))){n++;break over}   // auch die Decke einer Höhle neben dem Schacht zählt
   return n>=6}
 let below=false;

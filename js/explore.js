@@ -5,17 +5,19 @@ const far=new Map, farOld=new Set, avg={};
 function tone(t){if(avg[t])return avg[t];const i=T[t],d=ax.getImageData(i%TC*PX,(i/TC|0)*PX,PX,PX).data;let r=0,g=0,b=0,n=0;for(let k=0;k<d.length;k+=4)if(d[k+3]>9){r+=d[k];g+=d[k+1];b+=d[k+2];n++}return avg[t]=[r/n/255,g/n/255,b/n/255]}
 function farParcel(p){
   const m=new Plain,[a,c]=pxz(p),X=a*P,Z=c*P,hs=new Int8Array(324),bs=new Uint8Array(324);
-  for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=5;bs[k]=B.sand;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if((b&&b!==B.water&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
+  for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=5;bs[k]=B.sand;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if((b&&b!==B.water&&CUBE[b]&&!wild(b)&&!(b===B.rsand&&y>GH[col(wx,wz)]&&BOGC.has(col(wx,wz)))))break}hs[k]=y;bs[k]=b}
   const quad=(v,n,col,l)=>{const b=m.p.length/3;for(const q of v){m.p.push(...q);m.n.push(...n);m.u.push(0,0);m.c.push(col[0]*l,col[1]*l,col[2]*l);m.lit.push(1,0,0,0);m.rn.push(0)}m.i.push(b,b+1,b+2,b,b+2,b+3)};
   for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=b===B.grass&&waldG(X+x,Z+z)?WCUBE:b===B.stone&&hs[k]>7&&GB[col(X+x,Z+z)]===2?FCUBE:CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
-    if(b===B.snow&&snOk(wx,wz)===hs[k]){const w=tone('snow'),f=tone('fels');snowFaces(wx,wz,hs[k],Q=>quad(Q,snN(wx+.5|0,wz+.5|0,hs[k]),w,1),(p,q,u,v,n)=>{const deep=!(snOk(wx+n[0],wz+n[2])>=hs[k]-1),low=deep?Math.max(-6,Math.min(u,(inW(wx+n[0],wz+n[2])?topH(wx+n[0],wz+n[2]):5)+.5)):0;quad([p,[p[0],deep?low:u,p[2]],[q[0],deep?low:v,q[2]],q],n,deep?f:w,.95)});continue}
+    if((b===B.snow||b===B.sand)&&snOk(wx,wz)===hs[k]){const du=b===B.sand,w=tone(du?'dune':'snow'),f=tone(du?'sand':'fels');snowFaces(wx,wz,hs[k],Q=>quad(Q,snN(wx+.5|0,wz+.5|0,hs[k]),w,1),(p,q,u,v,n)=>{const deep=!(snOk(wx+n[0],wz+n[2])>=hs[k]-1),low=deep?Math.max(-6,Math.min(u,(inW(wx+n[0],wz+n[2])?topH(wx+n[0],wz+n[2]):5)+.5)):0;quad([p,[p[0],deep?low:u,p[2]],[q[0],deep?low:v,q[2]],q],n,deep?f:w,.95)});continue}
     quad([[wx,y,wz],[wx,y,wz+1],[wx+1,y,wz+1],[wx+1,y,wz]],[0,1,0],tone(t[0]),l);
     for(const[dx,dz,v]of[[1,0,[[1,0],[1,1]]],[-1,0,[[0,1],[0,0]]],[0,1,[[1,1],[0,1]]],[0,-1,[[0,0],[1,0]]]]){const o=k+dz*18+dx,w=hs[o]+(bs[o]===B.water?.86:1);if(w>=y)continue;const col=b===B.grass?tone('dirt'):tone(t[2]||t[0]);
       // Wand vom tieferen Nachbarn bis zur eigenen Kante
       const[A,D]=v;quad([[wx+A[0],w,wz+A[1]],[wx+A[0],y,wz+A[1]],[wx+D[0],y,wz+D[1]],[wx+D[0],w,wz+D[1]]],[dx,0,dz],col,.86)}}
   for(const t of S.trees)if(t.x>=X&&t.z>=Z&&t.x<X+P&&t.z<Z+P)farTree(m,t);
+  if(bogOn&&p===parcel(...BOGEN))for(let i=0;i<=16;i++){const a=i/16*Math.PI;m.add('lo',i%2?'#b8643c':'#c4744a',BOGEN[0]+Math.cos(a)*7.4,8+Math.sin(a)*8.9,BOGEN[1]+.5,1.75,1.75,1.5+1.2*(1-Math.sin(a)))}
   return m.geo()}
 function farTree(m,t){const x=t.x+.5,z=t.z+.5,b=old(t.x,t.z)?0:bio(t.x,t.z),r=hash(t.x,t.z,5),T_=t.y+t.h;m.add('blade','#9c6b45',x,t.y+t.h*.5,z,.3,t.h+1,.3);
+  if(b===3){for(let i=0;i<5;i++)m.add('blade','#5f9a45',x+Math.cos(i*1.257)*.9,T_+.9,z+Math.sin(i*1.257)*.9,.35,2.1,.35,Math.sin(i*1.257)*1.2,-Math.cos(i*1.257)*1.2);return}
   if(b===6)return m.add('lo',['#e0604c','#c98ac0','#e8953f'][r*3|0],x,T_+.6,z,2.2,1.1,2.2);
   if(t.h>9){m.add('blade','#5f432e',x,t.y+t.h*.5,z,1.3,t.h+2,1.3);return m.add('lo','#478640',x,T_+.6,z,4.3,2.7,4.3)}
   if(b===1&&r<.75)return m.add('blade','#2f6a48',x,t.y+t.h*.5+2.6,z,2,t.h+3.4,2);
@@ -109,7 +111,7 @@ function nearBuilt(x,y,z,r,h){for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(inW
 function regrow(){for(let i=S.regrow.length;i--;){const[x,y,z,h,e]=S.regrow[i];if(e>now()||Math.hypot(x-pos.x,z-pos.z)<9)continue;S.regrow.splice(i,1);if(nearBuilt(x,y,z,h?3:2,h?h+3:2)){S.regrow.push([x,y,z,h,now()+600000]);continue}
   if(!h){const u=BASE[idx(x,y,z)];if(BERRY[u]){if(at(x,y,z)===BERRY[u])set(x,y,z,u);continue}   // Beeren reifen nach
     if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.tuft,B.sun,B.cep,B.chant].includes(BASE[idx(x,y,z)])&&[B.grass,B.dirt].includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf, wilder Weizen und Sonnenblumen
-  if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<(t.h>9||h>9?5:2)))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
+  if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow,...bio(x,z)===3?[B.sand]:[]].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<(t.h>9||h>9?5:2)))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
 
 /* ---------- Karte ---------- */
 function mapSheet(){
@@ -119,7 +121,7 @@ function mapSheet(){
   const c=$('#map canvas'),g=c.getContext('2d'),im=g.createImageData(N,N),D=im.data,seen=new Set(S.seen);S.land.forEach(p=>seen.add(p));
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){const i=col(x,z)*4,k=GB[i/4],h=GH[i/4];let q;
     if(!seen.has(parcel(x,z)))q=((x+z)>>2&1)?[222,190,136]:[217,184,127];
-    else{const w=h<WATER,b=at(x,h,z);q=w?[98,198,221]:(b===B.sand?[243,223,168]:b===B.ice?[176,222,244]:b===B.snow?[238,244,250]:b===B.stone||b===B.coal||b===B.iron?[174,180,189]:[parseInt(BIO[k].c.slice(1,3),16),parseInt(BIO[k].c.slice(3,5),16),parseInt(BIO[k].c.slice(5),16)]);
+    else{const w=h<WATER,b=at(x,h,z);q=w?[98,198,221]:(b===B.sand?[243,223,168]:b===B.ice?[176,222,244]:b===B.rsand?[196,112,70]:b===B.sstein?[226,196,140]:b===B.snow?[238,244,250]:b===B.stone||b===B.coal||b===B.iron?[174,180,189]:[parseInt(BIO[k].c.slice(1,3),16),parseInt(BIO[k].c.slice(3,5),16),parseInt(BIO[k].c.slice(5),16)]);
       const s=w?1:Math.min(1.1,Math.max(.72,.92+(h-ground(x-1,z-1).h)*.09));q=q.map(v=>v*s);const t=topOf(x,z);if(t>h&&!w)q=[150,96,60]}
     D[i]=q[0];D[i+1]=q[1];D[i+2]=q[2];D[i+3]=255}
   g.putImageData(im,0,0);
