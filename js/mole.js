@@ -21,7 +21,7 @@ function moleHole(x,z){const X=Math.floor(x),Z=Math.floor(z),y=topOf(X,Z);for(le
 function moleSpot(a){const[x,y,z]=youAt(),home=owned(x,z);let b=null,bd=1e9;for(let k=0;k<(home?90:40);k++){const w=Math.random()*6.28,d=home?3+Math.random()*16:3.4+Math.random()*(2.6+k*.08),X=x+Math.sin(w)*d,Z=z+Math.cos(w)*d;if(!moleHole(X,Z)||Math.abs(floorAt(X,Z)-y)>3)continue;if(a&&Math.hypot(X-a.x,Z-a.z)<2.6)continue;if(!home)return[X,Z];const D=d+Math.random()*4;if(D<bd){bd=D;b=[X,Z]}}return b}
 function newMole(){const g=moleSpot();if(!g)return null;const[x,,z]=youAt();let s=null;for(let k=0;k<30&&!s;k++){const w=Math.random()*6.28,d=9+Math.random()*5,X=x+Math.sin(w)*d,Z=z+Math.cos(w)*d;if(molePass(X,Z))s=[X,Z]}if(!s)s=g;
   const a={m:moleMesh(),x:s[0],z:s[1],y:floorAt(...s),st:'run',t:0,go:g,w:Math.random()*9,yaw:0,drop:0,n:0,thr:0,i:Math.random()*9};scene.add(a.m);moles.push(a);return a}
-function dropMole(a){const i=moles.indexOf(a);if(i<0)return;moles.splice(i,1);scene.remove(a.m)}
+function dropMole(a){const i=moles.indexOf(a);if(i<0)return;noHearts(a);moles.splice(i,1);scene.remove(a.m)}
 function throwEarth(a){const[x,y,z]=youAt(),s=Math.sin(a.yaw),c=Math.cos(a.yaw),X=a.x+s*.4,Y=a.y+1.9*MOLZ,Z=a.z+c*.4,T=Math.max(.5,Math.hypot(x-X,z-Z)/8),m=new THREE.Mesh(clodGeo,earthMat);
   m.position.set(X,Y,Z);m.castShadow=true;scene.add(m);blobs.push({m,v:new THREE.Vector3((x-X)/T,(y+1-Y)/T+4.5*T,(z-Z)/T),t:0,f:0,earth:1});fume(X,Y,Z,4,{t:.4,z:.2,c:EARTHC});snd('dig')}
 const earthPuff=(a,n)=>fume(a.x,a.y+.2,a.z,n,{r:.8,v:1.1,t:.7,z:.28,c:EARTHC});

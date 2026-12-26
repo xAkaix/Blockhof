@@ -9,7 +9,7 @@ function monMesh(){const g=new THREE.Group;g.P=monGeo.map((q,i)=>{const o=new TH
 // Schwefelwolken: weiche gelbe Tupfer
 const fumeTex=skyTex(64,(g,n)=>{const r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.5,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,n,n)});
 for(let i=0;i<48;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fumeTex,transparent:true,depthWrite:false}));s.visible=false;s.renderOrder=5;scene.add(s);fumes.push({s,t:0,d:1,v:new THREE.Vector3,z:.3})}
-function fume(x,y,z,n,o={}){for(let i=0;i<n;i++){const f=fumes[fumeI++%48],q=o.r||.25,w=o.v||.6;f.s.position.set(x+(Math.random()-.5)*q,y+(Math.random()-.5)*q,z+(Math.random()-.5)*q);f.v.set((Math.random()-.5)*w*2,(Math.random()-.2)*w,(Math.random()-.5)*w*2);f.t=f.d=(o.t||.8)*(.7+Math.random()*.5);f.z=(o.z||.4)*(.7+Math.random()*.6);f.s.material.color.set((o.c||['#f4dd3a','#d8d23c','#fff07a'])[i%3]);f.s.visible=true}}
+function fume(x,y,z,n,o={}){for(let i=0;i<n;i++){const f=fumes[fumeI++%48],q=o.r||.25,w=o.v||.6;f.s.position.set(x+(Math.random()-.5)*q,y+(Math.random()-.5)*q,z+(Math.random()-.5)*q);f.v.set((Math.random()-.5)*w*2,(Math.random()-.2)*w,(Math.random()-.5)*w*2);f.t=f.d=(o.t||.8)*(.7+Math.random()*.5);f.z=(o.z||.4)*(.7+Math.random()*.6);f.s.material.color.set((o.c||['#f4dd3a','#d8d23c','#fff07a'])[i%3]);if(o.c)f.s.material.color.multiplyScalar(.5+.5*sky.day);f.s.visible=true}}
 const blobGeo=new THREE.SphereGeometry(.15,12,10),blobMat=new THREE.MeshLambertMaterial({color:'#ffe03a',emissive:'#a88a10'});
 const hitBox=document.createElement('div');hitBox.id='schwefel';view.after(hitBox);
 
@@ -23,7 +23,7 @@ function newMonster(){const[x,y,z]=youAt(),f=fp?Math.atan2(-Math.sin(F.yaw),-Mat
   for(let k=0;k<40;k++){const w=f+(Math.random()-.5)*(fp?1.6+k*.2:6.28),d=7+Math.random()*(4+k*.3),X=x+Math.sin(w)*d,Z=z+Math.cos(w)*d;for(const h of[1.8,3,4.5])if(monFit(X,y+h,Z)){
     const m=monMesh();scene.add(m);const a={m,x:X,y:y+h,z:Z,vx:0,vz:0,age:0,spit:3+Math.random()*1.5,side:Math.random()<.5?1:-1,i:Math.random()*9,puff:0,yaw:Math.atan2(x-X,z-Z)};m.scale.setScalar(.01);m.position.set(X,y+h,Z);monsters.push(a);return a}}
   return null}
-function popMonster(a){const i=monsters.indexOf(a);if(i<0)return;monsters.splice(i,1);scene.remove(a.m);fume(a.x,a.y,a.z,14,{r:1.1,v:1.6,t:.6,z:.3,c:['#cfe9ff','#f7d3ee','#d6f7df']});snd('pop')}
+function popMonster(a){const i=monsters.indexOf(a);if(i<0)return;noHearts(a);monsters.splice(i,1);scene.remove(a.m);fume(a.x,a.y,a.z,14,{r:1.1,v:1.6,t:.6,z:.3,c:['#cfe9ff','#f7d3ee','#d6f7df']});snd('pop')}
 function spitAt(a){const[x,y,z]=youAt(),s=Math.sin(a.yaw),c=Math.cos(a.yaw),X=a.x+s*MONR,Y=a.y-.25,Z=a.z+c*MONR,T=Math.max(.65,Math.hypot(x-X,z-Z)/7.5),m=new THREE.Mesh(blobGeo,blobMat);
   m.position.set(X,Y,Z);scene.add(m);blobs.push({m,v:new THREE.Vector3((x-X)/T,(y+.9-Y)/T+4.5*T,(z-Z)/T),t:0,f:0});fume(X,Y,Z,5,{t:.5,z:.3})}
 function splat(b){const p=b.m.position;fume(p.x,p.y,p.z,9,b.earth?{r:.4,v:1.3,t:.7,z:.3,c:EARTHC}:{r:.5,v:1,t:1.1,z:.55});scene.remove(b.m);blobs.splice(blobs.indexOf(b),1)}
@@ -33,7 +33,7 @@ function monsterTick(dt,t){
   const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro,home=owned(x,z),safe=home||roofed(x,y+1,z);
   if(!night||below){monNext=night?6:4;for(const a of monsters.slice())popMonster(a)}
   else if(!calm&&monsters.length<MONMAX&&(monNext-=dt)<=0)monNext=newMonster()?70+Math.random()*50:4;
-  for(const a of monsters.slice()){const X=x-a.x,Z=z-a.z,D=Math.hypot(X,Z)||1;if(D>30){monsters.splice(monsters.indexOf(a),1);scene.remove(a.m);monNext=Math.min(monNext,8);continue}
+  for(const a of monsters.slice()){const X=x-a.x,Z=z-a.z,D=Math.hypot(X,Z)||1;if(D>30){noHearts(a);monsters.splice(monsters.indexOf(a),1);scene.remove(a.m);monNext=Math.min(monNext,8);continue}
     if(monBan(a.x,a.y,a.z)){popMonster(a);continue}   // Land gekauft oder überbaut
     a.age+=dt;
     // Schweben: auf Abstand herankommen und langsam umkreisen
