@@ -118,7 +118,7 @@ function deliver(p){bring=null;pos.path=null;pos.tx=pos.x;pos.tz=pos.z;let used=
   for(const a of led()){if(!p[KIND[a.k].stall]){tip(noStall(a.k));continue}if(used+KIND[a.k].room>p.room){snd('no');tip(`Hier ist kein Platz mehr. ${KIND[a.k].need} Mach das Gehege größer.`);break}
     used+=KIND[a.k].room;const cs=[...p.cells],[c,h]=cs[Math.random()*cs.length|0],[b]=nearCell(p,a.x,a.z),[X,Z]=unCol(c);a.x=b[0];a.y=b[1];a.z=b[2];a.tx=X+.5;a.tz=Z+.5;a.w=0;a.r.l=0;a.pen=p;a.r.x=a.x;a.r.y=a.y;a.r.z=a.z;a.hx=a.x;a.hz=a.z;
     if(!a.r.t){a.r.t=1;stat('tame:'+a.k);addXP(8)}snd(KIND[a.k].snd);n++;last=a}
-  pensV=-1;if(n){floaty('heart','',[last.x,last.y+1.7,last.z]);tip(n>1?'Willkommen zu Hause! Tippe die Tiere an, um sie zu füttern.':`${KIND[last.k].your} wohnt jetzt hier. Antippen zum Füttern.`)}save()}
+  pensV=-1;if(n){floaty('heart','',[last.x,last.y+1.7,last.z]);tip(n>1?'Willkommen zu Hause! Antippen zum Füttern, gedrückt halten für Infos.':`${KIND[last.k].your} wohnt jetzt hier. Antippen zum Füttern, gedrückt halten für Infos.`)}save()}
 
 /* ---------- Anbinden und Freilassen ---------- */
 const isPost=([x,y,z])=>{const b=at(x,y,z);return b===B.fence||b===B.gate||wild(b)}, tiedAt=(x,y,z)=>S.herd.some(r=>r.l===2&&r.b[0]===x&&r.b[2]===z&&Math.abs(r.b[1]-y)<8);
@@ -161,11 +161,14 @@ function shear(a,P3){
   tip(`Geschoren! Du bekommst ${n} Schafwolle. Füttere das Schaf, dann wächst neue.`);save()}
 const heartsOf=k=>KIND[k].hearts||HEARTS;
 const foodOf=k=>KIND[k].eat.find(([f,n])=>have(f)>=n);
+// Lange drücken zeigt die Infos, kurzes Tippen füttert und sammelt ein
+const HOLD_=400;
+function holdAnimal(a){if(!a?.r||a.dead||!animals.includes(a)||!$('#shade').hidden)return false;navigator.vibrate?.(15);if(a.r.l)tapAnimal(a);else animalSheet(a);return true}
 function tapAnimal(a){
   if(!a.r)return catchWild(a);if(a.r.l)return a.r.l===2?tiedSheet(a):ropeSheet(a);
   const r=a.r,K=KIND[a.k],P3=[a.x,a.y+K.h+.3,a.z];let m=mood(r);
   if(m==='baby')return tip(`Noch ganz klein. Erwachsen in ${clock(r.g-now())}.`);
-  if(m==='busy')return animalSheet(a);
+  if(m==='busy')return floaty(K.fluff?K.eat[K.eat.length-1][0]:K.out,'in '+clock(r.e-now()),P3);
   if(K.fluff&&m==='ready')return shear(a,P3);
   const got=m==='ready';if(got){r.e=0;give(K.out,1,P3);addXP(K.xp);snd('pop')}
   const f=foodOf(a.k);if(!f){if(!got){snd('no');tip(`${K.your} hat Hunger. Zum Füttern brauchst du ${foodT(K)}.`)}return}
@@ -181,7 +184,7 @@ function breed(a){const w=whyNot(a);if(w)return tip(w);const K=KIND[a.k],b=penMa
   a.r.n=0;b.r.n=Math.max(0,b.r.n-(K.hearts?1:2));let n=0;while(n<(K.litter||1)&&(!n||!whyNot(a))){n++;const r={k:a.k,c:Math.random()<.5?a.c:b.c,x:a.x,y:a.y,z:a.z,e:0,n:0,g:now()+K.grow*1000,l:0,t:1,a:0};if(K.fluff)r.wool=1;S.herd.push(r);const c=ownAnimal(r);c.pen=a.pen;stat('born')}
   addXP(10);snd('level');for(let i=0;i<3;i++)setTimeout(()=>floaty('heart','',[a.x+(i-1)*.5,a.y+K.h,a.z]),i*180);tip(n>1?'Zwei Ferkel sind geboren!':K.baby);save()}
 function animalSheet(a){const r=a.r,K=KIND[a.k],m=mood(r);if(!S.herd.includes(r)||r.l)return closeSheet();const w=whyNot(a);
-  sheet(K.n,`<div class="row">${img(K.out)}<div><b>${ITEMS[K.out].n}</b><small>${K.fluff&&m!=='ready'?`${K.meter} ${r.wool||0} von ${K.fluff}. `:''}${m==='busy'?`${K.fluff?'Wieder hungrig in':'in'} <span data-e="${r.e}">${clock(r.e-now())}</span>`:m==='ready'?K.fluff?K.full:'fertig zum Einsammeln':`Hat Hunger: ${foodT(K)}`}</small></div>${m==='busy'?'':btn('do','',m==='ready'?K.fluff?K.take:'Nehmen':'Füttern',m==='hungry'&&!foodOf(a.k))}</div>
+  sheet(K.n,`<div class="row">${img(K.out)}<div><b>${ITEMS[K.out].n}</b><small>${K.fluff&&m!=='ready'?`${K.meter} ${r.wool||0} von ${K.fluff}. `:''}${m==='busy'?`${K.fluff?'Wieder hungrig in':'in'} <span data-e="${r.e}">${clock(r.e-now())}</span>`:m==='baby'?`Noch klein. Erwachsen in <span data-e="${r.g}">${clock(r.g-now())}</span>`:m==='ready'?K.fluff?K.full:'fertig zum Einsammeln':`Hat Hunger: ${foodT(K)}`}</small></div>${m==='busy'||m==='baby'?'':btn('do','',m==='ready'?K.fluff?K.take:'Nehmen':'Füttern',m==='hungry'&&!foodOf(a.k))}</div>
    <div class="row">${img('heart')}<div><b>Nachwuchs</b><small>${w||`Noch ${heartsOf(a.k)-r.n}-mal füttern.${K.eat[1]?` ${ITEMS[K.eat[0][0]].n} zählt doppelt.`:''}`}</small><div class="pips">${Array.from({length:heartsOf(a.k)},(_,i)=>`<i class="${i<r.n?'on':''}"></i>`).join('')}</div></div></div>
    ${K.life&&m!=='baby'?`<p>${(q=>q<2?'Schon sehr alt, bald verpufft es.':`Bleibt noch etwa ${q} Spielminuten bei dir.`)(Math.ceil((K.life-(r.a||0))/60))}</p>`:''}${a.pen?`<p>Gehege: ${penUsed(a.pen)} von ${a.pen.room} Plätzen belegt.</p>`:'<p>Kein geschlossenes Gehege. Zäun das Tier ein, dann gibt es Nachwuchs.</p>'}${S.tools.rope?btn('rope','','Ans Seil nehmen',led().length>=LEASH,'alt big'):''}`,
    d=>{if(d==='do'){tapAnimal(a);if(redraw?.id==='tier')animalSheet(a)}if(d==='rope'){r.l=1;a.pen=null;pensV=-1;closeSheet();tip(`${K.your} folgt dir. Tippe in ein Gehege, um es dort zu lassen.`.replace('um es','um das Tier'))}},view_('tier',()=>animalSheet(a)))}

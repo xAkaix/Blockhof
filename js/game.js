@@ -392,6 +392,7 @@ view.addEventListener('pointerdown',e=>{
   view.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:ex(e),y:ey(e)});clearTimeout(hold);
   if(pts.size>1){g={multi:1};return}
   const p=e.button===2?null:pick(ex(e),ey(e));g={x:ex(e),y:ey(e),p,rot:e.button===2,seen:new Set};
+  if(p?.a?.r)hold=setTimeout(()=>{if(g&&!g.moved&&!g.multi&&holdAnimal(p.a))g.started=1},HOLD_);
   if(p?.h&&owned(p.h.x,p.h.z)){const c=S.crops[idx(p.h.x,p.h.y,p.h.z)];if(tool==='field'&&(S.tools.hoe||sel.field==='sapling')&&p.h.b===B.farm)g.paint=1;
     if(tool==='field'&&(p.h.b===B.grass||p.h.b===B.dirt))hold=setTimeout(()=>{if(!g||g.moved||g.multi)return;g.paint=g.started=1;paint(g.x,g.y);navigator.vibrate?.(15)},280);if(tool==='hand'&&c&&stage(c)===2)g.paint=1;
     if(tool==='build'&&sel.build!=='hive'&&!TALL.has(p.h.b))hold=setTimeout(()=>{if(!g||g.moved||g.multi)return;const h=p.h,y=h.y+h.f[1];if(place(h.x+h.f[0],y,h.z+h.f[2],false,h.f)){g.plane=y;g.paint=g.started=1;navigator.vibrate?.(15)}},280)}
