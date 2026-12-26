@@ -269,8 +269,8 @@ function place(x,y,z,quiet,face){
     const want=face&&l.find(o=>ORB[o].every((q,i)=>q===-face[i]||(!q&&!face[i])));b=want&&ok(want)?want:l.find(ok);
     if(!b){if(!quiet)tip('Eine Leuchtkugel braucht Boden, Wand, Decke oder einen Baum zum Festhalten.');return false}
     if(isOrb(at(x,y,z))){if(!quiet)tip('Hier leuchtet schon eine Kugel.');return false}}
-  // Blöcke, Möbel, Werkbank und Licht gehen überall, nur Ställe, große Gebäude und Maschinen brauchen eigenes Land
-  if(!owned(x,z)&&(SIZE[b]||MAKE[k])){if(!quiet){tip(`${ITEMS[k].n}: Das geht nur auf deinem eigenen Land.`);snd('no')}return false}
+  // Blöcke, Möbel, Werkbank, Herd und Licht gehen überall, nur Ställe, große Gebäude und Maschinen brauchen eigenes Land
+  if(!owned(x,z)&&(SIZE[b]||MAKE[k]&&b!==B.stove)){if(!quiet){tip(`${ITEMS[k].n}: Das geht nur auf deinem eigenen Land.`);snd('no')}return false}
   if(!have(k)){if(!quiet){{const r=CRAFT.find(r=>r.o===k);tip(`Keine ${ITEMS[k].n} mehr.${r?r.w?' Nachschub machst du an der Werkbank.':' Tippe auf „Herstellen“.':''}`)};snd('no')}return false}
   if(wild(at(x,y,z))){if(!quiet){tip('Hier steht ein Baum im Weg. Fälle ihn zuerst mit der Hand.');snd('no')}return false}
   if(fp&&y>ground(x,z).h&&checkBelow()){if(!quiet){tip('Du bist unter der Erde. Oben bauen geht erst, wenn du wieder oben bist.');snd('no')}return false}
