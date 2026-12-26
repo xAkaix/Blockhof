@@ -13,7 +13,7 @@ function shadeOff(puff){if(!shade)return;noHearts(shade);if(puff&&shade.ph!=='wa
 // Eine Wand suchen, aus der er kommt: meist vor dir oder seitlich, manchmal von hinten
 function shadeStart(a){const y=F.y+1.05,f=Math.atan2(-Math.sin(F.yaw),-Math.cos(F.yaw));for(let n=0;n<24;n++){const w=f+(Math.random()-.5)*(n<14?2.4:6.28),s=Math.sin(w),c=Math.cos(w);let d=.3;while(d<8&&!solid(Math.floor(F.x+s*d),Math.floor(y),Math.floor(F.z+c*d)))d+=.1;if(d<1.7||d>=8)continue;
   a.x=F.x+s*(d+.75);a.z=F.z+c*(d+.75);a.y=y;a.dx=-s;a.dz=-c;a.d=d;a.yaw=Math.atan2(-s,-c);a.ph='out';a.t=0;a.hit=0;a.v=0;a.in=0;snd('no');return true}return false}
-function shadeHurt(){hitT=1.5;hitBox.className='schatten';navigator.vibrate?.([40,30,60]);snd('dig');if(!S.stats['seen:schatten']){S.stats['seen:schatten']=1;tip('Schatten mögen kein Licht. Zwei Leuchtkugeln vertreiben sie.')}}
+function shadeHurt(){hitT=1.5;hitBox.className='schatten';navigator.vibrate?.([40,30,60]);snd('dig');if(!S.stats['seen:schatten']){S.stats['seen:schatten']=1;tip('Schatten mögen kein Licht.')}}
 function shadeTick(dt,t){
   const calm=!!nap||deco||!$('#shade').hidden||!S.intro,c=shadeCave(),h=c&&!owned(F.x,F.z)&&!owned(c.x,c.z)?c:null;
   if(!h||h.x!==shadeHome?.x||h.z!==shadeHome?.z){shadeOff(!!shade);shadeHome=h;shadeT=3+Math.random()*3;if(!h)return}
