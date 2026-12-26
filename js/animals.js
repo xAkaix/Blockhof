@@ -146,7 +146,7 @@ function runTo(a){let best=null,bs=-1e9;const s0=Math.random()*.4;
 
 /* ---------- Versorgen ---------- */
 // Schafe geben nicht nach jeder Fütterung etwas: Erst wenn die Wolle dick ist, werden sie geschoren
-const foodT=K=>K.eat.map(([f,n])=>n+' '+(f==='carrot'?'Karotten':ITEMS[f].n)).reverse().join(' oder ');
+const foodT=K=>K.eat.map(([f,n])=>n+' '+(f==='carrot'?'Karotten':f==='kern'?'Sonnenblumenkern':ITEMS[f].n)).reverse().join(', ').replace(/, ([^,]*)$/,' oder $1');
 const mood=r=>r.g>now()?'baby':KIND[r.k].fluff?r.e>now()?'busy':(r.wool||0)>=KIND[r.k].fluff?'ready':'hungry':!r.e?'hungry':r.e<=now()?'ready':'busy';
 const fluffOf=a=>{const r=a.r;if(!r)return a.f?a.f.wool||0:1.6;const K=KIND[a.k];return Math.max(0,(r.wool||0)-(r.e>now()?Math.min(1,(r.e-now())/(K.s*1000)):0))};
 function shear(a,P3){

@@ -11,9 +11,9 @@ const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
 // Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
-const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
-const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
+const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.scare]:2,[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
 // S.big merkt sich je Stall die Blickrichtung 0 bis 3 (+z, -x, -z, +x), PARTS führt von jeder Zelle zum Stall. Alte Ställe ohne Eintrag bleiben klein.
 const SIZE={[B.coop]:[3,2,3],[B.barn]:[5,4,5],[B.dairy]:[3,3,5],[B.well]:[3,3,4],[B.glasshouse]:[5,4,4],[B.tower]:[3,3,10],[B.fountain]:[5,5,4],[B.balloon]:[5,5,8],[B.castle]:[7,6,9],[B.fold]:[5,3,3],[B.sty]:[5,3,3]}, STALL=b=>b===B.coop||b===B.barn||b===B.fold||b===B.sty, kindOf=b=>Object.keys(KIND).find(k=>B[KIND[k].stall]===b), PARTS=new Map, TURN=[[1,0],[0,1],[-1,0],[0,-1]];
@@ -292,7 +292,7 @@ function meshParcel(p,magic=true){
   return g;
 }
 // Strahl durch das Raster; crop(i) sagt, ob über dem Acker etwas wächst
-function raycast(o,d,crop,skip){
+function raycast(o,d,crop=()=>false,skip){
   const p=[Math.floor(o.x),Math.floor(o.y),Math.floor(o.z)],D=[d.x,d.y,d.z],O=[o.x,o.y,o.z],st=D.map(Math.sign),
     dt=D.map(v=>Math.abs(1/(v||1e-9))),tm=D.map((v,i)=>((v>0?p[i]+1-O[i]:O[i]-p[i]))*dt[i]);let ax=1,t=0;
   for(let n=0;n<260;n++){

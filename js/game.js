@@ -64,6 +64,8 @@ function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;C
 function remesh(){
   if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropKey_='x'}halos();
   for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);c.open=shaftIn(p);if(magicOld.delete(p))c.deep=false;const mk=!c.deep&&(c.open||deepOn());if(mk)c.deep=true;meshParcel(p,mk).forEach((g,i)=>{if(!g)return;c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
+// Vogelscheuche: im Umkreis von 4 Feldern wächst Gesätes schneller
+const scareNear=(x,y,z)=>{for(let a=-4;a<5;a++)for(let c=-4;c<5;c++)if(inW(x+a,z+c))for(let h=0;h<4;h++)if(at(x+a,y+h,z+c)===B.scare)return true;return false};
 const dur=c=>CROPS[c].s*1000*(1-.1*sk('green')-perk('green')-(hasBig(B.well)?.1:0));
 const stage=c=>{const r=c.e-now();return r<=0?2:r<dur(c.c)*.55?1:0};
 function meshCrops(){
@@ -87,7 +89,7 @@ const ring=j=>{const q=1+Math.sin(performance.now()*.008)*.05;jobBox.scale.set(q
 // Splitter
 const bits=[...Array(40)].map(()=>{const m=ball('#fff',0,0,0,.09);m.visible=false;m.castShadow=false;scene.add(m);return{m,r:m.scale.x,v:new THREE.Vector3,t:0}});let bi=0;
 const BC={[B.tree]:'#a5744a',[B.leaves]:'#7cc257',[B.grass]:'#86c95a',[B.dirt]:'#b98a5c',[B.sand]:'#f3dfa8',[B.plank]:'#dba56c',[B.farm]:'#8a5d3b',[B.tuft]:'#e3b548',[B.straw]:'#f0cd6a'};FURN.forEach(b=>BC[b]='#c8955a');
-Object.assign(BC,{[B.wool]:'#6d9fd8',[B.woolW]:'#f7f1e6',[B.woolR]:'#dd5b50',[B.woolY]:'#f5c945',[B.fold]:'#dba56c',[B.hive]:'#ffcb3d',[B.diamond]:'#bdf0ff',[B.moss]:'#7a5fd0',[B.gwood]:'#6a55b0',...Object.fromEntries([...MAGF,...HANG].map((b,i)=>[b,['#35f0ff','#ff48d6','#8f5bff','#5dff9b'][i%4]])),[B.lithium]:'#e9eef4',[B.sty]:'#d08468',[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
+Object.assign(BC,{[B.wool]:'#6d9fd8',[B.woolW]:'#f7f1e6',[B.woolR]:'#dd5b50',[B.woolY]:'#f5c945',[B.fold]:'#dba56c',[B.hive]:'#ffcb3d',[B.scare]:'#efc164',[B.diamond]:'#bdf0ff',[B.moss]:'#7a5fd0',[B.gwood]:'#6a55b0',...Object.fromEntries([...MAGF,...HANG].map((b,i)=>[b,['#35f0ff','#ff48d6','#8f5bff','#5dff9b'][i%4]])),[B.lithium]:'#e9eef4',[B.sty]:'#d08468',[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
 function burst(x,y,z,b,n=6){for(let i=0;i<n;i++){const p=bits[bi++%40];p.m.material.color.set(BC[b]||'#9b9ea6');p.m.scale.setScalar(p.r*(BLOOM(b)?.5:1));p.m.position.set(x+.2+Math.random()*.6,y+.2+Math.random()*.6,z+.2+Math.random()*.6);p.v.set((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3);p.t=.6;p.m.visible=true}}
 // Blasen über Tieren und Maschinen
 const sprM={};function bubble(k){if(!sprM[k]){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c),im=new Image;im.onload=()=>{const k=pen(g);g.scale(2,2);k.E('rgb(90 58 40/.35)',32,31,28,28);k.P('#fffaf0','M24 54l8 9 8-9z');k.E('#fffaf0',32,29,27,27);g.drawImage(im,11,8,42,42);t.needsUpdate=true};im.src=IC[k];sprM[k]=new THREE.SpriteMaterial({map:t,depthTest:false,fog:false})}return sprM[k]}
@@ -234,7 +236,8 @@ function finish(j){mined(j.tree?treeName(j.tree):rawName(at(j.x,j.y,j.z)),()=>fi
 function harvest(x,y,z,solo){const c=S.crops[idx(x,y,z)];return!!c&&mined(ITEMS[c.c].n,()=>harvest1(x,y,z,solo))}
 function dropCrop1(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.s&&stage(c)<2?'seed':c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
 function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=z-d[2];if(at(X,Y,Z)===+b){set(X,Y,Z,0);give(orbItem(b),1,[X+.5,Y+.5,Z+.5])}}}
-function flowerPick1(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);delete S.pl[i];
+function flowerPick1(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);const wild_=BASE[i]===b&&!S.pl[i];delete S.pl[i];
+  if(b===B.sun&&wild_){const n=Math.random();if(n>.5)give('kern',n>.85?2:1,[x+.5,y+1.3,z+.5])}   // Kerne: aus jeder zweiten wilden Sonnenblume, einer oder zwei
   if(b===B.hemp){give('fibre',1+(Math.random()*3|0),[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);stat('hanf');if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}
   if(b===B.tuft){const n=Math.random();give('seed',n<.55?1:n<.9?2:3,[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}   // wilder Weizen
   const f=Object.keys(ITEMS).find(k=>ITEMS[k].b===b);give(f,1,[x+.5,y+.5,z+.5]);if(b===B.sun&&BASE[i]===b&&!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);if(BASE[i]===b)stat('pick');else S.stats['get:'+f]--;   // selbst Gepflanztes zählt nicht als Fund
@@ -284,7 +287,7 @@ function place(x,y,z,quiet,face){
   if(!inW(x,z)||y>=H-2||!free(at(x,y,z))||occupied(x,y,z))return false;
   if(upper(x,y,z)){if(!quiet)tip('Hier steht schon ein hohes Gebäude.');return false}
   {const n=b===B.door?2:TALLH[b]||1;for(let k=1;k<n;k++)if(y+k>=H||!free(at(x,y+k,z))||upper(x,y+k,z)){if(!quiet)tip(n>2?`Darüber müssen ${n-1} Blöcke frei sein.`:'Darüber muss ein Block frei sein.');return false}}
-  const base=at(x,y-1,z);if((FLORA.has(b)||b===B.gnome||b===B.goldhen||b===B.goldcow||b===B.diamond||BOX[b]&&b!==B.pic||b===B.door)&&free(base)){if(!quiet)tip('Das braucht festen Boden.');return false}
+  const base=at(x,y-1,z);if((FLORA.has(b)||b===B.gnome||b===B.scare||b===B.goldhen||b===B.goldcow||b===B.diamond||BOX[b]&&b!==B.pic||b===B.door)&&free(base)){if(!quiet)tip('Das braucht festen Boden.');return false}
   if(b===B.pic&&!DIR6.some(([a,q,c])=>!q&&opaque(at(x+a,y,z+c)))){if(!quiet)tip('Ein Bild braucht eine Wand daneben.');return false}
   if(HANG.has(b)&&free(at(x,y+1,z))){if(!quiet)tip('Das hängt von der Decke. Tippe von unten gegen einen Block.');return false}
   if(FLORA.has(b)&&base!==B.grass&&base!==B.dirt&&base!==B.moss){if(!quiet)tip(MAGF.has(b)?'Das wächst auf Gras, Erde oder Zaubermoos.':'Blumen wachsen auf Gras oder Erde.');return false}
@@ -339,7 +342,7 @@ function field(h,quiet){
   if(k==='hoe')return; if(!free(at(x,y+1,z)))return;
   if(k==='seed'&&!have(k))return quiet||tip('Keine Weizensamen mehr. Sie fallen aus wildem Weizen.');
   if(!have(k))return quiet||tip(`Kein Saatgut: ${ITEMS[k].n}. Im Laden gibt es Nachschub.`);
-  S.inv[k]--;S.crops[i]=k==='seed'?{c:'wheat',e:now()+dur('wheat'),s:1}:{c:k,e:now()+dur(k)};stat('sow');snd('place');goto(x,z);hotbar();
+  S.inv[k]--;const q=scareNear(x,y,z)?.8:1;S.crops[i]=k==='seed'?{c:'wheat',e:now()+dur('wheat')*q,s:1}:{c:k,e:now()+dur(k)*q};stat('sow');snd('place');goto(x,z);hotbar();
 }
 function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(!visit&&owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
 function act(p){       // einzelnes Antippen
@@ -462,6 +465,7 @@ function start(d){
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];if(v7)hiveMove(S.diff);S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
   if(!S.sunf){S.sunf=1;if(raw?.v)for(const[i,o]of SUNOLD)if(W[i]===B.sun){const[x,y,z]=cellOf(i);if(owned(x,z)||nearBuilt(x,y,z,2,3))W[i]=o}}   // Sonnenblumenfelder kamen später dazu: nicht auf gekauftes Land und nicht in Häuser
+  if(S.rew[45]===1){S.rew[45]=2;S.inv.scare=(S.inv.scare||0)+1}   // früher gab es dafür Sonnenblumen
   if(!S.trees)S.trees=startTrees().filter(t=>!inSunF(t.x,t.z,1));S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
   if(S.pos&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();

@@ -93,7 +93,7 @@ const got=g=>S.book[g[0]]||0, done_=g=>got(g)<3&&goalV(g)>=g[4][got(g)], ready=g
 /* ---------- Belohnungen für gesammelte Sterne ---------- */
 const HATS={straw:'Strohhut',wreath:'Blumenkranz',chef:'Kochmütze',miner:'Grubenhelm',crown:'Krone',wizard:'Zauberhut',gold:'Goldener Strohhut'};
 const REWARDS=[ {s:5,hat:'wreath'}, {s:12,o:'gnome',n:2}, {s:20,hat:'chef'}, {s:30,can:1,ic:'can2',t:'Goldene Gießkanne',d:'Gießt 3 × 3 Felder auf einmal und spart 50 % der Zeit'},
-  {s:45,o:'sun',n:6}, {s:60,o:'lampK',n:12}, {s:80,o:'goldhen',n:1}, {s:105,hat:'crown'}, {s:135,hat:'wizard'}, {s:STARMAX,hat:'gold',c:5000} ];
+  {s:45,o:'scare',n:1,d:'Was du bis zu 4 Felder um sie herum säst, wächst 20 % schneller'}, {s:60,o:'lampK',n:12}, {s:80,o:'goldhen',n:1}, {s:105,hat:'crown'}, {s:135,hat:'wizard'}, {s:STARMAX,hat:'gold',c:5000} ];
 const rewN=r=>r.hat?HATS[r.hat]:r.o?`${r.n>1?r.n+' × ':''}${ITEMS[r.o].n}`:r.t, rewI=r=>r.hat?'hat_'+r.hat:r.o||r.ic;
 const rewReady=()=>REWARDS.filter(r=>!S.rew[r.s]&&starN()>=r.s);
 
@@ -225,7 +225,7 @@ function bookAct(d,v){
   if(d==='all'){let c=0,x=0;for(const g of GOALS)while(ready(g)){const p=PAY(g,got(g));S.book[g[0]]=got(g)+1;c+=p[0];x+=p[1]}return gain(c,x)}
   if(d==='day'){const q=S.day.l[v];if(!q||q.c||dayV(q)<q.n)return;q.c=1;stat('tag');return gain(...dayPay())}
   if(d==='bonus'){if(S.day.x||!S.day.l.every(q=>q.c))return;S.day.x=1;const[k,n]=[['crystal',2],['lampK',3],['roseY',4],['iron',5],['glass',16],['roseP',4]][Math.random()*6|0],c=100+20*S.lvl;give(k,n);gain(c,0);return tip(`Tagesbonus: ${c} Münzen und ${n} × ${ITEMS[k].n}`)}
-  if(d==='rew'){const r=REWARDS.find(r=>r.s==v);if(!r||S.rew[v]||starN()<r.s)return;S.rew[v]=r.s===60?2:1;if(r.o)give(r.o,r.n);if(r.can){S.tools.can=2;if(!S.stats['tool:can'])stat('tool:can')}if(r.hat){S.hat=r.hat;setHat()}gain(r.c||0,0);snd('level');return tip(`${rewN(r)}: gehört jetzt dir!`)}
+  if(d==='rew'){const r=REWARDS.find(r=>r.s==v);if(!r||S.rew[v]||starN()<r.s)return;S.rew[v]=r.s===60||r.s===45?2:1;if(r.o)give(r.o,r.n);if(r.can){S.tools.can=2;if(!S.stats['tool:can'])stat('tool:can')}if(r.hat){S.hat=r.hat;setHat()}gain(r.c||0,0);snd('level');return tip(`${rewN(r)}: gehört jetzt dir!`)}
   if(d==='master'){const m=MASTER.find(m=>m.k===v);if(!m||!mReady(m))return;S.master[v]=1;if(m.give)give(...m.give);setHat();while(S.orders.length<orderMax())S.orders.push(newOrder());gain(...mPay(m));snd('level');return tip(`${m.rn}: gehört jetzt dir!`)}
   if(d==='cape'){S.master.cape=S.master.cape===1?2:1;setHat();save();return bookSheet()}
   if(d==='hat'){S.hat=v;setHat();save();return bookSheet()}
