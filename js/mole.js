@@ -1,5 +1,5 @@
 // Maulwurf: kommt nur nachts. Unter der Erde rast er auf dich zu und wölbt den Boden, taucht irgendwo um dich herum auf, wirft Erde und wühlt weiter.
-const MOLMAX=2, MOLZ=.78, moles=[], lumps=[], SOIL=new Set([B.grass,B.dirt,B.sand,B.snow,B.moss]);let moleNext=22,lumpI=0;
+const MOLMAX=2, MOLZ=.54, moles=[], lumps=[], SOIL=new Set([B.grass,B.dirt,B.sand,B.snow,B.moss]);let moleNext=22,lumpI=0;
 const molMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#17110d'}), earthMat=new THREE.MeshLambertMaterial({color:'#905b30',emissive:'#1a1008'}), EARTHC=['#905b30','#7a4a26','#a87242'];
 const molGeo=(()=>{const un=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),c=new THREE.Color,o={};
   for(const m in MOLE_GEO){o[m]={};for(const g in MOLE_GEO[m]){const[p,i,r]=MOLE_GEO[m][g],G=new THREE.BufferGeometry,C=[];for(const[h,n]of r){c.set(h);for(let k=0;k<n;k++)C.push(c.r,c.g,c.b)}
@@ -22,9 +22,9 @@ function moleSpot(a){const[x,y,z]=youAt(),home=owned(x,z);let b=null,bd=1e9;for(
 function newMole(){const g=moleSpot();if(!g)return null;const[x,,z]=youAt();let s=null;for(let k=0;k<30&&!s;k++){const w=Math.random()*6.28,d=9+Math.random()*5,X=x+Math.sin(w)*d,Z=z+Math.cos(w)*d;if(molePass(X,Z))s=[X,Z]}if(!s)s=g;
   const a={m:moleMesh(),x:s[0],z:s[1],y:floorAt(...s),st:'run',t:0,go:g,w:Math.random()*9,yaw:0,drop:0,n:0,thr:0,i:Math.random()*9};scene.add(a.m);moles.push(a);return a}
 function dropMole(a){const i=moles.indexOf(a);if(i<0)return;moles.splice(i,1);scene.remove(a.m)}
-function throwEarth(a){const[x,y,z]=youAt(),s=Math.sin(a.yaw),c=Math.cos(a.yaw),X=a.x+s*.5,Y=a.y+1.5,Z=a.z+c*.5,T=Math.max(.5,Math.hypot(x-X,z-Z)/8),m=new THREE.Mesh(clodGeo,earthMat);
+function throwEarth(a){const[x,y,z]=youAt(),s=Math.sin(a.yaw),c=Math.cos(a.yaw),X=a.x+s*.4,Y=a.y+1.9*MOLZ,Z=a.z+c*.4,T=Math.max(.5,Math.hypot(x-X,z-Z)/8),m=new THREE.Mesh(clodGeo,earthMat);
   m.position.set(X,Y,Z);m.castShadow=true;scene.add(m);blobs.push({m,v:new THREE.Vector3((x-X)/T,(y+1-Y)/T+4.5*T,(z-Z)/T),t:0,f:0,earth:1});fume(X,Y,Z,4,{t:.4,z:.2,c:EARTHC});snd('dig')}
-const earthPuff=(a,n)=>fume(a.x,a.y+.2,a.z,n,{r:1.1,v:1.3,t:.7,z:.34,c:EARTHC});
+const earthPuff=(a,n)=>fume(a.x,a.y+.2,a.z,n,{r:.8,v:1.1,t:.7,z:.28,c:EARTHC});
 function moleState(a,s){a.st=s;a.t=0;const m=a.m;m.mound.visible=s==='poke'||s==='peek';m.stand.visible=s==='stand';m.dig.visible=s==='dive';m.ring.visible=s!=='run';if(s==='poke'){earthPuff(a,9);snd('dig')}if(s==='dive')earthPuff(a,6)}
 function moleTick(dt,t){
   const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro,home=owned(x,z),safe=home||roofed(x,y+1,z);
@@ -41,7 +41,7 @@ function moleTick(dt,t){
       if(calm)continue;
       const w=Math.atan2(X,Z)+Math.sin(a.t*3.1+a.w)*.55*Math.min(1,D/3),s=Math.min(D,5.2*dt);let ok=false;for(const o of[0,.7,-.7,1.4,-1.4,2.2,-2.2]){const nx=a.x+Math.sin(w+o)*s,nz=a.z+Math.cos(w+o)*s;if(molePass(nx,nz)){a.x=nx;a.z=nz;ok=true;break}}
       if(!ok){const g=moleSpot(a);if(g)a.go=g;a.t+=.5}
-      a.y=floorAt(a.x,a.z);if((a.drop-=s)<=0){a.drop=.3;const q=Math.random;lump(a.x+(q()-.5)*.24,a.y,a.z+(q()-.5)*.24,.36+q()*.14,.3+q()*.12,1.9);if(q()<.35)fume(a.x,a.y+.2,a.z,1,{t:.5,z:.22,c:EARTHC})}
+      a.y=floorAt(a.x,a.z);if((a.drop-=s)<=0){a.drop=.24;const q=Math.random;lump(a.x+(q()-.5)*.24,a.y,a.z+(q()-.5)*.24,.27+q()*.1,.22+q()*.09,1.9);if(q()<.35)fume(a.x,a.y+.2,a.z,1,{t:.5,z:.22,c:EARTHC})}
       if((a.rum=(a.rum||0)-dt)<0){a.rum=.35;if(Math.hypot(a.x-x,a.z-z)<5)navigator.vibrate?.(12)}
       continue}
     m.position.set(a.x,a.y,a.z);
@@ -52,12 +52,12 @@ function moleTick(dt,t){
     else if(a.st==='stand'){face(6);const u=sm(0,.3,a.t),q=m.stand;q.position.y=-1.3*(1-u)+.1+Math.sin(u*Math.PI)*.35+Math.abs(Math.sin(t*.006+a.i))*.03;
       // ausholen, werfen, kurz warten
       if(a.t>.45){a.thr+=dt;const v=a.thr,arm=a.n%2?q.L:q.R,o=a.n%2?q.R:q.L,up=sm(0,.4,v)*(1-sm(.42,.56,v)),dn=sm(.42,.56,v)*(1-sm(.6,.95,v));arm.rotation.x=-2.3*up+.7*dn;o.rotation.x=0;q.rotation.x=-.14*up+.22*dn;
-        if(v>.46&&!a.shot){a.shot=true;if(!calm&&!safe&&Math.hypot(a.x-x,a.z-z)<11&&monSees({x:a.x,y:a.y+1.4,z:a.z},x,y+1,z))throwEarth(a)}
+        if(v>.46&&!a.shot){a.shot=true;if(!calm&&!safe&&Math.hypot(a.x-x,a.z-z)<11&&monSees({x:a.x,y:a.y+1.8*MOLZ,z:a.z},x,y+1,z))throwEarth(a)}
         if(v>1.15){a.thr=0;a.shot=false;a.n--}}
       if(!night||(a.n<=0||safe||Math.hypot(a.x-x,a.z-z)>12)&&!calm){for(const k of['L','R'])q[k].rotation.x=0;q.rotation.x=0;moleState(a,'dive')}}
     else if(a.st==='dive'){const u=Math.min(1,a.t/.75),q=m.dig;q.rotation.x=-.5+1.9*sm(0,.6,u);q.position.set(0,.35+Math.sin(Math.min(1,u*1.7)*Math.PI)*.6-3*u*u,0);for(const k of['L','R'])q[k].rotation.x=Math.sin(t*.03+(k==='L'?0:3))*.6;
       if(u>.55&&!a.pf){a.pf=1;earthPuff(a,9);snd('dig')}
-      if(a.t>1){a.pf=0;for(let k=0;k<5;k++)lump(a.x+Math.sin(k*1.26)*.3,a.y,a.z+Math.cos(k*1.26)*.3,.34,.26,1.5);if(!night){dropMole(a);continue}const g=moleSpot(a);moleState(a,'run');if(g)a.go=g;else dropMole(a);continue}}
+      if(a.t>1){a.pf=0;for(let k=0;k<5;k++)lump(a.x+Math.sin(k*1.26)*.22,a.y,a.z+Math.cos(k*1.26)*.22,.25,.19,1.5);if(!night){dropMole(a);continue}const g=moleSpot(a);moleState(a,'run');if(g)a.go=g;else dropMole(a);continue}}
     m.rotation.y=a.yaw}
   for(const l of lumps)if(l.t>0){l.t-=dt;const u=1-l.t/l.d,k=sm(0,.09,u)*(1-sm(.5,1,u));l.m.scale.set(l.r*(.6+.4*k),Math.max(.01,l.h*k),l.r*(.6+.4*k));l.m.position.y=l.y-.03;if(l.t<=0)l.m.visible=false}
 }
