@@ -7,7 +7,7 @@ function farParcel(p){
   const m=new Plain,[a,c]=pxz(p),X=a*P,Z=c*P,hs=new Int8Array(324),bs=new Uint8Array(324);
   for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=5;bs[k]=B.sand;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if((b&&b!==B.water&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
   const quad=(v,n,col,l)=>{const b=m.p.length/3;for(const q of v){m.p.push(...q);m.n.push(...n);m.u.push(0,0);m.c.push(col[0]*l,col[1]*l,col[2]*l);m.lit.push(1,0,0,0);m.rn.push(0)}m.i.push(b,b+1,b+2,b,b+2,b+3)};
-  for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
+  for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=b===B.grass&&waldG(X+x,Z+z)?WCUBE:CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
     quad([[wx,y,wz],[wx,y,wz+1],[wx+1,y,wz+1],[wx+1,y,wz]],[0,1,0],tone(t[0]),l);
     for(const[dx,dz,v]of[[1,0,[[1,0],[1,1]]],[-1,0,[[0,1],[0,0]]],[0,1,[[1,1],[0,1]]],[0,-1,[[0,0],[1,0]]]]){const o=k+dz*18+dx,w=hs[o]+(bs[o]===B.water?.86:1);if(w>=y)continue;const col=b===B.grass?tone('dirt'):tone(t[2]||t[0]);
       // Wand vom tieferen Nachbarn bis zur eigenen Kante
@@ -16,8 +16,10 @@ function farParcel(p){
   return m.geo()}
 function farTree(m,t){const x=t.x+.5,z=t.z+.5,b=old(t.x,t.z)?0:bio(t.x,t.z),r=hash(t.x,t.z,5),T_=t.y+t.h;m.add('blade','#9c6b45',x,t.y+t.h*.5,z,.3,t.h+1,.3);
   if(b===6)return m.add('lo',['#e0604c','#c98ac0','#e8953f'][r*3|0],x,T_+.6,z,2.2,1.1,2.2);
-  if(b===2||b===1&&r<.75||b!==4&&b!==8&&r>=.42&&r<.66)return m.add('blade','#4a9660',x,t.y+t.h*.5+2.2,z,1.9,t.h+2.6,1.9);
-  m.add('lo',(b===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:b===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0],x,T_+.4,z,2.05,1.7,2.05)}
+  if(t.h>9){m.add('blade','#5f432e',x,t.y+t.h*.5,z,1.3,t.h+2,1.3);return m.add('lo','#478640',x,T_+.6,z,4.3,2.7,4.3)}
+  if(b===1&&r<.75)return m.add('blade','#2f6a48',x,t.y+t.h*.5+2.6,z,2,t.h+3.4,2);
+  if(b===2||b!==4&&b!==8&&r>=.42&&r<.66)return m.add('blade','#4a9660',x,t.y+t.h*.5+2.2,z,1.9,t.h+2.6,1.9);
+  m.add('lo',(b===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:b===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:b===1?['#4d8f3f','#569a45','#478539','#61a24b']:GREEN)[hash(t.x,t.z,9)*4|0],x,T_+.4,z,2.05,1.7,2.05)}
 
 /* ---------- Nachladen: genau in der Nähe, grob bis zum Horizont ---------- */
 const away=(p,x,z)=>{const[a,c]=pxz(p),X=a*P,Z=c*P;return Math.hypot(Math.max(X-x,x-X-P,0),Math.max(Z-z,z-Z-P,0))};
@@ -103,8 +105,9 @@ const nearOwn=(x,z)=>{for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(owned(x+a,z+c
 // Steht etwas Gebautes in der Nähe? Dann wächst dort nichts nach, sonst stünde plötzlich ein Baum im Haus
 function nearBuilt(x,y,z,r,h){for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(inW(x+a,z+c))for(let k=-1;k<=h&&y+k<H;k++){const i=idx(x+a,y+k,z+c),b=W[i];if(b&&b!==BASE[i]&&!wild(b)&&!FLORA.has(b))return true}return false}
 function regrow(){for(let i=S.regrow.length;i--;){const[x,y,z,h,e]=S.regrow[i];if(e>now()||Math.hypot(x-pos.x,z-pos.z)<9)continue;S.regrow.splice(i,1);if(nearBuilt(x,y,z,h?3:2,h?h+3:2)){S.regrow.push([x,y,z,h,now()+600000]);continue}
-  if(!h){if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.tuft,B.sun].includes(BASE[idx(x,y,z)])&&[B.grass,B.dirt].includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf, wilder Weizen und Sonnenblumen
-  if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
+  if(!h){const u=BASE[idx(x,y,z)];if(BERRY[u]){if(at(x,y,z)===BERRY[u])set(x,y,z,u);continue}   // Beeren reifen nach
+    if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.tuft,B.sun,B.cep,B.chant].includes(BASE[idx(x,y,z)])&&[B.grass,B.dirt].includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf, wilder Weizen und Sonnenblumen
+  if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<(t.h>9||h>9?5:2)))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
 
 /* ---------- Karte ---------- */
 function mapSheet(){

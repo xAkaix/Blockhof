@@ -10,7 +10,9 @@ const B = { air:0, grass:1, dirt:2, stone:3, sand:4, water:5, log:6, leaves:7, p
   flowerB:50, lampR:51, lampB:57, lampG:63, lampV:69,
   roseR:75, roseP:76, roseW:77, roseY:78, roseK:79,
   snow:80, cactus:81, shroom:82, crystal:83, chest:84, lampP:85, lampW:91, lampK:97, gate:103, hemp:104, part:105, well:106, glasshouse:107, tower:108, gnome:109, sun:110, goldhen:111, gold:112, goldcow:113, fountain:114, balloon:115, castle:116, fold:117, woolW:118, woolR:119, woolY:120, sty:121, hive:122, diamond:123,
-  moss:124, gwood:125, gstem:126, gtWillow:127, gtCrystal:128, gtRainbow:129, gtSpiral:130, gtStar:131, gtMush:132, gtTier:133, gtPalm:134, mFern:135, mBell:136, mSpiral:137, mCoral:138, mPuff:139, mStar:140, mGrass:141, sBlue:142, sPink:143, sRing:144, hVine:145, hBell:146, hStar:147, hMoss:148, hFruit:149, hJelly:150, lithium:151, scare:152 };   // ab hier: magische Höhlen   // Kugeln belegen wieder je 6 Nummern, bis 102
+  moss:124, gwood:125, gstem:126, gtWillow:127, gtCrystal:128, gtRainbow:129, gtSpiral:130, gtStar:131, gtMush:132, gtTier:133, gtPalm:134, mFern:135, mBell:136, mSpiral:137, mCoral:138, mPuff:139, mStar:140, mGrass:141, sBlue:142, sPink:143, sRing:144, hVine:145, hBell:146, hStar:147, hMoss:148, hFruit:149, hJelly:150, lithium:151, scare:152,
+  blueb:153, raspb:154, bushB:155, bushR:156, cep:157, chant:158, rock:159, logX:160, logZ:161, stump:162 };   // Tiefer Wald: Beerensträucher (voll, leer), Waldpilze, Felsbrocken, liegende Stämme, Baumstumpf
+//   // ab hier: magische Höhlen   // Kugeln belegen wieder je 6 Nummern, bis 102
 //   // bunte Kugeln belegen je 6 Nummern (51 bis 74), Reihenfolge wie bei ORB
 // Leuchtkugeln: lamp am Boden, orbUp an der Decke, die übrigen an Wänden
 
@@ -35,10 +37,11 @@ const ITEMS = {
   sBlue:{n:'Leuchtpilz',p:9,b:B.sBlue}, sPink:{n:'Zauberhut',p:9,b:B.sPink}, sRing:{n:'Ringelpilz',p:9,b:B.sRing}, hVine:{n:'Leuchtranke',p:9,b:B.hVine}, hBell:{n:'Neonglocken',p:10,b:B.hBell}, hStar:{n:'Sternenschnur',p:12,b:B.hStar}, hMoss:{n:'Zauberbart',p:8,b:B.hMoss}, hFruit:{n:'Lampionfrucht',p:11,b:B.hFruit}, hJelly:{n:'Quallenblume',p:12,b:B.hJelly},
   swordWood:{n:'Holzschwert'}, swordIron:{n:'Eisenschwert'}, swordDia:{n:'Diamant\u00adschwert'},
   fibre:{n:'Hanffasern',p:3}, coal:{n:'Kohle',p:3}, iron:{n:'Eisen',p:8}, lithium:{n:'Lithium',p:20},
+  blueb:{n:'Blaubeeren',p:4}, raspb:{n:'Himbeeren',p:5}, cep:{n:'Steinpilz',p:10}, chant:{n:'Pfifferlinge',p:6},
   seed:{n:'Weizensamen',p:1}, kern:{n:'Sonnenblumen\u00adkerne',p:3}, wheat:{n:'Weizen',p:2}, carrot:{n:'Karotte',p:4}, corn:{n:'Mais',p:7}, berry:{n:'Erdbeere',p:10}, pumpkin:{n:'Kürbis',p:14},
   flour:{n:'Mehl',p:5}, hen:{n:'Hühnerfutter',p:4}, cow:{n:'Kuhfutter',p:8}, sheep:{n:'Schaffutter',p:5}, fleece:{n:'Schafwolle',p:16}, meat:{n:'Fleisch',p:22}, honey:{n:'Honig',p:38}, egg:{n:'Ei',p:9}, milk:{n:'Milch',p:18},
   bread:{n:'Brot',p:20}, cake:{n:'Karottenkuchen',p:42}, jam:{n:'Erdbeertorte',p:70}, honeycake:{n:'Honigkuchen',p:95}, pie:{n:'Kürbiskuchen',p:80},
-  fried:{n:'Spiegelei',p:24}, ham:{n:'Schinkenbrot',p:62}, stew:{n:'Eintopf',p:68}, roast:{n:'Braten',p:85},
+  fried:{n:'Spiegelei',p:24}, ham:{n:'Schinkenbrot',p:62}, stew:{n:'Eintopf',p:68}, roast:{n:'Braten',p:85}, shpan:{n:'Pilzpfanne',p:52}, pancake:{n:'Beeren\u00adpfannkuchen',p:46}, bjam:{n:'Waldbeer\u00admarmelade',p:40},
   butter:{n:'Butter',p:42}, cheese:{n:'Käse',p:60} };
 
 // Pflanzen: s Wachstum in Sekunden, l ab Level
@@ -80,7 +83,7 @@ const CRAFT = [
 const MAKE = {
   mill:[{o:'flour',q:1,i:{wheat:2},s:10,l:3,xp:2},{o:'hen',q:3,i:{wheat:3},s:12,l:3,xp:2},{o:'sheep',q:3,i:{wheat:2,carrot:1},s:14,l:4,xp:2},{o:'cow',q:2,i:{corn:2,wheat:1},s:20,l:5,xp:3}],
   oven:[{o:'bread',q:1,i:{flour:2},s:25,l:4,xp:6},{o:'cake',q:1,i:{flour:1,carrot:3,egg:1},s:45,l:5,xp:10},{o:'honeycake',q:1,i:{flour:2,honey:1,egg:1},s:70,l:6,xp:18},{o:'jam',q:1,i:{flour:2,berry:2,milk:1},s:80,l:7,xp:16},{o:'pie',q:1,i:{flour:1,pumpkin:2,egg:2},s:100,l:8,xp:20}],
-  stove:[{o:'fried',q:1,i:{egg:2},s:15,l:3,xp:4},{o:'ham',q:1,i:{bread:1,meat:1},s:25,l:5,xp:9},{o:'stew',q:1,i:{meat:1,corn:2,carrot:2},s:50,l:5,xp:11},{o:'roast',q:1,i:{meat:2,carrot:3},s:75,l:5,xp:15}],
+  stove:[{o:'fried',q:1,i:{egg:2},s:15,l:3,xp:4},{o:'bjam',q:1,i:{blueb:3,raspb:3},s:30,l:3,xp:6},{o:'pancake',q:1,i:{flour:1,egg:1,blueb:3},s:30,l:4,xp:7},{o:'shpan',q:1,i:{cep:1,chant:2,egg:1},s:35,l:4,xp:8},{o:'ham',q:1,i:{bread:1,meat:1},s:25,l:5,xp:9},{o:'stew',q:1,i:{meat:1,corn:2,carrot:2},s:50,l:5,xp:11},{o:'roast',q:1,i:{meat:2,carrot:3},s:75,l:5,xp:15}],
   dairy:[{o:'butter',q:1,i:{milk:2},s:40,l:7,xp:9},{o:'cheese',q:1,i:{milk:3},s:75,l:7,xp:14}] };
 // life: so viele gespielte Sekunden bleibt ein erwachsenes Tier, dann verpufft es. Schweine gehen mit dem Fleisch. hearts, litter: eigene Werte für Nachwuchs
 // Tiere: eat Futter (das erste zählt für Nachwuchs doppelt), s Sekunden bis zum Produkt, room Platz im Gehege, grow Sekunden bis erwachsen

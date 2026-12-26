@@ -11,6 +11,12 @@ const flat2=(P,T)=>{const p=[],n=[],i=[],k=P.length,a=new THREE.Vector3,b=new TH
 GEO.sunP=(()=>{const P=[],T=[],n=14;for(let i=0;i<n;i++){const a=i/n*6.2832,w=.21,o=P.length,at=(r,d,z)=>P.push([Math.cos(a+d)*r,Math.sin(a+d)*r,z]);at(.38,-w,0);at(.38,w,0);at(.74,w*.95,.05);at(1,0,-.04);at(.74,-w*.95,.05);T.push([o,o+4,o+1],[o+1,o+4,o+2],[o+4,o+3,o+2])}const g=flat2(P,T),q=g.attributes.normal;for(let i=0;i<q.count;i++)q.setXYZ(i,0,.8,i<q.count/2?.6:-.6);return g})();   // Normalen nach oben: die Blütenblätter leuchten, als schiene die Sonne hindurch
 GEO.sunD=new THREE.SphereGeometry(1,12,3,0,6.2832,0,1.5708).rotateX(1.5708);
 GEO.leaf=flat2([[0,0,0],[.3,.1,.42],[.3,.1,-.42],[.45,.02,0],[.75,.02,.26],[.75,.02,-.26],[1,-.14,0]],[[0,1,3],[0,3,2],[1,4,3],[3,5,2],[4,6,3],[3,6,5]]);
+// Tannenstufe: hängende Zweigspitzen rund um den Stamm. hum = flaches Polster, lit = einzelnes Blatt am Boden
+GEO.fir=(()=>{const P=[[0,1,0]],T=[],n=9;for(let i=0;i<n;i++){const a=i/n*6.2832,b=a+3.1416/n,o=1+i*3,q=1+((i+1)%n)*3,k=i%3===1?.86:1;P.push([Math.cos(a)*.52*k,.5,Math.sin(a)*.52*k],[Math.cos(a)*k,-.02-.1*(i%2),Math.sin(a)*k],[Math.cos(b)*.6,.27,Math.sin(b)*.6]);T.push([0,o+2,o],[0,q,o+2],[o,o+2,o+1],[q,q+1,o+2])}return flat2(P,T)})();
+GEO.hum=new THREE.SphereGeometry(1,8,3,0,6.2832,0,1.5708);
+GEO.lit=(()=>{const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,0,.12,.55,1,0,0,0,.12,-.55],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));g.setIndex([0,1,3,1,2,3]);return g})();
+// Farnwedel: gebogen, mit gezackten Fiedern
+GEO.frond=(()=>{const P=[],T=[],n=5;for(let i=0;i<=n;i++){const u=i/n,x=u,y=.62*Math.sin(u*2.5)*(1-.25*u),w=i===n?.01:.2*Math.sin(.5+u*2.45);P.push([x,y,0]);for(const s of[-1,1])P.push([x+.1*(1-u),y-.05-.1*w,s*w],[x-.03,y-.01,s*w*.42]);if(i){const a=(i-1)*5,b=i*5;for(const s of[0,2])T.push(s?[a,b,a+1+s]:[a,a+1,b],s?[a,b+2+s,b]:[a,b,b+2],s?[a+1+s,b,b+2+s]:[a+1,b+2,b])}}const g=flat2(P,T),k=P.length;g.setIndex([...g.index.array].filter((_,i)=>i%6<3));for(const n of['position','normal'])g.setAttribute(n,new THREE.BufferAttribute(g.attributes[n].array.slice(0,k*3),3));for(let i=0;i<k;i++)g.attributes.normal.setXYZ(i,0,1,0);return g})();
 GEO.stem=new THREE.CylinderGeometry(.8,1,1,6,1,true);
 const _c=new THREE.Color,_m=new THREE.Matrix4,_q=new THREE.Quaternion,_e=new THREE.Euler,_v=new THREE.Vector3,_s=new THREE.Vector3,_p=new THREE.Vector3;
 class Plain extends Mesh_ {
@@ -23,16 +29,18 @@ class Plain extends Mesh_ {
 }
 const GREEN=['#6fb84e','#7cc257','#62ad4a','#8acb5d'];
 // Baumart: 0 Laubbaum, 1 Tanne, 2 Birke, 3 Apfelbaum, 4 Riesenpilz
-function treeKind(t){const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===2?1:bi===4||bi===8?0:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
-const hangable=t=>![1,4].includes(treeKind(t));   // an Tannen und Pilzen ist am Stamm kein Platz
+function treeKind(t){if(t.h>9)return 5;const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===2?1:bi===4||bi===8?0:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
+const hangable=t=>![1,4,5].includes(treeKind(t));   // an Tannen und Pilzen ist am Stamm kein Platz
 function treeModel(m,t){
-  const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=treeKind(t),a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
+  const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=treeKind(t),a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===1?['#4d8f3f','#569a45','#478539','#61a24b']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
+  if(kind===5)return giantModel(m,t);
   if(kind===4){ // Riesenpilz
     const c=['#e0604c','#c98ac0','#e8953f'][r*3|0],T=y+h+.3;m.add('taper','#f6ead2',x,y+h*.5,z,.42,h+.6,.42);m.add('ball','#ead9ba',x,T-.1,z,1.7,.35,1.7);m.add('ball',c,x,T+.35,z,2.2,1.15,2.2);
     for(let i=0;i<7;i++){const a=a0+i*.9,q=i%2?1.55:.8;m.add('lo','#fff6e2',x+Math.cos(a)*q,T+.35+1.15*Math.sqrt(Math.max(0,1-(q/2.2)**2)),z+Math.sin(a)*q,.26,.1,.26)}return}
-  if(kind===1){ // Tanne
-    m.add('taper','#94643f',x,y+.8,z,.24,1.8,.24);const H=h+2.6;
-    for(let i=0;i<4;i++){const f=i/4,R=1.85*(1-f*.68);m.add('cone',['#3f8a5a','#479563','#51a06c','#5dac76'][i],x,y+.9+f*H*.8+.9,z,R,1.95,R,0,0,i*.4)}return}
+  if(kind===1){ // Tanne mit hängenden Zweigen, im Tiefen Wald dunkler und höher
+    const w=bi===1,H=h+(w?4.4:2.6),n=w?7:6,C=w?['#2f6e48','#387b51','#43895b','#4f9767']:['#35794c','#3f8a5a','#4a9664','#59a672'];m.add('taper',w?'#6e4a30':'#94643f',x,y+H*.3,z,.25,H*.62,.25);m.add('hum',w?'#5f4029':'#85583a',x,y-.04,z,.48,.34,.48);
+    if(w)for(let i=0;i<4;i++)m.add('stem','#5a3d28',x+Math.cos(a0+i*1.9)*.38,y+.55+i*.17,z+Math.sin(a0+i*1.9)*.38,.028,.6,.028,Math.sin(a0+i*1.9)*1.35,-Math.cos(a0+i*1.9)*1.35);
+    for(let i=0;i<n;i++){const f=i/n,R=(1.95+.25*r)*(1-f*.8)+(i%2)*.1;m.add('fir',C[Math.min(3,(i*4/n+(i%2)*.8)|0)],x,y+(w?2:1.15)+f*(H-(w?1:0))*.86,z,R,1.05+.45*(1-f),R,0,0,a0+i*.72)}return}
   const bark=kind===2?'#f1ebe0':'#9c6b45',top=y+h;
   m.add('taper',bark,x,y+h*.5,z,.27,h+.4,.27);m.add('cone',bark,x,y+.18,z,.5,.5,.5);
   if(kind===2)for(let i=0;i<4;i++)m.add('lo','#6b5a50',x+Math.cos(i*2.1+a0)*.2,y+.5+i*.55,z+Math.sin(i*2.1+a0)*.2,.1,.05,.1);
@@ -44,6 +52,7 @@ function treeModel(m,t){
   if(kind===3)for(let i=0;i<9;i++){const a=a0+i*.7;m.add('lo','#ee5a4a',x+Math.cos(a)*(1.95-(i%3)*.25),top+.05+(i%3)*.5,z+Math.sin(a)*(1.95-(i%3)*.25),.17)}
 }
 function flora(m,b,x,y,z){
+  if(b>=B.blueb&&b<=B.chant)return waldPlant(m,b,x,y,z);
   if(MAGF.has(b))return magicPlant(m,b,x,y,z);
   const r=hash(x,z,3),X=x+.3+r*.4,Z=z+.3+hash(z,x,4)*.4;
   if(b===B.tuft){   // wilder Weizen: goldene Halme mit Ähren zwischen grünem Gras
@@ -69,6 +78,16 @@ function flora(m,b,x,y,z){
   const c=b===B.flower?'#ee5a4a':b===B.flowerY?'#ffcb3d':'#4f86e8';m.add('cyl','#6db84a',X,y+.2,Z,.025,.42,.025);m.add('lo','#7cc257',X+.1,y+.1,Z,.12,.03,.06,0,.4);
   for(let i=0;i<5;i++)m.add('lo',c,X+Math.cos(i*1.257)*.12,y+.44,Z+Math.sin(i*1.257)*.12,.1,.05,.1);m.add('lo','#fff1c4',X,y+.47,Z,.075,.06,.075);
 }
+// Uralter Riesenbaum: dicker, bemooster Stamm mit Brettwurzeln, starken Ästen und mächtiger Krone
+function giantModel(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,a0=hash(t.z,t.x)*6,q=(i,k=5)=>hash(t.x+i*3,t.z-i,k);
+  m.add('taper','#6b4c34',x,y+h*.42,z,1.12,h*.9,1.12);for(let i=0;i<9;i++){const a=a0+i*.698,L=h*(.5+.3*q(i));m.add('stem',i%2?'#7b5a3e':'#5b402c',x+Math.cos(a)*(.98-.09*L/h),y+L*.5,z+Math.sin(a)*(.98-.09*L/h),.2,L,.2,-Math.sin(a)*.035,Math.cos(a)*.035)}
+  for(let i=0;i<7;i++){const a=a0+i*.898+.3*q(i,6),L=1.5+.9*q(i,7),u=Math.cos(a),v=Math.sin(a);m.add('ball','#6b4c34',x+u*1.05,y+.62,z+v*1.05,.3,1,.3,-v*.5,u*.5);m.add('ball','#5f432e',x+u*(1.1+L*.42),y+.1,z+v*(1.1+L*.42),L*.62,.24,.24,0,-.2,-a);
+    if(i%2)m.add('hum','#6f9440',x+u*1.45,y+.24,z+v*1.45,.5,.16,.27,0,-.3,-a)}
+  for(let i=0;i<8;i++){const a=a0+i*2.4,Y=y+.8+i*.62,R=1.03-.02*i;m.add('ball',i%3?'#6a8f3c':'#86a94c',x+Math.cos(a)*R,Y,z+Math.sin(a)*R,.16+.1*q(i),.34,.42,0,0,-a)}
+  for(let i=0;i<5;i++){const a=a0+i*1.257,u=Math.cos(a),v=Math.sin(a);m.add('taper','#6b4c34',x+u*1.5,y+h-2.3+.3*(i%2),z+v*1.5,.27,3.4,.27,v*.95,-u*.95)}
+  const C=['#3d7a37','#478640','#529349','#61a252'];m.add('ball',C[1],x,y+h+.4,z,3.1,2.2,3.1);for(let i=0;i<7;i++){const a=a0+i*.898,R=1.75+.45*q(i,8);m.add('ball',C[i%2],x+Math.cos(a)*3,y+h-.55+(i%3)*.4,z+Math.sin(a)*3,R,R*.76,R)}
+  for(let i=0;i<4;i++){const a=a0+.5+i*1.57;m.add('ball',C[2+i%2],x+Math.cos(a)*1.6,y+h+1.75,z+Math.sin(a)*1.6,1.7,1.3,1.7)}m.add('ball',C[3],x,y+h+2.7,z,1.5,1.1,1.5);
+  for(let i=0;i<9;i++){const a=a0+i*.7,R=2.2+1.7*q(i,9),L=.8+1.1*q(i,3);m.add('lit','#5d8f42',x+Math.cos(a)*R,y+h-1.7-L*.4,z+Math.sin(a)*R,L,.1,.12,0,1.5708,a)}}
 function saplingModel(m,x,y,z){m.add('cyl','#9c6b45',x+.5,y+.25,z+.5,.05,.5,.05);m.add('lo','#7cc257',x+.5,y+.62,z+.5,.27,.24,.27);m.add('lo','#93d36b',x+.6,y+.8,z+.45,.16)}
 function cropModel(m,c,s,x,y,z){
   const q=[.4,.72,1][s],G='#6db84a',H='#93d36b',spots=[[.25,.25],[.75,.3],[.3,.75],[.72,.72]],j=i=>(hash(x+i,z,y)-.5)*.12;
@@ -119,6 +138,7 @@ function orbModel(m,o,x,y,z){
 // Kaktus, Kristall, Schatztruhe
 function thing(m,b,x,y,z){
   const X=x+.5,Z=z+.5,r=hash(x,z,3);
+  if(b>=B.rock&&b<=B.stump)return waldThing(m,b,x,y,z);
   if(b===B.cactus){m.add('ball','#5aa865',X,y+.62,Z,.27,.66,.27);m.add('ball','#6cba74',X+.32,y+.62,Z,.13,.28,.13);m.add('ball','#6cba74',X-.3,y+.8,Z,.12,.24,.12);m.add('lo','#5aa865',X+.22,y+.45,Z,.15,.09,.09);m.add('lo','#5aa865',X-.2,y+.64,Z,.15,.09,.09);m.add('lo','#f79cbc',X,y+1.27,Z,.13,.09,.13);
     for(let i=0;i<8;i++)m.add('lo','#eaf6d2',X+Math.cos(i*2.4)*.26,y+.25+i*.11,Z+Math.sin(i*2.4)*.26,.025);return}
   if(b===B.hive){   // runder Bienenstock in Bienenfarben, hängt an einem Ast am Stamm; o zeigt vom Stamm weg

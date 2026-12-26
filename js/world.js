@@ -14,7 +14,7 @@ const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
 // Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
-const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.scare]:2,[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -151,7 +151,7 @@ function generate(){
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
-  carveLakes();carveBeach();
+  carveLakes();carveBeach();waldWorld();
   SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();
@@ -175,6 +175,8 @@ function startTrees(onlyNew){
 // Spielstände aus der Zeit der kleinen Insel (48 × 48) auf die große Welt umrechnen
 const oldIdx=i=>{i=+i;return idx(i%48,i/2304|0,(i/48|0)%48)};
 function treeCells(t){
+  if(t.h>9){const c=[];for(let i=0;i<t.h;i++)for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(!a&&!b||i<t.h-2)c.push([t.x+a,t.y+i,t.z+b,B.tree]);   // uralter Riesenbaum
+    for(let y=-2;y<4;y++)for(let a=-4;a<5;a++)for(let b=-4;b<5;b++)if(Math.hypot(a,b,y*1.4)<4.6&&(y>1||Math.abs(a)+Math.abs(b)>1))c.push([t.x+a,t.y+t.h+y-1,t.z+b,B.leaves]);return c}
   const c=[]; for(let i=0;i<t.h;i++)c.push([t.x,t.y+i,t.z,B.tree]);
   for(let dy=-1;dy<=2;dy++){const r=dy<1?2:1;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){
     if(Math.abs(a)===r&&Math.abs(b)===r&&(r===2||dy===2))continue; if(!a&&!b&&dy<0)continue;
@@ -261,7 +263,7 @@ function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=id
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
-  const t=CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
+  const t=b===B.grass&&waldG(x,z)?WCUBE:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
   for(let d=0;d<3;d++)for(let s=0;s<2;s++){
     const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<-DEEP||(q[1]<0&&!inW(q[0],q[2]))||hard(...q)||(b===B.glass&&see(...q)===b))continue;
     const u=(d+1)%3,v=(d+2)%3,N3={};for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const A=pos.slice(),Q=q.slice();A[u]+=a;A[v]+=c;Q[u]+=a;Q[v]+=c;N3[a+','+c]=[hard(...A)||(b===B.glass&&see(...A)===b),hard(...Q),A]}
@@ -327,7 +329,7 @@ function raycast(o,d,crop=()=>false,skip){
         const c=ORB[b],v=[x+.5+c[0]*.28-O[0],y+.5+c[1]*.28-O[1],z+.5+c[2]*.28-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<.3)return{x,y,z,b,f:c.map(q=>-q),t:k}}
       else if((!b||HANG.has(b))&&y<H-4&&(tool==='hand'||tool==='mine')&&HANG.size){let k=0;while(k<4&&!at(x,y+k,z))k++;const e=at(x,y+k,z);   // Hängepflanze: rund um ihre Achse treffen
         if(HANG.has(e)){const q=D[0]*D[0]+D[2]*D[2],a=x+.5-O[0],c=z+.5-O[2],u=q>1e-6?(a*D[0]+c*D[2])/q:(y+k+.5-O[1])/D[1],Y=O[1]+D[1]*u;if(u>0&&Math.hypot(O[0]+D[0]*u-x-.5,O[2]+D[2]*u-z-.5)<.28&&Y<y+k+1&&Y>y+k+1-hangLen(x,y+k,z)-.1)return{x,y:y+k,z,b:e,f:[0,-1,0],t:u}}}
-      else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.sun?1.1:b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp||b===B.sun?.5:MAGF.has(b)?.4:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
+      else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.sun?1.1:b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]];if(b>=B.blueb){v[0]=x+.5-O[0];v[1]=y+(b>=B.cep?.2:.35)-O[1];v[2]=z+.5-O[2]}const k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp||b===B.sun||b>=B.blueb&&b<=B.bushR?.5:MAGF.has(b)?.4:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
       else if(b&&!free(b)&&!(skip&&wild(b))){const f=[0,0,0];f[ax]=-st[ax];return{x,y,z,b,f,t}}
       const u=see(x,y-1,z),up=upper(x,y,z); if(up&&see(x,y-up,z))return{x,y:y-up,z,b:at(x,y-up,z),f:[0,1,0],t,over:1};
       if((u===B.farm&&crop(idx(x,y-1,z))))return{x,y:y-1,z,b:u,f:[0,1,0],t,over:1};

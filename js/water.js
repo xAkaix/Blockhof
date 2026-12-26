@@ -6,8 +6,8 @@ const wetF=(x,z)=>wetD(Math.floor(x),Math.floor(z));
 
 /* ---------- Die Wasserfläche ---------- */
 const WU={uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color},uTop:{value:new THREE.Color},uHor:{value:new THREE.Color},uLit:{value:new THREE.Color},uFog:{value:new THREE.Color},uFar:{value:new THREE.Vector2},uRain:{value:0},uRip:{value:[...Array(WRIP)].map(()=>new THREE.Vector4(0,0,-99,0))}};
-const matWasser=new THREE.ShaderMaterial({uniforms:WU,transparent:true,side:THREE.DoubleSide,vertexShader:`attribute vec3 wa;varying vec3 vP;varying vec3 vA;varying float vZ;void main(){vP=position;vA=wa;vec4 m=viewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`precision highp float;uniform float uT,uRain;uniform vec3 uSun,uSunC,uTop,uHor,uLit,uFog;uniform vec2 uFar;uniform vec4 uRip[${WRIP}];varying vec3 vP;varying vec3 vA;varying float vZ;
+const matWasser=new THREE.ShaderMaterial({uniforms:WU,transparent:true,side:THREE.DoubleSide,vertexShader:`attribute vec3 wa;attribute vec3 ba;varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;void main(){vP=position;vA=wa;vB=ba;vec4 m=viewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}`,
+fragmentShader:`precision highp float;uniform float uT,uRain;uniform vec3 uSun,uSunC,uTop,uHor,uLit,uFog;uniform vec2 uFar;uniform vec4 uRip[${WRIP}];varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;
 float rnd(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),f.x),f.y);}
 vec2 wave(vec2 p,vec2 d,float k,float w,float a){return d*(a*cos(dot(d,p)*k-uT*w));}
@@ -41,6 +41,9 @@ void main(){
   if(sea>.5&&S<5.6)for(int i=0;i<2;i++){ // Brandung: Wellenkämme laufen auf den Strand zu, dahinter bleibt Schaum zurück
     float u=fract(uT*.085+vn(p*.09)*1.1+float(i)*.5),x=5.2*(1.-u)-S,k=smoothstep(.05,.4,u)*(.55+.45*vn(p*.45+float(i)*7.)); // x>0: vor der Welle
     float crest=smoothstep(.05,-.03,x)*smoothstep(-.5-.5*u,-.05,x),trail=step(x,0.)*exp(x*1.1)*smoothstep(.5,.72,m)*.75;f+=k*(crest*smoothstep(.1,.42,m)*1.35+trail);col*=1.-.14*k*smoothstep(.5,.0,abs(x-.28));}
+  if(vB.z>.01){ // Bach: Strähnen und kleine Schaumkronen ziehen mit der Strömung
+    float st=vB.x-uT*1.15,qy=vB.y+.25*sin(vB.x*1.3),e1=vn(vec2(qy*2.8,st*.75)),e2=vn(vec2(qy*6.+9.,st*1.7-uT*.25)),k=e1*.6+e2*.4;
+    col+=vB.z*(k-.5)*.34*uLit;f+=vB.z*(smoothstep(.66,.84,k)*.5+smoothstep(.5,.0,S)*smoothstep(.45,.75,e2)*.45);al=max(al,vB.z*.35);}
   f+=ring*.16;f=clamp(f,0.,1.);col=mix(col,(uLit*.85+.12*uSunC)*vec3(.98,1.,1.),f);al=max(al,f*.9);
   float h=smoothstep(uFar.x,uFar.y,vZ);gl_FragColor=vec4(mix(col,uFog,h),max(al,h));}`});
 // 16 Felder zu 52 × 52 Zellen und das Meer ringsum: So muss beim Bauen im Wasser nur ein kleines Stück neu berechnet werden
@@ -49,8 +52,8 @@ const wetReg=new Set([...Array(17).keys()]);let wripN=0;const wetDirty=new Set;
 function wripple(x,z,s){WU.uRip.value[wripN++%WRIP].set(x,z,WU.uT.value,s)}
 function wetChanged(x,z){for(const a of[-1,0,1])for(const c of[-1,0,1]){wetDirty.add(((x+a)>>4)+','+((z+c)>>4));const X=x+a*3,Z=z+c*3;if(inW(X,Z))wetReg.add(((X+OFF)/WREG|0)+4*((Z+OFF)/WREG|0))}}
 function buildWater(k){wetReg.delete(k);
-  const p=[],w=[],ix=[],X0=-OFF+(k%4)*WREG,Z0=-OFF+(k>>2)*WREG,w_=WREG+16,D=new Float32Array(w_*w_);if(k<16)for(let z=0;z<w_;z++)for(let x=0;x<w_;x++)D[z*w_+x]=wetD(X0-8+x,Z0-8+z);
-  const d=(x,z)=>D[(z-Z0+8)*w_+x-X0+8],cor=(x,z)=>(d(x,z)+d(x-1,z)+d(x,z-1)+d(x-1,z-1))/4,V=(x,z,a,b,c)=>{p.push(x,WTOP,z);w.push(a,b,c)};
+  const p=[],w=[],bq=[],ix=[],X0=-OFF+(k%4)*WREG,Z0=-OFF+(k>>2)*WREG,w_=WREG+16,D=new Float32Array(w_*w_);if(k<16)for(let z=0;z<w_;z++)for(let x=0;x<w_;x++)D[z*w_+x]=wetD(X0-8+x,Z0-8+z);
+  const d=(x,z)=>D[(z-Z0+8)*w_+x-X0+8],cor=(x,z)=>(d(x,z)+d(x-1,z)+d(x,z-1)+d(x-1,z-1))/4,V=(x,z,a,b,c)=>{p.push(x,WTOP,z);w.push(a,b,c);const r=c?0:brookRun(x,z);if(r){const o=brookAt(x,z);bq.push(o[0],o[1],r)}else bq.push(0,0,0)};
   const quad=(b,n)=>{for(let c=0;c<n;c++)for(let a=0;a<n;a++){const q=b+c*(n+1)+a;ix.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2)}};
   if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(!d(x,z))continue;const s=+isSea(x,z),K=s?6:2;let near=false;for(let c=-K;c<=K&&!near;c++)for(let a=-K;a<=K;a++)if(!d(x+a,z+c)){near=true;break}
     const n=near?2:1,b=p.length/3,K1=s?7:3,q=[cor(x,z),cor(x+1,z),cor(x,z+1),cor(x+1,z+1)];
@@ -58,11 +61,11 @@ function buildWater(k){wetReg.delete(k);
     quad(b,n)}
   // Auslaufende Wellen auf dem Sand: wa.x = -1, wa.y = Abstand vom Wasser
   if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(rimD(x,z)>9||d(x,z)||topOf(x,z)!==WATER||at(x,WATER,z)!==B.sand)continue;let hit=false;for(let c=-2;c<3;c++)for(let a=-2;a<3;a++)if(d(x+a,z+c))hit=true;if(!hit)continue;const b=p.length/3;
-    for(let c=0;c<3;c++)for(let a=0;a<3;a++){const u=a/2,v=c/2;let e=3;for(let C=-3;C<4;C++)for(let A=-3;A<4;A++)if(d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));p.push(x+u,WATER+1.018,z+v);w.push(-1,e,1)}quad(b,2)}
+    for(let c=0;c<3;c++)for(let a=0;a<3;a++){const u=a/2,v=c/2;let e=3;for(let C=-3;C<4;C++)for(let A=-3;A<4;A++)if(d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));p.push(x+u,WATER+1.018,z+v);w.push(-1,e,1);bq.push(0,0,0)}quad(b,2)}
   // Meer rund um die Karte: innen feiner, draußen bis zum Horizont
   if(k===16){const L=-OFF,R=N-OFF,f=(x,z)=>x<=L||z<=L||x>=R||z>=R?WTOP-seaY(x,z):3;for(let z=L-48;z<R+48;z+=4)for(let x=L-48;x<R+48;x+=4){if(x>=L&&x<R&&z>=L&&z<R)continue;const b=p.length/3;for(const[a,c]of[[0,0],[4,0],[0,4],[4,4]])V(x+a,z+c,f(x+a,z+c),6,1);quad(b,1)}
   const o=[L-460,L-48,R+48,R+460];for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(i===1&&j===1)continue;const b=p.length/3;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])V(o[i+a],o[j+c],14,6,1);quad(b,1)}}
-  const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('wa',new THREE.Float32BufferAttribute(w,3));g.setIndex(ix);const m=wasser.children[k];m.geometry.dispose();m.geometry=g;m.visible=ix.length>0}
+  const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('wa',new THREE.Float32BufferAttribute(w,3));g.setAttribute('ba',new THREE.Float32BufferAttribute(bq,3));g.setIndex(ix);const m=wasser.children[k];m.geometry.dispose();m.geometry=g;m.visible=ix.length>0}
 
 /* ---------- Was im und am Wasser wächst ---------- */
 // sw = wie weit etwas in der Strömung schwingt, Versatz, wie weit es auf und ab schaukelt
@@ -92,14 +95,14 @@ function wetBuild(a,c){
     const b=s.p.length/3,e=.6;for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){const x=X+i*2,z=Z+j*2,y=seaY(x,z),n=new THREE.Vector3(seaY(x-e,z)-seaY(x+e,z),2*e,seaY(x,z-e)-seaY(x,z+e)).normalize(),l=.86+.14*noise(x,z,5,152)-.012*(WTOP-y);s.p.push(x,y,z);s.n.push(n.x,n.y,n.z);s.c.push(.93*l,.84*l,.64*l);s.u.push(0,0);s.lit.push(1,0,0,0);s.rn.push(0)}
     for(let j=0;j<8;j++)for(let i=0;i<8;i++){const q=b+j*9+i;s.i.push(q,q+9,q+1,q+1,q+9,q+10)}}
   for(let z=Z;z<Z+16;z++)for(let x=X;x<X+16;x++){const D=wetD(x,z);if(!D)continue;const r=hash(x,z,153),r2=hash(z,x,154),r3=hash(x,z,155),px=x+.2+.6*r2,pz=z+.2+.6*r3,ph=r*20,sea=isSea(x,z),y=WTOP-D,edge=!out&&[[1,0],[-1,0],[0,1],[0,-1]].find(([A,C])=>!wetD(x+A,z+C));
-    const shal=sea&&D<2.4;const rock=(R,cs,n=3)=>{for(let i=0;i<n;i++){const q=hash(x+i*7,z,156),A=i*2.1+r*6,k=R*(i?.35+.35*q:1);s.add('lo',cs[i%cs.length],px+(i?Math.cos(A)*R*.95:0),y+k*.28,pz+(i?Math.sin(A)*R*.95:0),k*(.9+.3*q),k*(.62+.3*r3),k*(.85+.3*r2),q*.4,.3*r2,A)}};
+    const run=!sea&&brookRun(x+.5,z+.5)>.3,shal=sea&&D<2.4;const rock=(R,cs,n=3)=>{for(let i=0;i<n;i++){const q=hash(x+i*7,z,156),A=i*2.1+r*6,k=R*(i?.35+.35*q:1);s.add('lo',cs[i%cs.length],px+(i?Math.cos(A)*R*.95:0),y+k*.28,pz+(i?Math.sin(A)*R*.95:0),k*(.9+.3*q),k*(.62+.3*r3),k*(.85+.3*r2),q*.4,.3*r2,A)}};
     if(!sea){ // Süßwasser: Schilf und Kiesel am Rand, Algen am Grund, Seerosen
       const g=noise(x,z,4,157);
-      if(edge&&r<.2+g*.35){const n=3+(r2*4|0);for(let i=0;i<n;i++){const A=i*2.4+r*9,h=D+.55+.75*hash(i,x,z),u=x+.5+edge[0]*.3+Math.cos(A)*.2,v=z+.5+edge[1]*.3+Math.sin(A)*.2;m.blade(['#5a9a3e','#74b04a','#8bbf55'][i%3],u,y,v,h,.035,A,.07,ph+i,.1);
+      if(edge&&r<(run?.09:.2+g*.35)){const n=3+(r2*4|0);for(let i=0;i<n;i++){const A=i*2.4+r*9,h=D+.55+.75*hash(i,x,z),u=x+.5+edge[0]*.3+Math.cos(A)*.2,v=z+.5+edge[1]*.3+Math.sin(A)*.2;m.blade(['#5a9a3e','#74b04a','#8bbf55'][i%3],u,y,v,h,.035,A,.07,ph+i,.1);
           if(i%3===0){m.bob(0,()=>{m.add('stem','#7d9a48',u+.05,y+h*.5,v,.012,h+.25,.012);m.add('ball','#7a4c2a',u+.05,y+h+.12,v,.036,.12,.036)})}}}
       else if(edge&&r<.75)rock(.13+.12*r2,['#9aa1a8','#b9b4a8','#868d92'],2+(r3*3|0));
       if(r2<.62){const n=3+(r3*4|0),c=['#3f8f4a','#5aa84c','#2f7a52','#7fb346'];for(let i=0;i<n;i++){const A=i*2.4+r*7,h=Math.min(D-.12,(.35+.75*hash(x,i,z))*Math.max(.7,D*.75));m.blade(c[(i+(r*4|0))%4],px+Math.cos(A)*.16,y,pz+Math.sin(A)*.16,h,.04,A,.16*h,ph+i*.4,.12)}}
-      if(D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<.72){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
+      if(!run&&D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<.72){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
     else{ // Meer: Felsen, Seegraswiesen, Tang, Korallen, Seesterne und Muscheln
       const g=noise(x,z,7,160),big=hash(x*3,z*5,161);
       if(big<(shal?.009:.022)){rock((out?.55+.75*r2:.4+.4*r2)*(D>4?1.35:1),['#7f868c','#94938c','#6d7a76'],4);if(D<9)for(let i=0;i<3;i++)m.blade('#4c8f4a',px+Math.cos(i*2.1)*.5,y+.3,pz+Math.sin(i*2.1)*.5,.5+.3*r,.05,i*2,.14,ph+i,.2)}
