@@ -43,6 +43,7 @@ img{display:block;pointer-events:none}
 #hot button{position:relative;flex:none;width:54px;height:54px;background:rgb(74 48 36/.72);border-radius:15px;display:grid;place-items:center}
 #hot button.on{background:var(--paper);box-shadow:0 0 0 3px var(--sun)}
 #hot img{width:36px;height:36px}
+#hot button.make{width:78px;align-content:center;gap:1px;color:#fff;font-size:12px;font-weight:600}#hot button.make img{width:28px;height:28px}
 #hot small{position:absolute;right:4px;bottom:2px;font:400 15px/1 var(--px);color:#fff;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 #hot p{margin:0;background:rgb(74 48 36/.8);color:#fff;border-radius:15px;padding:10px 14px;font-size:14px}
 #tools{display:flex;gap:6px;background:var(--wood);border-radius:22px;padding:6px;box-shadow:0 4px 0 var(--dark)}
@@ -132,7 +133,7 @@ img{display:block;pointer-events:none}
 .low #tools button{width:62px;height:54px;font-size:12.5px;gap:2px;border-radius:14px}
 .low #tools img{width:28px;height:28px}
 .low #hot{flex:0 1 auto;margin-right:auto;padding:4px 4px 6px}
-.low #hot button{width:52px;height:52px}
+.low #hot button{width:52px;height:52px}.low #hot button.make{width:78px}
 .low #hot p{padding:8px 12px}
 .low #tip{bottom:88px;max-width:440px}
 .low #deco{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:430px;margin:0}

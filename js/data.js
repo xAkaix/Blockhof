@@ -116,8 +116,8 @@ const XP = [0,25,60,110,180,270,380,500,650,850,1100,1400];                     
 
 const QUESTS = [
   {t:'Fälle 3 Bäume',h:'Tippe mit der Hand auf einen Baum.',k:'chop',n:3,xp:8,c:5},
-  {t:'Stelle 16 Bretter her',h:'Öffne „Herstellen“.',k:'craft:plank',n:16,xp:8,c:5},
-  {t:'Stelle eine Werkbank auf',h:'Herstellen, Bereich „Werkzeug“. Dann mit „Bauen“ auf den Boden tippen.',k:'place:bench',n:1,xp:10,c:10},
+  {t:'Stelle 16 Bretter her',h:'Wähle unten „Bauen“ und tippe auf „Herstellen“.',k:'craft:plank',n:16,xp:8,c:5},
+  {t:'Stelle eine Werkbank auf',h:'Unter „Bauen“ herstellen, dann auf den Boden tippen.',k:'place:bench',n:1,xp:10,c:10},
   {t:'Baue dein Holzhaus',h:'Rundum Wände, Dach und eine Tür von der Werkbank. Innen mindestens 2×2 Felder und 2 hoch. Form frei!',k:'house',n:1,xp:35,c:40},
   {t:'Baue eine Hacke',h:'Tippe auf deine Werkbank, Bereich „Werkzeug“.',k:'tool:hoe',n:1,xp:6,c:5},
   {t:'Säe 6 Weizen',h:'„Feld“ wählen, auf Gras tippen. Oder halten und ziehen für eine ganze Reihe.',k:'sow',n:6,xp:8,c:5},

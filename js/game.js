@@ -247,7 +247,7 @@ function place(x,y,z,quiet,face){
     if(!b){if(!quiet)tip('Eine Leuchtkugel braucht Boden, Wand oder Decke zum Festhalten.');return false}
     if(isOrb(at(x,y,z))){if(!quiet)tip('Hier leuchtet schon eine Kugel.');return false}}
   if(!owned(x,z)&&!(climbing&&y<=ground(x,z).h)){if(!quiet){tip('Bauen geht nur auf deinem eigenen Land.');snd('no')}return false}
-  if(!have(k)){if(!quiet){tip(`Keine ${ITEMS[k].n} mehr. Unter „Herstellen“ gibt es Nachschub.`);snd('no')}return false}
+  if(!have(k)){if(!quiet){{const r=CRAFT.find(r=>r.o===k);tip(`Keine ${ITEMS[k].n} mehr.${r?r.w?' Nachschub machst du an der Werkbank.':' Tippe auf „Herstellen“.':''}`)};snd('no')}return false}
   if(wild(at(x,y,z))){if(!quiet){tip('Hier steht ein Baum im Weg. Fälle ihn zuerst mit der Hand.');snd('no')}return false}
   if(fp&&y>ground(x,z).h&&checkBelow()){if(!quiet){tip('Du bist unter der Erde. Oben bauen geht erst, wenn du wieder oben bist.');snd('no')}return false}
   if(!fp&&!deco&&under(x,y,z,3)){if(!quiet){tip('So tief kommst du von oben nicht. Tippe auf das Auge und steig selbst hinunter.');snd('no')}return false}
@@ -307,7 +307,7 @@ function harvest(x,y,z,solo){const i=idx(x,y,z),c=S.crops[i];if(!c||stage(c)<2)r
 function field(h,quiet){
   let{x,y,z,b}=h;const i=idx(x,y,z),c=S.crops[i],k=sel.field;if(!owned(x,z))return quiet||tip('Säen und pflanzen geht nur auf deinem eigenen Land.');
   if(k==='sapling'){if(b!==B.grass&&b!==B.dirt)return quiet||tip('Setzlinge brauchen Gras oder Erde.');if(!free(at(x,y+1,z))||occupied(x,y+1,z))return;if(!have('sapling'))return tip('Keine Setzlinge mehr.');if(S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2)||S.sap.some(t=>Math.hypot(t.x-x,t.z-z)<2))return quiet||tip('Zu nah am nächsten Baum.');S.inv.sapling--;set(x,y+1,z,0);S.sap.push({x,y:y+1,z,e:now()+60000});stat('plant');snd('place');goto(x,z);return hotbar()}
-  if(!S.tools.hoe){if(!quiet){tip('Dafür brauchst du eine Hacke: Herstellen, Werkzeug.');snd('no')}return}
+  if(!S.tools.hoe){if(!quiet){tip('Dafür brauchst du eine Hacke. Die machst du an der Werkbank.');snd('no')}return}
   if(c)return harvest(x,y,z);
   if(b===B.grass||b===B.dirt){if(!free(at(x,y+1,z))||at(x,y+1,z)===B.water||occupied(x,y+1,z)||h.f[1]!==1)return;set(x,y+1,z,0);set(x,y,z,B.farm);burst(x,y,z,B.dirt,3);snd('dig');goto(x,z)}
   else if(b!==B.farm)return quiet||tip('Hier wächst nichts. Wähle Gras oder Erde.');
@@ -320,6 +320,7 @@ function act(p){       // einzelnes Antippen
   benchGo=false;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
   const i=idx(h.x,h.y,h.z);
+  if(tool==='build'&&h.b===B.bench&&!deco)return useBench(h.x,h.z);
   if(tool==='build'){if(S.st[i]&&!h.over&&h.f[1]!==1)return station(i);if(sel.build==='hive')return hangHive(h);if(h.over)return; let[x,y,z]=[h.x+h.f[0],h.y+h.f[1],h.z+h.f[2]];if(FLORA.has(at(h.x,h.y+1,h.z))&&h.f[1]===1)y=h.y+1;if(buildUp(x,y,z,h.f))return;place(x,y,z,false,h.f);return}
   if(tool==='field')return field(h);
   if(tool==='mine'){return queue(h)}

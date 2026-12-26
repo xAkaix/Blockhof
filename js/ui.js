@@ -16,17 +16,17 @@ function hotbar(){
   if(tool==='build'){l=Object.keys(ITEMS).filter(k=>ITEMS[k].b&&have(k)>0);if(deco)l.sort((a,b)=>FURN.has(ITEMS[b].b)-FURN.has(ITEMS[a].b));if(l.length&&!l.includes(sel.build)&&!have(sel.build))sel.build=l[0]}
   if(tool==='field')l=['hoe',...Object.keys(CROPS).filter(k=>CROPS[k].l<=S.lvl),'sapling'];
   const html=l.map(k=>`<button data-h="${k}" class="${sel[tool]===k?'on':''}" aria-label="${ITEMS[k]?.n||'Hacke'}">${img(k)}${k==='hoe'?'':`<small>${have(k)}</small>`}</button>`).join('')||(tool==='build'?'<p>Noch keine Blöcke. Fälle Bäume und stelle Bretter her.</p>':'');
-  h.innerHTML=(tool==='build'&&undo.length?`<button data-h="undo" aria-label="Rückgängig">${img('undo')}</button>`:'')+html;h.scrollLeft=sc;
+  h.innerHTML=(tool==='build'&&!deco?`<button data-h="make" class="make">${img('hammer')}Herstellen</button>`:'')+(tool==='build'&&undo.length?`<button data-h="undo" aria-label="Rückgängig">${img('undo')}</button>`:'')+html;h.scrollLeft=sc;
 }
 function tools(){$('#tools').innerHTML=TOOLS.map(([k,i,n])=>`<button data-t="${k}" class="${tool===k?'on':''}" aria-pressed="${tool===k}">${img(i)}${n}</button>`).join('');hotbar()}
 $('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;tools();
   if(!S.stats['seen:'+tool]){S.stats['seen:'+tool]=1;tip({hand:'Antippen: Bäume fällen, ernten, Tiere füttern',mine:'Antippen, um Blöcke abzubauen',build:'Antippen setzt einen Block. Halten und ziehen baut eine ganze Reihe.',field:'Auf Gras tippen sät. Halten und ziehen sät eine ganze Reihe.'}[tool])}};
-$('#hot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.h;if(k==='undo')return undoLast(),hotbar();sel[tool]=k;hotbar();if(ITEMS[k])tip(ITEMS[k].n)};
+$('#hot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.h;if(k==='make')return handSheet();if(k==='undo')return undoLast(),hotbar();sel[tool]=k;hotbar();if(ITEMS[k])tip(ITEMS[k].n)};
 function ui(){
-  $('#side').innerHTML=[['tasks','book','Aufgaben'],['craft','hammer','Herstellen'],['orders','list','Aufträge'],['homes','house','Häuser'],['store','box','Lager'],['shop','shop','Laden']].map(([a,i,n])=>`<button data-a="${a}">${img(i)}${n}</button>`).join('')+`<button class="s" data-a="turn" aria-label="Kamera drehen">${img('turn')}</button><button class="k" data-a="map" aria-label="Karte">${img('map')}<em>Karte</em></button><button class="s" data-a="menu" aria-label="Menü">${img('gear')}</button>`;
+  $('#side').innerHTML=[['tasks','book','Aufgaben'],['orders','list','Aufträge'],['homes','house','Häuser'],['store','box','Lager'],['shop','shop','Laden']].map(([a,i,n])=>`<button data-a="${a}">${img(i)}${n}</button>`).join('')+`<button class="s" data-a="turn" aria-label="Kamera drehen">${img('turn')}</button><button class="k" data-a="map" aria-label="Karte">${img('map')}<em>Karte</em></button><button class="s" data-a="menu" aria-label="Menü">${img('gear')}</button>`;
   tools();hud();$('#eye').innerHTML=img('eye');$('#jump').innerHTML=img('jump');
 }
-$('#side').onclick=e=>{const a=e.target.closest('button')?.dataset.a;({tasks:bookSheet,craft:craftSheet,orders:orderSheet,homes:()=>homeSheet(),store:storeSheet,shop:shopSheet,menu:menuSheet,map:mapSheet,turn:()=>{const s=C.yaw,t0=performance.now();(function f(){const p=Math.min(1,(performance.now()-t0)/260);C.yaw=s+p*Math.PI/4;if(p<1)requestAnimationFrame(f)})()}})[a]?.()};
+$('#side').onclick=e=>{const a=e.target.closest('button')?.dataset.a;({tasks:bookSheet,orders:orderSheet,homes:()=>homeSheet(),store:storeSheet,shop:shopSheet,menu:menuSheet,map:mapSheet,turn:()=>{const s=C.yaw,t0=performance.now();(function f(){const p=Math.min(1,(performance.now()-t0)/260);C.yaw=s+p*Math.PI/4;if(p<1)requestAnimationFrame(f)})()}})[a]?.()};
 
 /* ---------- Fenster ---------- */
 let redraw=null,onAct=null,tab={craft:'Blöcke'};
@@ -45,18 +45,18 @@ const can5=i=>Object.entries(i).every(([k,n])=>have(k)>=n*5);
 const bulk=r=>r.c==='Blöcke'||r.c==='Licht';
 // Steht die Figur an einer Werkbank (höchstens 3 Blöcke entfernt)?
 function atBench(r=3){const Y=Math.round(fp?F.y:pos.y),X=Math.floor(pos.x),Z=Math.floor(pos.z);for(let y=Math.max(1-DEEP,Y-2);y<=Y+2&&y<H;y++)for(let z=Z-r-1;z<=Z+r+1;z++)for(let x=X-r-1;x<=X+r+1;x++)if(inW(x,z)&&at(x,y,z)===B.bench&&Math.hypot(x+.5-pos.x,z+.5-pos.z)<=r+.5)return true;return false}
-function nearestBench(){let b=null,bd=1e9;for(let i=W.indexOf(B.bench);i>=0;i=W.indexOf(B.bench,i+1)){const c=cellOf(i),d=Math.hypot(c[0]-pos.x,c[2]-pos.z);if(d<bd){bd=d;b=c}}return b}
 // Zur Werkbank laufen; sobald die Figur dort ist, geht sie auf
 let benchGo=false;
 function useBench(x,z){if(atBench()&&(fp||Math.hypot(x+.5-pos.x,z+.5-pos.z)<=3.5))return craftSheet();if(fp)return tip('Geh näher an die Werkbank heran.');job=null;jobs.length=0;closeSheet();goto(x,z);benchGo=true}
 function benchTick(){if(!benchGo)return;if(!$('#shade').hidden||fp)return benchGo=false;const still=!pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.25;if(still||atBench(1)){benchGo=false;if(atBench())craftSheet()}}
-function craftSheet(){
-  const hasBench=atBench(),any=hasBench||nearestBench();
-  const rows=CRAFT.map((r,i)=>[r,i]).filter(([r])=>r.c===tab.craft&&!(r.t&&((S.tools[r.t]||0)>=r.v||(S.tools[r.t]||0)<r.v-1))).map(([r,i])=>{const lock=r.l>S.lvl,w=r.w&&!hasBench;
-    return`<div class="row ${lock?'lock':''}">${img(r.o||r.t)}<div><b>${r.n||ITEMS[r.o].n}${r.q>1?` ×${r.q}`:''}</b>${r.d?`<small>${r.d}</small>`:''}${lock?`<small>Ab Level ${r.l}</small>`:needs(r.i)}</div>${lock?'':(bulk(r)?btn('c5',i,'5×',w||!can5(r.i),'alt'):'')+btn('c',i,bulk(r)?'1×':'Bauen',w||!can(r.i))}</div>`}).join('')||'<p>Du hast schon jedes Werkzeug. Stark!</p>';
-  const note=hasBench||!CRAFT.some(r=>r.c===tab.craft&&r.w)?'':any?`<p class="benchp"><span>${fp?'Geh zu deiner Werkbank, um das herzustellen.':'Das geht nur an deiner Werkbank.'}</span>${fp?'':btn('bench','','Zur Werkbank')}</p>`:`<p class="benchp"><span>${tab.craft==='Werkzeug'?'Baue zuerst eine Werkbank und stelle sie auf.':'Dafür brauchst du eine Werkbank.'}</span>${tab.craft==='Werkzeug'?'':btn('tab','Werkzeug','Werkbank bauen')}</p>`;
-  sheet(hasBench?'An der Werkbank':'Herstellen',note+rows,(d,v)=>{if(d==='bench'){const b=nearestBench();return b&&useBench(b[0],b[2])}if(d==='tab')tab.craft=v;else{const r=CRAFT[v];if(r.w&&!atBench())return craftSheet();const m=d==='c5'?5:1;if(m>1?!can5(r.i):!can(r.i)||r.l>S.lvl)return;for(let j=0;j<m;j++)take(r.i);if(r.t){S.tools[r.t]=r.v;stat('tool:'+r.t);addXP(5);tip(`${r.n} ist bereit.`)}else{let q=r.q*m;if(bulk(r)){const e=q*perk('shop');q+=Math.floor(e)+(Math.random()<e%1?1:0)}give(r.o,q);stat('craft:'+r.o,r.q*m);if(r.c==='Hof'||r.o==='bench'){addXP(4);sel.build=r.o;tool='build';tools();tip(`${ITEMS[r.o].n} fertig. Tippe auf den Boden zum Aufstellen.`);snd('place');return closeSheet()}}snd('place');hotbar()}craftSheet()},view_('craft',craftSheet),
-    `<div class="tabs">${['Blöcke','Licht','Möbel','Hof','Werkzeug'].map(t=>`<button data-do="tab" data-v="${t}" class="${tab.craft===t?'on':''}">${t}</button>`).join('')}</div>`);
+// Alles gibt es nur an der Werkbank. Bretter und die Werkbank selbst gehen überall, unter „Bauen“ (hand)
+const handSheet=()=>craftSheet(true);
+function craftSheet(hand){
+  const hasBench=atBench(),me=hand===true||!hasBench?handSheet:craftSheet;hand=me===handSheet;
+  const rows=CRAFT.map((r,i)=>[r,i]).filter(([r])=>hand?!r.w:r.c===tab.craft&&!(r.t&&((S.tools[r.t]||0)>=r.v||(S.tools[r.t]||0)<r.v-1))).map(([r,i])=>{const lock=r.l>S.lvl;
+    return`<div class="row ${lock?'lock':''}">${img(r.o||r.t)}<div><b>${r.n||ITEMS[r.o].n}${r.q>1?` ×${r.q}`:''}</b>${r.d?`<small>${r.d}</small>`:''}${lock?`<small>Ab Level ${r.l}</small>`:needs(r.i)}</div>${lock?'':(bulk(r)?btn('c5',i,'5×',!can5(r.i),'alt'):'')+btn('c',i,bulk(r)?'1×':'Bauen',!can(r.i))}</div>`}).join('')||'<p>Du hast schon jedes Werkzeug. Stark!</p>';
+  sheet(hand?'Herstellen':'An der Werkbank',rows+(hand?'<p>Alles andere machst du an der Werkbank.</p>':''),(d,v)=>{if(d==='tab')tab.craft=v;else{const r=CRAFT[v];if(r.w&&!atBench())return craftSheet();const m=d==='c5'?5:1;if(m>1?!can5(r.i):!can(r.i)||r.l>S.lvl)return;for(let j=0;j<m;j++)take(r.i);if(r.t){S.tools[r.t]=r.v;stat('tool:'+r.t);addXP(5);tip(`${r.n} ist bereit.`)}else{let q=r.q*m;if(bulk(r)){const e=q*perk('shop');q+=Math.floor(e)+(Math.random()<e%1?1:0)}give(r.o,q);stat('craft:'+r.o,r.q*m);if(r.c==='Hof'||r.o==='bench'){addXP(4);sel.build=r.o;tool='build';tools();tip(`${ITEMS[r.o].n} fertig. Tippe auf den Boden zum Aufstellen.`);snd('place');return closeSheet()}}snd('place');hotbar()}me()},view_(hand?'hand':'craft',me),
+    hand?'':`<div class="tabs">${['Blöcke','Licht','Möbel','Hof','Werkzeug'].map(t=>`<button data-do="tab" data-v="${t}" class="${tab.craft===t?'on':''}">${t}</button>`).join('')}</div>`);
 }
 function orderSheet(){
   sheet('Aufträge',S.orders.map((o,i)=>o.wait?`<div class="order"><b>Neuer Auftrag in <span data-e="${o.wait}">${clock(o.wait-now())}</span></b></div>`:`<div class="order"><b>${o.who} braucht</b>${needs(o.it)}<footer><div class="need"><span>${img('coin')}${payout(o.c)}</span><span>${img('star')}${o.xp}</span></div>${btn('skip',i,'Ablehnen',0,'alt')}${btn('ok',i,'Liefern',!can(o.it))}</footer></div>`).join(''),
@@ -98,7 +98,7 @@ function homeSheet(first){
 }
 function decoBar(){
   const e=$('#deco');document.body.classList.toggle('deco',!!deco);e.hidden=!deco;if(!deco)return;const r=ROOMS.find(r=>r.h===deco),t=r&&ROOMTYPE[r.as];
-  const txt=!r?'Der Raum ist offen. Schließe Wände, Dach und Tür.':t?`${t.n}, Stufe ${r.star}. Komfort ${r.comfort}${r.star<3?' von '+STAR[r.star]:''}`:'Noch ohne Nutzen. Möbel gibt es unter „Herstellen“.';
+  const txt=!r?'Der Raum ist offen. Schließe Wände, Dach und Tür.':t?`${t.n}, Stufe ${r.star}. Komfort ${r.comfort}${r.star<3?' von '+STAR[r.star]:''}`:'Noch ohne Nutzen. Möbel machst du an der Werkbank.';
   e.innerHTML=`<span>${txt}</span><button class="go alt" data-d="types">Zimmer</button><button class="go" data-d="out">Fertig</button>`}
 $('#deco').onclick=e=>{const d=e.target.closest('button')?.dataset.d;if(d==='out')leave();if(d==='types')homeSheet(ROOMS.find(r=>r.h===deco))};
 function landSheet(p){
