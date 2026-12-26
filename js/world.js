@@ -86,7 +86,11 @@ const lakeQ=([X,Z,a,c],x,z)=>Math.hypot((x+.5-X)/a,(z+.5-Z)/c)+(noise(x,z,4,141)
 const BEACH=new Set, rimD=(x,z)=>Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z);
 function carveBeach(){BEACH.clear();const fix=[...RUINS,...HIVES].map(cellOf).filter(q=>rimD(q[0],q[2])<26);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){const e=rimD(x,z);if(e<5||e>24)continue;const c=col(x,z);if(KEEP.has('b'+c)||KEEP.has('P'+parcel(x,z)))continue;
-    const d=e+hash(x>>1,z>>1)*1.6,w=GB[c]===2?10:11.5+(noise(x,z,13,171)-.5)*6,o=GH[c],sand=d<w,h=Math.min(o,8+Math.max(0,Math.ceil((d-w)*.85)));if(d<7.1||h===o&&(!sand||GS[c]===1)||fix.some(q=>Math.hypot(q[0]-x,q[2]-z)<4.5))continue;
+    const d=e+hash(x>>1,z>>1)*1.6,w=GB[c]===2?10:11.5+(noise(x,z,13,171)-.5)*6,o=GH[c],sand=d<w,h=Math.min(o,8+Math.max(0,Math.ceil((d-w)*.85)));
+    if(o<8){ // Offener See: ein Strandstreifen trennt ihn vom Meer. Zum See hin läuft er flach aus
+      const v=d-w-3,t=d<5?0:d<7.1?7:v<0?8:v<1.4?7:v<2.8?6:v<4.2?5:0;if(t<=o||KEEP.has('d'+c)||KEEP.has('D'+parcel(x,z)))continue;
+      for(let y=o;y<=t;y++)W[idx(x,y,z)]=B.sand;W[idx(x,t+1,z)]=t<WATER?B.water:0;GH[c]=t;GS[c]=1;BEACH.add(c);continue}
+    if(d<7.1||h===o&&(!sand||GS[c]===1)||fix.some(q=>Math.hypot(q[0]-x,q[2]-z)<4.5))continue;
     for(let y=h+1;y<=o+1;y++)W[idx(x,y,z)]=0;W[idx(x,h,z)]=sand?B.sand:GB[c]===3?B.sand:GB[c]===2&&h>13?B.snow:B.grass;W[idx(x,h-1,z)]=sand||GB[c]===3?B.sand:B.dirt;GH[c]=h;if(sand)GS[c]=1;BEACH.add(c)}}
 const inLake=(x,z,q=1.25)=>LAKES.some((l,i)=>!KEEP.has('L'+i)&&lakeQ(l,x,z)<q);
 function carveLakes(){

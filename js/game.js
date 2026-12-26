@@ -458,10 +458,12 @@ function tick(t){
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 // Flache Ufer und neue Seen kamen später dazu. Wo in einem älteren Spielstand schon gebaut wurde, bleibt alles, wie es war
 function keepOld(raw){
-  if(S.lakes!==2&&raw?.v){const k=new Set(S.keep||[]);for(const p of S.land)k.add('P'+p);   // Strand: nicht auf gekauftem Land und nicht, wo etwas gebaut oder gegraben wurde
+  if(!(S.lakes>=2)&&raw?.v){const k=new Set(S.keep||[]);for(const p of S.land)k.add('P'+p);   // Strand: nicht auf gekauftem Land und nicht, wo etwas gebaut oder gegraben wurde
     for(let j=0;j<S.diff.length;j+=2){const[x,y,z]=cellOf(S.diff[j]);if(y>=3&&rimD(x,z)<27)for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)if(inW(x+a,z+c))k.add('b'+col(x+a,z+c))}
     for(const q of S.sap||[])if(rimD(q.x,q.z)<27)k.add('b'+col(q.x,q.z));S.keep=[...k]}
-  const had=S.lakes;S.lakes=2;if(had||!raw?.v)return;const k=new Set(S.keep||[]),mine=(x,z)=>!old(x,z)&&owned(x,z);
+  if(S.lakes===2){const k=new Set(S.keep||[]);for(const p of S.land)k.add('D'+p);   // Strand am offenen See: nicht dort, wo schon etwas gebaut wurde
+    for(let j=0;j<S.diff.length;j+=2){const[x,y,z]=cellOf(S.diff[j]);if(y>=3&&rimD(x,z)<24&&S.diff[j+1]&&S.diff[j+1]!==B.water)k.add('d'+col(x,z))}S.keep=[...k]}
+  const had=S.lakes;S.lakes=3;if(had||!raw?.v)return;const k=new Set(S.keep||[]),mine=(x,z)=>!old(x,z)&&owned(x,z);
   LAKES.forEach(([X,Z,a,c],i)=>{for(let z=Math.floor(Z-c*2);z<=Z+c*2;z++)for(let x=Math.floor(X-a*2);x<=X+a*2;x++)if(mine(x,z)&&lakeQ(LAKES[i],x,z)<1.6)k.add('L'+i)});
   for(let j=0;j<S.diff.length;j+=2){const[x,y,z]=cellOf(S.diff[j]);if(y<3)continue;LAKES.forEach((l,i)=>{if(!old(x,z)&&lakeQ(l,x,z)<1.9)k.add('L'+i)});if(old(x,z)){if(Math.hypot(x-28.5,z-27.5)<4)k.add('T0');if(Math.hypot(x-40,z-20)/1.5<3.8)k.add('T1')}
     if(Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)<10)for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)if(inW(x+a,z+c))k.add(col(x+a,z+c))}
