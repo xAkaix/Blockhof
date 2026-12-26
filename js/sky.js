@@ -106,3 +106,18 @@ function skyTick(dt,t){
 function skyCam(){skyG.position.copy(cam.position);const d=sky.dir;sun.target.position.set(C.x,C.y,C.z);const y=Math.max(.24,d.y),k=52/Math.hypot(d.x,y,d.z);sun.position.set(C.x+d.x*k,C.y+y*k,C.z+d.z*k);if(fp){sun.target.position.set(F.x,F.y,F.z);sun.position.add(V.set(F.x-C.x,F.y-C.y,F.z-C.z))}}
 $('#quest').insertAdjacentHTML('afterend','<button id="sky" aria-label="Uhrzeit und Wetter"></button>');
 $('#sky').onclick=()=>{const x=Math.floor(fp?F.x:pos.x),z=Math.floor(fp?F.z:pos.z),r=bio(x,z),{lv}=weather(r),k=KIND_(r,lv),h=hourOf(S.t);tip(`${BIO[r].n}, ${h<5?'Nacht':h<8?'Morgen':h<11?'Vormittag':h<14?'Mittag':h<18?'Nachmittag':h<21?'Abend':'Nacht'}: ${k==='clear'&&(h<6||h>=20)?'Sternenklare Nacht':WTEXT[lv>1?k+lv:k][1]}.`)};
+
+/* ---------- Schlafen: ein Bett überspringt die Nacht, von Sonnenuntergang bis Sonnenaufgang ---------- */
+let bedGo=null,nap=null;const NAP=5200,napBox=document.createElement('div');napBox.id='nap';napBox.hidden=true;napBox.innerHTML='<i></i><b>Z</b><b>z</b><b>z</b>';$('#tip').after(napBox);
+const isNight=()=>S.t%DAYLEN>=LIGHT, atBed=b=>Math.hypot(b[0]+.5-pos.x,b[2]+.5-pos.z)<=2.3&&Math.abs(b[1]-(fp?F.y:pos.y))<2;
+function useBed(x,y,z){const b=[x,y,z];
+  if(!isNight()){if(!fp)goto(x,z);return tip('Schlafen kannst du erst, wenn die Sonne untergegangen ist.')}
+  if(atBed(b))return sleep(b);if(fp)return tip('Geh näher an das Bett heran.');job=null;jobs.length=0;goto(x,z);bedGo=b}
+function bedTick(){if(!bedGo)return;if(fp||deco||!$('#shade').hidden)return bedGo=null;const b=bedGo;if(!pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.25||Math.hypot(b[0]+.5-pos.x,b[2]+.5-pos.z)<1.2){bedGo=null;if(atBed(b)&&at(...b)===B.bed2&&isNight())sleep(b)}}
+function sleep(b){if(nap)return;job=null;jobs.length=0;pos.path=null;pos.tx=pos.x;pos.tz=pos.z;stick.id=null;stick.x=stick.y=0;stickDraw();keys.clear();$('#tip').classList.remove('on');
+  nap={b,k:turnOf(B.bed2,...b),t:now(),from:S.t,to:(Math.floor(S.t/DAYLEN)+1)*DAYLEN,yaw:me.rotation.y,pitch:F.pitch};napBox.hidden=false}
+function napTick(){if(!nap)return;const u=Math.min(1,(now()-nap.t)/NAP),q=sm(.2,.86,u),[x,y,z]=nap.b;
+  S.t=Math.max(S.t,nap.from+(nap.to-nap.from)*q);napBox.style.setProperty('--n',sm(.08,.34,u)*(1-sm(.66,.94,u)));
+  if(fp)F.pitch=nap.pitch+(1.1-nap.pitch)*sm(0,.2,u)*(1-sm(.8,1,u));
+  else{const[a,c]=BACK[nap.k];me.quaternion.setFromRotationMatrix(bM.makeBasis(new THREE.Vector3(-c,0,a),new THREE.Vector3(a,0,c),new THREE.Vector3(0,1,0)));me.scale.setScalar(.58);me.position.set(x+.5-a*.5,y+.62,z+.5-c*.5)}
+  if(u<1)return;S.t=nap.to;if(fp)F.pitch=nap.pitch;me.rotation.set(0,nap.yaw,0);me.scale.setScalar(1);nap=null;napBox.hidden=true;hudT=9;save();tip('Guten Morgen! Die Sonne geht auf.')}

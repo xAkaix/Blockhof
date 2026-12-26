@@ -342,7 +342,7 @@ function field(h,quiet){
 }
 function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(!visit&&owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
 function act(p){       // einzelnes Antippen
-  benchGo=false;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
+  benchGo=false;bedGo=null;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
   const i=idx(h.x,h.y,h.z);
   if(tool==='build'&&h.b===B.bench&&!deco)return useBench(h.x,h.z);
@@ -355,6 +355,7 @@ function act(p){       // einzelnes Antippen
   if(h.b===B.tree||h.b===B.leaves)return led().length&&tapTree(h)||queue(h);
   if(h.b>=B.gstem&&h.b<=B.gtPalm||HANG.has(h.b))return queue(h);
   if(h.b===B.bench)return useBench(h.x,h.z);
+  if(h.b===B.bed2&&!deco)return useBed(h.x,h.y,h.z);
   if(STALL(h.b)&&led().length){const p=pensFor(kindOf(h.b),[[h.x,h.y,h.z]])[0];if(p)return toPen(p)}
   if(STALL(h.b)&&!(i in S.big))return stallSheet(h.x,h.y,h.z,h.b);
   if(STALL(h.b)){const k=kindOf(h.b),p=pensFor(k,[[h.x,h.y,h.z]])[0];return tip(p?`${NAME_(h.b)}: ${usedIn(p)} von ${p.room} Plätzen im Gehege sind belegt.`:`Zäun den ${NAME_(h.b)} rundherum ein, so groß du magst. Vergiss das Gatter nicht.`)}
@@ -426,12 +427,12 @@ function tick(t){
   if(fp)fpTick(dt);
   // Arbeit
   if(!job&&jobs.length){job=jobs.shift();goto(job.x,job.z)}
-  if(pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.2)step();benchTick();visitTick(dt);bookTick(dt);petTick(dt,t);
+  if(pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.2)step();benchTick();bedTick();visitTick(dt);bookTick(dt);petTick(dt,t);
   const dx=pos.tx-pos.x,dz=pos.tz-pos.z,d=Math.hypot(dx,dz),walk=d>.08;
   if(walk){const s=Math.min(d,dt*(S.master.boots?11.5:8));pos.x+=dx/d*s;pos.z+=dz/d*s;if(pos.follow&&!g){C.x+=dx/d*s;C.z+=dz/d*s}const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;me.rotation.y=Math.atan2(dx,dz)}
   else if(pos.lx!=null)me.rotation.y=Math.atan2(pos.lx-pos.x,pos.lz-pos.z);
   {const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;else if(at(Math.floor(pos.x),WATER,Math.floor(pos.z))===B.water&&free(at(Math.floor(pos.x),WATER+1,Math.floor(pos.z)))&&pos.y<11)pos.gy=7.25} pos.y+=((pos.gy??9)-pos.y)*Math.min(1,dt*14);
-  const w=walk?Math.sin(t*.016)*.8:0;me.visible=!deco&&!fp;me.lL.rotation.x=w;me.lR.rotation.x=-w;me.aL.rotation.x=-w;me.position.set(pos.x,pos.y+Math.abs(w)*.09,pos.z);me.rotation.z=w*.09;me.head.position.y=Math.sin(t*.003)*.012;
+  const w=walk?Math.sin(t*.016)*.8:0;me.visible=!deco&&!fp;me.lL.rotation.x=w;me.lR.rotation.x=-w;me.aL.rotation.x=-w;me.position.set(pos.x,pos.y+Math.abs(w)*.09,pos.z);me.rotation.z=w*.09;me.head.position.y=Math.sin(t*.003)*.012;napTick();
   if(!fp&&!deco&&!walk&&checkBelow()){setView(true);tip('Du bist unter der Erde. Hier siehst du alles vom Gang aus.')}
   const bar=$('#bar');
   if(job&&!walk&&!fp&&gap(job)>MINE)goto(job.x,job.z); else
