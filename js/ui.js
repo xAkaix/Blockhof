@@ -1,5 +1,5 @@
 // Anzeigen, Menüs, Fenster
-const img=k=>`<img src="${IC[k]}" alt="">`, needs=i=>`<div class="need">${Object.entries(i).map(([k,n])=>`<span class="${have(k)<n?'no':''}">${img(k)}${have(k)}/${n}</span>`).join('')}</div>`;
+const img=k=>`<img src="${IC[k]}" alt="">`, needs=i=>`<div class="need">${Object.entries(i).map(([k,n])=>`<span data-n="${ITEMS[k]?.n||''}" class="${have(k)<n?'no':''}">${img(k)}${have(k)}/${n}</span>`).join('')}</div>`;
 let tipT;function tip(t){const e=$('#tip');e.textContent=t;e.classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>e.classList.remove('on'),2600)}
 const qn=()=>QUESTS[S.quest], qp=()=>Math.min(qn().n,S.stats[qn().k]||0);
 function hud(){
@@ -34,7 +34,9 @@ function sheet(title,body,acts,again,tabs=''){const b=$('#sheet .body'),keep=red
 function closeSheet(){$('#shade').hidden=true;redraw=onAct=null}
 // Nur Tipper zählen, die im Fenster begonnen haben. Sonst schließt der Tipp, der es öffnet, es gleich wieder.
 let inShade=false;addEventListener('pointerdown',e=>inShade=!!e.target.closest?.('#shade'),true);
-$('#shade').onclick=e=>{if(e.detail&&!inShade)return;if(e.target.id==='shade'||e.target.closest('[data-x]'))return closeSheet();const b=e.target.closest('[data-do]');if(b&&!b.disabled)onAct?.(b.dataset.do,b.dataset.v)};
+// Antippen einer Zutat zeigt kurz ihren Namen darüber
+let tagT=0;function nameTag(s){const was=s?.querySelector('em');clearTimeout(tagT);document.querySelectorAll('[data-n] em').forEach(e=>e.remove());if(!s||was||!s.dataset.n)return;const e=document.createElement('em');e.textContent=s.dataset.n;s.append(e);tagT=setTimeout(()=>e.remove(),2200)}
+$('#shade').onclick=e=>{if(e.detail&&!inShade)return;if(e.target.id==='shade'||e.target.closest('[data-x]'))return closeSheet();nameTag(e.target.closest('[data-n]'));const b=e.target.closest('[data-do]');if(b&&!b.disabled)onAct?.(b.dataset.do,b.dataset.v)};
 const view_=(id,f)=>Object.assign(f,{id});
 function uiTick(){if($('#shade').hidden)return;let done=false;document.querySelectorAll('#sheet [data-e]').forEach(e=>{const r=+e.dataset.e-now();e.textContent=clock(r);if(r<=0)done=true});if(done)redraw?.()}
 const btn=(d,v,t,off,c='')=>`<button class="go ${c}" data-do="${d}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
