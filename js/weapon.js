@@ -19,5 +19,5 @@ function swordMesh(k){if(swordG[k])return swordG[k];const un=(s,T)=>new T(Uint8A
 function weaponTick(){const k=fp?weaponNow():null;for(const n in swordG)swordG[n].visible=n===k;if(!k)return;const g=swordMesh(k),w=Math.sin(F.swing*Math.PI);g.visible=true;
   // Eigener Schwung: von rechts oben quer durch die Bildmitte
   arm.position.x-=w*.2;arm.position.y+=w*.24;arm.rotation.set(-w*.12,-.25,w*.2);
-  g.position.set(-.01,-.05,-.12);g.scale.setScalar(.6);g.rotation.set(-.45-w*.35,.5,.28+w*.85);const l=held.userData.li??1;for(const m of swordM)m.color.setScalar(l*(m.userData.k||1));
+  g.position.set(-.01,-.05,-.12);g.scale.setScalar(.6);g.rotation.set(-.45-w*.35,.5,.28+w*.85);const l=Math.max(held.userData.li??1,LAMP.value.w?.85:.4);for(const m of swordM)m.color.setScalar(l*(m.userData.k||1));
   g.sparks.forEach((m,i)=>{const v=Math.max(0,Math.sin(performance.now()*.0028+i*2.3));m.scale.setScalar(.01+1.25*v);m.rotation.z=v*.6})}
