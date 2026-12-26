@@ -6,7 +6,7 @@ const fresh=()=>({v:9,hive:{},bq:[],pl:{},seen:[],regrow:[],lvl:1,xp:0,coins:20,
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
 const owned=(x,z)=>S.land.includes(parcel(x,z));
 function stat(k,n=1){S.stats[k]=(S.stats[k]||0)+n;hud()}
-function give(k,n,pos){S.inv[k]=(S.inv[k]||0)+n;if(pos)floaty(k,'+'+n,pos);stat('get:'+k,n);hotbar()}
+function give(k,n,pos){S.inv[k]=(S.inv[k]||0)+n;if(pos){floaty(k,'+'+n,pos);if(loot)loot[k]=(loot[k]||0)+n}stat('get:'+k,n);hotbar()}
 function addXP(n){S.xf+=n*(1+perk('bed')+(S.master.pet?.05:0)+(hasBig(B.castle)?.2:0));n=Math.floor(S.xf+1e-6);S.xf-=n;S.xp+=n;let up=false;while(S.xp>=need()){S.xp-=need();S.lvl++;S.sp++;S.coins+=S.lvl*10;up=true;for(const k in CROPS)if(CROPS[k].l===S.lvl)give(k,4)}if(up){snd('level');levelUp();signs();while(S.orders.length<orderMax())S.orders.push(newOrder())}hud()}
 const need=()=>XP[S.lvl]??XP[XP.length-1]+(S.lvl-XP.length+1)*250;
 
@@ -212,16 +212,32 @@ function queue(h,sure){
   if(h.b===B.bench&&!sure){if($('#shade').hidden)sheet('Werkbank abbauen?',`<div class="yn">${btn('ja','','Ja',0,'big')}${btn('nein','','Nein',0,'alt big')}</div>`,d=>{closeSheet();if(d==='ja')queue(h,true)},null);return}
   h.k=k;h.T=h.tree||h.b>=B.gtWillow&&h.b<=B.gtPalm?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
 }
-function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.s&&stage(c)<2?'seed':c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
+/* ---------- Oben steht kurz, was gerade abgebaut wurde. Mehrmals dasselbe zählt zusammen ---------- */
+let loot=null,gotT,gotN='',gotL={};const gotBox=document.createElement('div');gotBox.id='got';gotBox.setAttribute('role','status');$('#tip').after(gotBox);
+function mined(name,fn){
+  if(loot)return fn();loot={};let r,l;try{r=fn()}finally{l=loot;loot=null}
+  const k=Object.keys(l);if(!k.length)return r;
+  if(name!==gotN||!gotBox.classList.contains('on')){gotN=name;gotL={}}for(const i of k)gotL[i]=(gotL[i]||0)+l[i];
+  const a=Object.keys(gotL),one=a.length===1&&ITEMS[a[0]].n===name;
+  gotBox.innerHTML=(one?'':`<b>${name}</b>`)+a.map(i=>`<span>${img(i)}${one?`<b>${name}</b>`:ITEMS[i].n} +${gotL[i]}</span>`).join('');
+  gotBox.classList.add('on');clearTimeout(gotT);gotT=setTimeout(()=>gotBox.classList.remove('on'),2200);return r}
+const RAW={[B.grass]:'Gras',[B.farm]:'Acker',[B.coal]:'Kohle',[B.iron]:'Eisen',[B.stone]:'Stein',[B.tuft]:'Wilder Weizen',[B.hemp]:'Vogelhanf',[B.doorTop]:'Tür'};
+const rawName=b=>RAW[b]||(b>=B.gstem&&b<=B.gtPalm?'Glitzerbaum':(ITEMS[isOrb(b)?orbItem(b):NAME[b]]||{}).n||'Abgebaut');
+const treeName=t=>{const k=treeKind(t),b=old(t.x,t.z)?0:bio(t.x,t.z);return k?['','Tanne','Birke','Apfelbaum','Riesenpilz'][k]:b===4?'Kirschbaum':b===8?'Herbstbaum':'Laubbaum'};
+function dropCrop(i){const c=S.crops[i];if(c)mined(ITEMS[c.c].n,()=>dropCrop1(i))}
+function flowerPick(x,y,z){mined(rawName(at(x,y,z)),()=>flowerPick1(x,y,z))}
+function finish(j){mined(j.tree?treeName(j.tree):rawName(at(j.x,j.y,j.z)),()=>finish1(j))}
+function harvest(x,y,z,solo){const c=S.crops[idx(x,y,z)];return!!c&&mined(ITEMS[c.c].n,()=>harvest1(x,y,z,solo))}
+function dropCrop1(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.s&&stage(c)<2?'seed':c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
 function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=z-d[2];if(at(X,Y,Z)===+b){set(X,Y,Z,0);give(orbItem(b),1,[X+.5,Y+.5,Z+.5])}}}
-function flowerPick(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);delete S.pl[i];
+function flowerPick1(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);delete S.pl[i];
   if(b===B.hemp){give('fibre',1+(Math.random()*3|0),[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);stat('hanf');if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}
   if(b===B.tuft){const n=Math.random();give('seed',n<.55?1:n<.9?2:3,[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}   // wilder Weizen
   const f=Object.keys(ITEMS).find(k=>ITEMS[k].b===b);give(f,1,[x+.5,y+.5,z+.5]);if(BASE[i]===b)stat('pick');else S.stats['get:'+f]--;   // selbst Gepflanztes zählt nicht als Fund
   if(b===B.roseK&&ROSES.includes(i)&&!S.stats['fund:'+i]){S.stats['fund:'+i]=1;addXP(25);snd('level');tip('Eine Schwarze Rose! Ganz selten, pass gut auf sie auf.')}}
 // Setzlinge je gefälltem Baum: 30 % keiner, 35 % einer, 20 % zwei, 11 % drei, 4 % vier
 function saplingDrop(){const r=Math.random();return r<.3?0:r<.65?1:r<.85?2:r<.96?3:4}
-function finish(j){
+function finish1(j){
   const{x,y,z}=j,P3=[x+.5,y+1.2,z+.5];
   if(j.tree){const t=j.tree;if(!S.trees.includes(t))return;S.trees.splice(S.trees.indexOf(t),1);
     const keep=new Set;S.trees.forEach(o=>Math.hypot(o.x-t.x,o.z-t.z)<6&&treeCells(o).forEach(c=>keep.add(key3(c[0],c[1],c[2]))));
@@ -238,7 +254,7 @@ function finish(j){
   set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it){give(it,S.master.pick&&BASE[i]===b&&[B.coal,B.iron,B.crystal].includes(b)?2:1,P3);if(BASE[i]!==b)S.stats['get:'+it]--}if(b===B.diamond&&BASE[i]===b){addXP(30);snd('level');tip(`Ein Diamant! Heb ihn gut auf: Ab Level ${SHOVEL} wird aus dreien eine Diamantschaufel.`)}if(b===B.coal||b===B.iron||b===B.crystal)addXP(b===B.crystal?5:b===B.iron?3:1);
   if([B.stone,B.coal,B.iron].includes(b))stat('mine:cobble',it==='cobble'?1:0);
   const f=at(x,y+1,z);if(BLOOM(f))flowerPick(x,y+1,z);else if(FLORA.has(f))set(x,y+1,z,0);
-  const s=S.sap.findIndex(s=>s.x===x&&s.z===z&&s.y===y+1);if(s>=0){S.sap.splice(s,1);give('sapling',1)}
+  const s=S.sap.findIndex(s=>s.x===x&&s.z===z&&s.y===y+1);if(s>=0){S.sap.splice(s,1);give('sapling',1,P3)}
   {const u=at(x,y+1,z),v=at(x,y-1,z);if(u>=B.gtWillow&&u<=B.gtPalm)magicFell(x,y+1,z);if(HANG.has(v)){set(x,y-1,z,0);give(NAME[v],1,[x+.5,y-.5,z+.5])}}   // was darauf stand oder daran hing
   burst(x,y,z,b);snd('dig');
 }
@@ -307,7 +323,7 @@ function growStall(x,y,z,b){
 // Abstand zum ganzen Stall und Weg zu seiner Tür
 const bigCol=(x,z)=>Object.keys(S.big).find(i=>{const c=cellOf(+i);return c[0]===x&&c[2]===z});
 function undoLast(){const u=undo.pop();if(!u)return tip('Nichts zum Rückgängigmachen.');const[x,y,z,b,k]=u;if(at(x,y,z)!==b)return undoLast();const i=idx(x,y,z);if(S.st[i]?.q?.length)return tip('Hier wird schon gearbeitet.');delete S.st[i];clearBig(i);syncDecor();if(b===B.door)set(x,y+1,z,0);set(x,y,z,0);dropOrbs(x,y,z);give(k,1,[x+.5,y+1,z+.5]);S.stats['get:'+k]--;S.stats.built--;S.stats['place:'+k]--;snd('dig')}
-function harvest(x,y,z,solo){const i=idx(x,y,z),c=S.crops[i];if(!c||stage(c)<2)return false;delete S.crops[i];give(c.c,2+(Math.random()<.12*sk('luck')?1:0)+(hasBig(B.glasshouse)&&Math.random()<.25?1:0),[x+.5,y+1.4,z+.5]);addXP(CROPS[c.c].xp);stat('harvest:'+c.c);stat('harvest');if(solo)return true;snd('pop');goto(x,z);if(S.master.hoe)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(a||b)harvest(x+a,y,z+b,1);return true}
+function harvest1(x,y,z,solo){const i=idx(x,y,z),c=S.crops[i];if(!c||stage(c)<2)return false;delete S.crops[i];give(c.c,2+(Math.random()<.12*sk('luck')?1:0)+(hasBig(B.glasshouse)&&Math.random()<.25?1:0),[x+.5,y+1.4,z+.5]);addXP(CROPS[c.c].xp);stat('harvest:'+c.c);stat('harvest');if(solo)return true;snd('pop');goto(x,z);if(S.master.hoe)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(a||b)harvest(x+a,y,z+b,1);return true}
 function field(h,quiet){
   let{x,y,z,b}=h;const i=idx(x,y,z),c=S.crops[i],k=sel.field;if(!owned(x,z))return quiet||tip('Säen und pflanzen geht nur auf deinem eigenen Land.');
   if(k==='sapling'){if(b!==B.grass&&b!==B.dirt)return quiet||tip('Setzlinge brauchen Gras oder Erde.');if(!free(at(x,y+1,z))||occupied(x,y+1,z))return;if(!have('sapling'))return tip('Keine Setzlinge mehr.');if(S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2)||S.sap.some(t=>Math.hypot(t.x-x,t.z-z)<2))return quiet||tip('Zu nah am nächsten Baum.');S.inv.sapling--;set(x,y+1,z,0);S.sap.push({x,y:y+1,z,e:now()+60000});stat('plant');snd('place');goto(x,z);return hotbar()}
