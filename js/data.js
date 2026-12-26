@@ -30,7 +30,7 @@ const ITEMS = {
   fountain:{n:'Springbrunnen',b:B.fountain}, balloon:{n:'Heißluft\u00adballon',b:B.balloon}, castle:{n:'Burg',b:B.castle},
   table:{n:'Tisch',b:B.table}, chair:{n:'Stuhl',b:B.chair}, bed2:{n:'Bett',b:B.bed2}, rug:{n:'Teppich',b:B.rug}, shelf:{n:'Regal',b:B.shelf},
   stove:{n:'Herd',b:B.stove}, barrel:{n:'Fass',b:B.barrel}, pot:{n:'Blumentopf',b:B.pot}, hearth:{n:'Kamin',b:B.hearth}, pic:{n:'Bild',b:B.pic},
-  snow:{n:'Schnee',b:B.snow}, cactus:{n:'Kaktus',p:5,b:B.cactus}, shroom:{n:'Pilz',p:6,b:B.shroom}, crystal:{n:'Kristall',p:30,b:B.crystal}, diamond:{n:'Diamant',p:150,b:B.diamond},
+  snow:{n:'Schnee',b:B.snow}, cactus:{n:'Kaktus',p:5,b:B.cactus}, shroom:{n:'Pilz',p:6,b:B.shroom}, crystal:{n:'Kristall',p:30,b:B.crystal}, diamond:{n:'Diamant',p:60,b:B.diamond},
   moss:{n:'Zaubermoos',p:4,b:B.moss}, gwood:{n:'Glitzerholz',p:14,b:B.gwood}, mFern:{n:'Neonfarn',p:8,b:B.mFern}, mBell:{n:'Mondglocke',p:9,b:B.mBell}, mSpiral:{n:'Kringelkraut',p:8,b:B.mSpiral}, mCoral:{n:'Korallenbusch',p:9,b:B.mCoral}, mPuff:{n:'Leuchtpuste',p:8,b:B.mPuff}, mStar:{n:'Sternblume',p:10,b:B.mStar}, mGrass:{n:'Glimmergras',p:6,b:B.mGrass},
   sBlue:{n:'Leuchtpilz',p:9,b:B.sBlue}, sPink:{n:'Zauberhut',p:9,b:B.sPink}, sRing:{n:'Ringelpilz',p:9,b:B.sRing}, hVine:{n:'Leuchtranke',p:9,b:B.hVine}, hBell:{n:'Neonglocken',p:10,b:B.hBell}, hStar:{n:'Sternenschnur',p:12,b:B.hStar}, hMoss:{n:'Zauberbart',p:8,b:B.hMoss}, hFruit:{n:'Lampionfrucht',p:11,b:B.hFruit}, hJelly:{n:'Quallenblume',p:12,b:B.hJelly},
   fibre:{n:'Hanffasern',p:3}, coal:{n:'Kohle',p:3}, iron:{n:'Eisen',p:8},
