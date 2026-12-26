@@ -81,9 +81,12 @@ function fpTick(dt){
   F.vy=F.wet?F.vy<0?Math.min(.6,F.vy+32*dt):Math.min(F.vy+7*dt,Math.max(F.vy-20*dt,F.y>0&&F.y<WTOP-1.7?2.6:1.2)):Math.max(-18,F.vy-21*dt);
   let ny=F.y+F.vy*dt;F.ground=false;
   if(blocked(F.x,ny,F.z)){if(F.vy<=0){ny=Math.floor(ny+.01)+1;if(blocked(F.x,ny,F.z))ny=F.y;F.ground=true}else ny=F.y;F.vy=0}
+  else if(!F.wet&&F.vy<=0&&F.vy>-1&&blocked(F.x,ny-.02,F.z)){ny=Math.floor(ny-.01)+1;F.ground=true;F.vy=0}   // knapp über dem Boden heißt: steht
   F.y=Math.max(1-DEEP,ny);if(blocked(F.x,F.y,F.z)){let y=Math.ceil(F.y);while(y<H&&blocked(F.x,y,F.z))y++;F.y=y}
   riseTick();
-  const sy_=F.ground?snowY(F.x,F.z):null,up_=sy_!=null&&Math.abs(sy_-F.y)<1?sy_-F.y:0;F.eye+=(F.y+up_+1.5-F.eye)*Math.min(1,dt*(F.ground?14:40));
+  // Der Blick folgt der Schneedecke, auch beim Hinuntergehen; nur im Sprung nicht
+  if(F.ground||F.wet)F.hop=false;else if(F.vy>0)F.hop=true;
+  const sy_=F.hop||F.wet?null:snowY(F.x,F.z),on_=sy_!=null;F.eye+=((on_?Math.max(F.y-1,Math.min(F.y+.6,sy_)):F.y)+1.5-F.eye)*Math.min(1,dt*(on_?11:F.ground?14:40));
   if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);
   Object.assign(pos,{x:F.x,z:F.z,tx:F.x,tz:F.z,y:F.y,gy:F.y});C.x=F.x;C.z=F.z;
   if(job&&gap(job)>MINE){job=null;jobs.length=0;tip('Zu weit weg, Abbauen abgebrochen.')}
