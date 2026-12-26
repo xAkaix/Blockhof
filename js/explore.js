@@ -50,11 +50,31 @@ function step(){const n=pos.path.shift();if(n){pos.tx=n[0];pos.tz=n[1]}else{pos.
 // 1 = unterwegs, 2 = auf eigenem Land wie bisher geradeaus, 0 = kein Weg
 function travel(x,z,close){
   const home=owned(x,z)&&owned(pos.x,pos.z),r=route(x,z,close);
-  if(!r.ok&&home&&Math.hypot(x-pos.x,z-pos.z)<26)return 2;
+  if(!r.ok&&home&&!visit&&Math.hypot(x-pos.x,z-pos.z)<26)return 2;
   if(!r.ok&&close>1){job=null;jobs.length=0;tip('Dorthin finde ich keinen Weg. Wechsle mit dem Auge in die Ich-Perspektive und klettere selbst.');return 0}
-  if(!r.ok)tip('Näher komme ich nicht heran. Mit dem Auge kannst du selbst klettern oder graben.');
+  if(!r.ok&&!visit)tip('Näher komme ich nicht heran. Mit dem Auge kannst du selbst klettern oder graben.');
   pos.path=r.path;pos.follow=!home;pos.lx=x+.5;pos.lz=z+.5;pos.tx=pos.x;pos.tz=pos.z;if(!r.path.length)pos.path=null;return 1}
 function walkTo(x,z){if(travel(x,z,.4)===2){pos.path=null;pos.tx=x+.5;pos.tz=z+.5}pos.lx=null}
+/* ---------- Ins Haus gehen: Ist die Figur drinnen, verschwinden Dach und obere Wände ---------- */
+let visit=null,visitGo=false,visitT=0,visitR=null,visitC=null;   // visit: Haus, das gerade offen ist; visitC: Ziel der Kamera
+const roomOf=()=>{const i=idx(Math.floor(pos.x),Math.round(pos.y),Math.floor(pos.z));return ROOMS.find(r=>r.cells.has(i))};
+function useDoor(i,l){
+  const[x,y,z]=cellOf(i),here=roomOf(),r=l.find(r=>r!==here),side=q=>[[0,1],[1,0],[0,-1],[-1,0]].filter(([a,c])=>q?q.cells.has(idx(x+a,y,z+c)):!l.some(o=>o.cells.has(idx(x+a,y,z+c)))).filter(([a,c])=>stepY(x+a,z+c,y)!=null)[0];
+  const go=r&&!(here&&l.includes(here)&&l.length<2)?r:null,s=side(go);if(!s)return tip(go?'Hinter der Tür steht etwas im Weg.':'Vor der Tür steht etwas im Weg.');
+  job=null;jobs.length=0;const k=stepY(x+2*s[0],z+2*s[1],y)===y&&(!go||go.cells.has(idx(x+2*s[0],y,z+2*s[1])))?2:1;
+  if(go){visit=go.h;visitR=go;visitGo=true;openRoof(go);let a=0,b=0,n=0;for(const j of go.cells){const c=cellOf(j);a+=c[0]+.5;b+=c[2]+.5;n++}visitC=[a/n,b/n]}
+  walkTo(x+k*s[0],z+k*s[1])}
+function visitTick(dt){
+  if(fp||deco){if(visit){visit=null;if(!deco){CUT=null;redrawAll()}}visitT=0;return}
+  if(visitC){if(g)visitC=null;else{const q=Math.min(1,dt*5);C.x+=(visitC[0]-C.x)*q;C.z+=(visitC[1]-C.z)*q;C.d+=(Math.min(C.d,18)-C.d)*q;C.pitch+=(Math.max(C.pitch,.95)-C.pitch)*q;if(Math.hypot(visitC[0]-C.x,visitC[1]-C.z)<.05)visitC=null}}
+  if((visitT-=dt)>0)return;visitT=.15;checkHomes();
+  // Türen öffnen sich, wenn die Figur davorsteht
+  let o=null,X=Math.floor(pos.x),Y=Math.round(pos.y),Z=Math.floor(pos.z);for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)if(at(X+a,Y,Z+c)===B.door&&Math.hypot(X+a+.5-pos.x,Z+c+.5-pos.z)<1.3)o=idx(X+a,Y,Z+c);
+  if(o!==OPEN){[o,OPEN].forEach(i=>i!=null&&markDoor(i));OPEN=o}
+  const moving=pos.path||Math.hypot(pos.tx-pos.x,pos.tz-pos.z)>.1;let r=roomOf();if(r)visitGo=false;
+  if(!r&&visit&&(visitGo&&moving||at(X,Y,Z)===B.door))r=ROOMS.find(q=>q.h===visit);
+  if(r?.h===(visit||undefined)&&(!r||r===visitR))return;
+  visit=r?r.h:null;visitR=r||null;visitGo=visitGo&&!!r;if(r)openRoof(r);else{CUT=null;redrawAll()}}
 // Kamera bleibt bei der Figur oder beim eigenen Land und folgt der Geländehöhe
 function leash(){
   if(fp)return;const lim=v=>Math.min(N-OFF,Math.max(-OFF,v));C.x=lim(C.x);C.z=lim(C.z);if(deco)return;

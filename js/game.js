@@ -175,11 +175,13 @@ function checkHomes(){
 function addRooms(x,y,z){checkHomes();let hit=null;for(const[a,b,c]of DIR6){const X=x+a,Y=y+b,Z=z+c;if(!inW(X,Z)||Y<-DEEP||Y>=H)continue;const r=flood(idx(X,Y,Z));if(r&&!ROOMS.some(o=>o.key===r.key)&&!S.homes.some(h=>h.s===r.key)){S.homes.push({s:r.key,as:null});homesOld=true;checkHomes();hit=r}}return hit}
 let deco=null;   // Raum, der gerade eingerichtet wird (sein Eintrag aus S.homes)
 function redrawAll(){for(const p of chunks.keys())dirty.add(p)}
-function enter(r){if(stuck())return closeSheet();if(fp)setView(false);const cs=[...r.cells].map(c=>c%(N*N)),I=new Set,O=new Set;for(const c of cs)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const x=c%N+a,z=(c/N|0)+b;if(x<0||z<0||x>=N||z>=N)continue;O.add(x+z*N);if(Math.abs(a)<2&&Math.abs(b)<2)I.add(x+z*N)}
+// Dach und obere Wände eines Hauses ausblenden
+function openRoof(r){const I=new Set,O=new Set;for(const i of r.cells){const c=i%(N*N);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const x=c%N+a,z=(c/N|0)+b;if(x<0||z<0||x>=N||z>=N)continue;O.add(x+z*N);if(Math.abs(a)<2&&Math.abs(b)<2)I.add(x+z*N)}}CUT={y:r.lo,top:r.hi,in:I,out:O};redrawAll()}
+function enter(r){visit=null;if(stuck())return closeSheet();if(fp)setView(false);const cs=[...r.cells].map(c=>c%(N*N)),I=new Set,O=new Set;for(const c of cs)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const x=c%N+a,z=(c/N|0)+b;if(x<0||z<0||x>=N||z>=N)continue;O.add(x+z*N);if(Math.abs(a)<2&&Math.abs(b)<2)I.add(x+z*N)}
   CUT={y:r.lo,top:r.hi,in:I,out:O};deco=r.h;C.x=cs.reduce((s,c)=>s+c%N,0)/cs.length+.5-OFF;C.z=cs.reduce((s,c)=>s+(c/N|0),0)/cs.length+.5-OFF;C.y=r.lo;C.d=low()?14:15;C.pitch=1;if(low()){C.x-=Math.sin(C.yaw)*1.3;C.z-=Math.cos(C.yaw)*1.3}
   tool='build';const f=Object.keys(ITEMS).find(k=>FURN.has(ITEMS[k].b)&&have(k));if(f)sel.build=f;redrawAll();closeSheet();tools();decoBar()}
 function leave(){CUT=deco=null;C.y=9;C.d=Math.max(C.d,low()?20:24);C.pitch=.82;tool='hand';redrawAll();tools();decoBar()}
-function tapDoor(i){checkHomes();const r=ROOMS.find(r=>r.doors.has(i));if(r)return homeSheet(r);tip('Noch kein geschlossener Raum. Prüfe Wände, Ecken und Dach. Innen brauchst du mindestens 2×2 Felder, 2 hoch.')}
+function tapDoor(i){checkHomes();const l=ROOMS.filter(r=>r.doors.has(i));if(l.length)return fp?homeSheet(l[0]):useDoor(i,l);tip('Noch kein geschlossener Raum. Prüfe Wände, Ecken und Dach. Innen brauchst du mindestens 2×2 Felder, 2 hoch.')}
 
 /* ---------- Aktionen ---------- */
 const toolT={tree:[2.2,1.3,.8,.25],rock:[9,1,.6,.22]};
@@ -316,7 +318,7 @@ function field(h,quiet){
   if(!have(k))return quiet||tip(`Kein Saatgut: ${ITEMS[k].n}. Im Laden gibt es Nachschub.`);
   S.inv[k]--;S.crops[i]={c:k,e:now()+dur(k)};stat('sow');snd('place');goto(x,z);hotbar();
 }
-function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
+function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(!visit&&owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
 function act(p){       // einzelnes Antippen
   benchGo=false;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
@@ -401,7 +403,7 @@ function tick(t){
   if(fp)fpTick(dt);
   // Arbeit
   if(!job&&jobs.length){job=jobs.shift();goto(job.x,job.z)}
-  if(pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.2)step();benchTick();bookTick(dt);petTick(dt,t);
+  if(pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.2)step();benchTick();visitTick(dt);bookTick(dt);petTick(dt,t);
   const dx=pos.tx-pos.x,dz=pos.tz-pos.z,d=Math.hypot(dx,dz),walk=d>.08;
   if(walk){const s=Math.min(d,dt*(S.master.boots?11.5:8));pos.x+=dx/d*s;pos.z+=dz/d*s;if(pos.follow&&!g){C.x+=dx/d*s;C.z+=dz/d*s}const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;me.rotation.y=Math.atan2(dx,dz)}
   else if(pos.lx!=null)me.rotation.y=Math.atan2(pos.lx-pos.x,pos.lz-pos.z);

@@ -166,7 +166,7 @@ function turned(m,k){let[a,b,c,d,e,f,t]=m;while(k--)[a,c,d,f]=[16-f,a,16-c,d];re
 // Einrichten: Dach und Wände über der untersten Reihe ausblenden. CUT={y,top,in:Set,out:Set} mit Spalten x+z*N
 let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.moss,B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm,B.bed]);
 const ROCKY=new Uint8Array(256);NATUR.forEach(b=>ROCKY[b]=1);
-function cutAt(x,y,z){if(!CUT||y<=CUT.y)return false;const c=col(x,z);if(!(CUT.in.has(c)||(y>CUT.top&&CUT.out.has(c))))return false;const b=at(x,y,z);return !!b&&!NATUR.has(b)&&!(FURN.has(b)&&y<=CUT.top)}
+function cutAt(x,y,z){if(!CUT||y<=CUT.y)return false;const c=col(x,z);if(!(CUT.in.has(c)||(y>CUT.top&&CUT.out.has(c))))return false;const b=at(x,y,z);return !!b&&(!NATUR.has(b)||BASE[idx(x,y,z)]!==b)&&!(FURN.has(b)&&y<=CUT.top)}
 const see=(x,y,z)=>cutAt(x,y,z)?0:at(x,y,z);
 const DARK=[0,0,0,0]   // Kugellicht: Rot, Grün, Blau, Regenbogen;
 class Mesh_{
