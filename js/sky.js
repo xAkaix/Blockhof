@@ -96,7 +96,7 @@ function skyTick(dt,t){
   const ph=1+(Math.floor(S.t/DAYLEN)+3)%7,mv=light?0:up*(.1+.9*vis);if(ph!==phase)drawMoon(ph);at_(moon,20,mv);at_(moonGlow,62,mv*.3);moonGlow.material.color.copy(SKC.moon);
   const so=(1-sm(-.3,.12,e))*vis;starP.visible=so>.01;starP.material.opacity=so*(.92+.08*Math.sin(t*.0021));starP.rotation.y=S.t*.0012;
   // Dinge ohne eigenes Licht mitfärben
-  colB.setRGB(.34,.42,.68).lerp(colA.set('#ffffff'),day);colT.copy(colB).multiplyScalar(1-.18*g);sea.color.set('#5cc0d8').multiply(colT);cloudMat.color.set('#ffffff').lerp(SKC.grey,g).multiply(colT).multiplyScalar(.45+.55*day).lerp(SKC.gHor,gold*.4*(1-g)).lerp(H_,Math.max(sky.sand*.9,sky.fog*.6));flockM.material.color.copy(colB).lerp(colA,.25);
+  colB.setRGB(.34,.42,.68).lerp(colA.set('#ffffff'),day);colT.copy(colB).multiplyScalar(1-.18*g);cloudMat.color.set('#ffffff').lerp(SKC.grey,g).multiply(colT).multiplyScalar(.45+.55*day).lerp(SKC.gHor,gold*.4*(1-g)).lerp(H_,Math.max(sky.sand*.9,sky.fog*.6));flockM.material.color.copy(colB).lerp(colA,.25);
   colT.lerp(colA,below?1:.35);armMat.color.copy(armCol).multiply(colT);if(held.material.color)held.material.color.copy(colT);
   if(fp){clouds.children.forEach((c,i)=>c.visible=i<5+9*cl);clouds.rotation.y=S.t*.0009}
   flockTick(dt,t);

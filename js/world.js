@@ -3,7 +3,10 @@
 const WORLD_V = 10, cropSig = null;
 const VOL = N*N*(H+DEEP), W = new Uint8Array(VOL); let BASE;
 // Weltkoordinaten laufen von -OFF bis N-OFF. Der Hof und seine Insel liegen weiter bei 0 bis 47.
-const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:(!inW(x,z)||y>=H)?0:W[idx(x,y,z)];
+const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:y>=H?0:!inW(x,z)?seaAt(x,y,z):W[idx(x,y,z)];
+// Rund um die Karte liegt das Meer. Es wird nicht gespeichert, sondern berechnet: Der Grund fällt nach draußen langsam ab. SEAW = so weit kann man hinausschwimmen
+const SEAW=40, seaY=(x,z)=>{const d=Math.max(-OFF-x,x-N+OFF,-OFF-z,z-N+OFF),u=Math.min(1,Math.max(0,(d-2)/34));return 6-10.5*u*u*(3-2*u)+(noise(x,z,9,151)-.5)*3*Math.min(1,Math.max(0,d)/9)};
+const seaAt=(x,y,z)=>y>WATER?0:y<seaY(x+.5,z+.5)-.5?B.sand:B.water;
 const cellOf=i=>[i%N-OFF,(i/(N*N)|0)-DEEP,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OFF)*N;
 // Landstücke: 0 bis 8 ist die alte Insel (4 = Zuhause), ab 9 die weite Welt
 const PN=N/P, PO=OFF/P, parcel=(x,z)=>{const a=Math.floor(x/P),c=Math.floor(z/P);return a>=0&&c>=0&&a<3&&c<3?a+3*c:9+a+PO+(c+PO)*PN};
@@ -76,6 +79,15 @@ function plant(b,x,z,h,sand){
 const SUNF=[[17,-10,9,5],[62,26,6,8],[58,41,6,5],[5,59,8,5],[-10,51,4,4]], SUNOLD=new Map;
 const inSunF=(x,z,q=0)=>SUNF.some(([X,Z,a,c])=>((x-X)/(a+q))**2+((z-Z)/(c+q))**2+(q?0:hash(x,z,61)*.25)<=1);
 const sunRow=(x,z)=>SUNF.some(([X,Z,a,c])=>Math.abs(x-X)<=a&&Math.abs(z-Z)<=c&&((z-Z)%4+4)%4!==2);
+// Seen und Strände: LAKES = [Mitte x, z, Halbachsen] auf der Sonnenwiese. Die Ufer laufen flach ins Wasser. KEEP = was in älteren Spielständen bleiben muss: 'L0'... ein See, Zahlen einzelne Säulen
+const LAKES=[[36,54,7,4.6],[2.5,-7,4.8,3.9]];let KEEP=new Set;
+const lakeQ=([X,Z,a,c],x,z)=>Math.hypot((x+.5-X)/a,(z+.5-Z)/c)+(noise(x,z,4,141)-.5)*.42;
+const inLake=(x,z,q=1.25)=>LAKES.some((l,i)=>!KEEP.has('L'+i)&&lakeQ(l,x,z)<q);
+function carveLakes(){
+  const cut=(x,z,h)=>{const c=col(x,z),o=GH[c];if(h>=o&&!(h===8&&o>8))return;for(let y=h+1;y<=o+1;y++){const i=idx(x,y,z);W[i]=y<=WATER?B.water:0}if(h<8){W[idx(x,h,z)]=B.sand;W[idx(x,h-1,z)]=B.sand;GS[c]=1}else W[idx(x,h,z)]=B.grass;GH[c]=h};
+  LAKES.forEach((l,i)=>{if(KEEP.has('L'+i))return;const[X,Z,a,c]=l;for(let z=Math.floor(Z-c*2);z<=Z+c*2;z++)for(let x=Math.floor(X-a*2);x<=X+a*2;x++){if(old(x,z))continue;const q=lakeQ(l,x,z);if(q<1.6)cut(x,z,q<.42?4:q<.74?5:q<1?6:q<1.22?7:8)}});
+  for(let z=0;z<48;z++)for(let x=0;x<48;x++)[Math.hypot(x-28.5,z-27.5),Math.hypot(x-40,z-20)/1.5].forEach((d,i)=>{if(d<3.3&&!KEEP.has('T'+i))cut(x,z,d<1.3?5:d<2.2?6:7)});
+  for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){const e=Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z);if(e>8||KEEP.has(col(x,z)))continue;const d=e+hash(x>>1,z>>1)*1.6;if(d>=5&&d<7.1&&GH[col(x,z)]===8)cut(x,z,7)}}
 let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const CAVE=2-DEEP, CAVER=new Map, HTREE=new Map;   // CAVER: Höhle -> Radius, HTREE: wilder Stock -> sein Baum
 // Diamanten verstecken: im Fels, ringsum zugedeckt. n Stellen je Höhle, immer genau einen Block hinter Wand oder Boden
 const SIX=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
@@ -129,6 +141,7 @@ function generate(){
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
+  carveLakes();
   SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();
@@ -285,7 +298,7 @@ function meshParcel(p,magic=true){
       for(const h of[.38,.74])f.add('cyl','#dba56c',x+.5+a*.25,y+h,z+.5+c*.25,.055,.52,.055,c?Math.PI/2:0,a?Math.PI/2:0)});continue}
     if(b===B.gate){gateModel(f,x,y,z);continue}
     if(b===B.water&&y<0&&CMAP[col(x,z)])continue;   // Höhlenseen zeichnet magic.js
-    if(b===B.water){const o=at(x,y+1,z);if(o!==B.water&&!opaque(o))w.patch(1,1,[x,y,z],[x+1,y+.86,z+1],T.water,[0,1],[0,1],()=>[0,0,0,1,0,0,1]);continue}
+    if(b===B.water){const o=at(x,y+1,z);if(y!==WATER&&o!==B.water&&!opaque(o))w.patch(1,1,[x,y,z],[x+1,y+.86,z+1],T.water,[0,1],[0,1],()=>[0,0,0,1,0,0,1]);continue}   // Seen und Meer zeichnet water.js
     softBlock(m,x,y,z,b);
   }
   const g=[mu.geo(),w.geo(),l.geo(),fu.geo(),md.geo(),fd.geo(),magic?mg.geo():null];

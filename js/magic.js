@@ -217,13 +217,13 @@ function lakeBuild(m){
 
 const FISH=[{c:'#ff8a1f',s:'#ffffff',f:'#ffb14a',h:1},{c:'#2f7dff',s:'#ffe14a',f:'#ffe14a',h:1.15},{c:'#ff4fb4',s:'#b7f4ff',f:'#c46bff',h:.8},{c:'#ffe03d',s:'#4a3a7a',f:'#fff19a',h:1.55},{c:'#35e6a0',s:'#ff6f8f',f:'#8affd8',h:.95},{c:'#ff5a4d',s:'#fff3e0',f:'#ffd0a0',h:.85},{c:'#a06bff',s:'#6dfff0',f:'#ff8fe0',h:1.25}];
 const fishes=[],matFi=new THREE.MeshBasicMaterial({vertexColors:true});let fishIn=null,leapT=6,wadeT=0;
-function newFish(k){
-  const c=FISH[k%FISH.length],b=new Plain,t=new Plain,h=c.h;
+function newFish(k,L=FISH,mt=matFi,z=1.3){
+  const c=L[k%L.length],b=new Plain,t=new Plain,h=c.h;
   b.add('lo',c.c,0,0,0,.062,.092*h,.19);b.add('lo',c.s,0,0,.045,.0655,.09*h,.024);b.add('lo',c.s,0,0,-.055,.06,.083*h,.022);
   b.add('lo',c.f,0,.09*h,-.02,.012,.055*h,.085,-.3);b.add('lo',c.f,0,-.08*h,-.05,.012,.04*h,.05,.4);
   for(const e of[-1,1]){b.add('lo',c.f,e*.075,-.02,.04,.045,.01,.03,0,e*-.5);b.add('lo','#ffffff',e*.047,.025,.125,.02,.026,.024);b.add('lo','#1d1830',e*.058,.027,.133,.013,.018,.016)}
   t.add('lo',c.f,0,.045,-.07,.012,.035,.075,.6);t.add('lo',c.f,0,-.045,-.07,.012,.035,.075,-.6);
-  const B_=new THREE.Mesh(b.geo(),matFi),T_=new THREE.Mesh(t.geo(),matFi);T_.position.z=-.16;const m=grp(B_,T_);m.scale.setScalar(1.3+.4*Math.random());scene.add(m);
+  const B_=new THREE.Mesh(b.geo(),mt),T_=new THREE.Mesh(t.geo(),mt);T_.position.z=-.16;const m=grp(B_,T_);m.scale.setScalar(z+.4*Math.random());scene.add(m);
   return{m,t:T_,x:0,y:0,z:0,yaw:0,v:.5,i:Math.random()*9,to:null,rest:0,leap:0,fear:0}}
 const wetAt=(l,x,z,r=.2)=>[[-r,-r],[r,-r],[-r,r],[r,r]].every(([a,c])=>l.wet.has(l.key(Math.floor(x+a),Math.floor(z+c))));
 function fishGoal(l,f,away_){let best=null,b=-1;for(let n=0;n<(away_?10:6);n++){const q=l.roomy[Math.random()*l.roomy.length|0],x=q[0]+.2+Math.random()*.6,z=q[1]+.2+Math.random()*.6,d=Math.hypot(x-f.x,z-f.z);if(d<.6||d>6)continue;let ok=1;for(let i=1;i<=d/.3&&ok;i++)ok=wetAt(l,f.x+(x-f.x)*i*.3/d,f.z+(z-f.z)*i*.3/d);if(!ok)continue;const v=away_?Math.hypot(x-F.x,z-F.z):Math.random();if(v>b){b=v;best=[x,z,LBED+.24+Math.random()*.36]}}return best}

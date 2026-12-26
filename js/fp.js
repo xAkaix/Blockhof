@@ -30,7 +30,7 @@ const inBody=(x,y,z)=>fp&&x<F.x+.28&&x+1>F.x-.28&&z<F.z+.28&&z+1>F.z-.28&&y<F.y+
 
 // Hand mit dem gewählten Gegenstand, hängt an der Kamera
 const handM={}, held=new THREE.Mesh(new THREE.PlaneGeometry(.52,.52)), arm=grp(held); arm.visible=false; cam.add(arm); scene.add(cam);
-{const a=new THREE.Mesh(new THREE.CylinderGeometry(.1,.065,1.4,14),new THREE.MeshBasicMaterial({color:'#ffd0a3',depthTest:false,fog:false}));a.position.set(.17,-.39,.46);a.rotation.set(.5+Math.PI/2,0,-.25);a.renderOrder=9;arm.add(a);held.renderOrder=10}
+{const a=new THREE.Mesh(new THREE.CylinderGeometry(.1,.065,1.4,14),new THREE.MeshBasicMaterial({color:'#ffd0a3',transparent:true,depthTest:false,fog:false}));a.position.set(.17,-.39,.46);a.rotation.set(.5+Math.PI/2,0,-.25);a.renderOrder=9;arm.add(a);held.renderOrder=10}
 function heldMat(k){if(!handM[k]){const t=new THREE.TextureLoader().load(IC[k]);t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;handM[k]=new THREE.MeshBasicMaterial({map:t,transparent:true,depthTest:false,fog:false,side:THREE.DoubleSide})}return handM[k]}
 const clouds=grp();{const m=new THREE.MeshBasicMaterial({color:'#fff',fog:false});for(let i=0;i<14;i++){const c=grp();for(let k=0;k<5;k++){const o=new THREE.Mesh(GEO.ball,m),r=2.5+hash(i,k)*2.5;o.scale.set(r*1.3,r*.8,r);o.position.set((k-2)*3.2,hash(k,i)*1.2,hash(i,k,3)*2);c.add(o)}c.position.set(hash(i,3)*180-66,38+hash(i,4)*8,hash(i,5)*180-66);clouds.add(c)}}clouds.visible=false;scene.add(clouds);
 
@@ -72,11 +72,11 @@ function fpTick(dt){
   if(!$('#shade').hidden)mx=mz=0;const q=Math.hypot(mx,mz);if(q>1){mx/=q;mz/=q}
   F.wet=at(Math.floor(F.x),Math.floor(F.y+.4),Math.floor(F.z))===B.water;
   const sp=(F.wet?2.4:4.4)*(S.master.boots?1.4:1)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
-  const go=(nx,nz)=>{nx=Math.min(N-OFF-.3,Math.max(.3-OFF,nx));nz=Math.min(N-OFF-.3,Math.max(.3-OFF,nz));if(!blocked(nx,F.y,nz)){F.x=nx;F.z=nz;return}
+  const go=(nx,nz)=>{nx=Math.min(N-OFF+SEAW,Math.max(-OFF-SEAW,nx));nz=Math.min(N-OFF+SEAW,Math.max(-OFF-SEAW,nz));if(!blocked(nx,F.y,nz)){F.x=nx;F.z=nz;return}
     if(F.ground||F.wet)for(let u=1;u<=(F.wet?2:1);u++){const y=Math.floor(F.y+.01)+u;if(!blocked(nx,y,nz)&&!blocked(F.x,y,F.z)){F.x=nx;F.z=nz;F.y=y;F.vy=0;return}}};
   if(wx)go(F.x+wx,F.z);if(wz)go(F.x,F.z+wz);
   // Fallen, Schwimmen
-  F.vy=F.wet?Math.min(F.vy+6*dt,Math.max(F.vy-20*dt,1.2)):Math.max(-18,F.vy-21*dt);
+  F.vy=F.wet?F.vy<0?Math.min(.6,F.vy+32*dt):Math.min(F.vy+7*dt,Math.max(F.vy-20*dt,F.y>0&&F.y<WTOP-1.7?2.6:1.2)):Math.max(-18,F.vy-21*dt);
   let ny=F.y+F.vy*dt;F.ground=false;
   if(blocked(F.x,ny,F.z)){if(F.vy<=0){ny=Math.floor(ny+.01)+1;if(blocked(F.x,ny,F.z))ny=F.y;F.ground=true}else ny=F.y;F.vy=0}
   F.y=Math.max(1-DEEP,ny);if(blocked(F.x,F.y,F.z)){let y=Math.ceil(F.y);while(y<H&&blocked(F.x,y,F.z))y++;F.y=y}

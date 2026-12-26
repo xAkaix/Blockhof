@@ -5,7 +5,7 @@ const far=new Map, farOld=new Set, avg={};
 function tone(t){if(avg[t])return avg[t];const i=T[t],d=ax.getImageData(i%TC*PX,(i/TC|0)*PX,PX,PX).data;let r=0,g=0,b=0,n=0;for(let k=0;k<d.length;k+=4)if(d[k+3]>9){r+=d[k];g+=d[k+1];b+=d[k+2];n++}return avg[t]=[r/n/255,g/n/255,b/n/255]}
 function farParcel(p){
   const m=new Plain,[a,c]=pxz(p),X=a*P,Z=c*P,hs=new Int8Array(324),bs=new Uint8Array(324);
-  for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=7;bs[k]=B.water;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if(b===B.water||(b&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
+  for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=5;bs[k]=B.sand;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if((b&&b!==B.water&&CUBE[b]&&!wild(b)))break}hs[k]=y;bs[k]=b}
   const quad=(v,n,col,l)=>{const b=m.p.length/3;for(const q of v){m.p.push(...q);m.n.push(...n);m.u.push(0,0);m.c.push(col[0]*l,col[1]*l,col[2]*l);m.lit.push(1,0,0,0);m.rn.push(0)}m.i.push(b,b+1,b+2,b,b+2,b+3)};
   for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
     quad([[wx,y,wz],[wx,y,wz+1],[wx+1,y,wz+1],[wx+1,y,wz]],[0,1,0],tone(t[0]),l);
