@@ -69,7 +69,7 @@ const CRAFT = [
   {c:'Werkzeug',t:'axe',v:3,n:'Eisenaxt',i:{plank:6,iron:5},l:7,w:1,d:'Fällt sofort, +2 Holz je Baum'},
   {c:'Werkzeug',t:'pick',v:3,n:'Eisenspitzhacke',i:{plank:6,iron:6},l:8,w:1,d:'Baut alles blitzschnell ab'},
   {c:'Werkzeug',t:'rope',v:1,n:'Seil',i:{fibre:5},l:1,w:1,d:'Zum Tiere fangen. Hanffasern gibt es von Vogelhanf im Wald.'},
-  {c:'Werkzeug',t:'shears',v:1,n:'Schere',i:{iron:2,plank:1},l:4,w:1,d:'Zum Schoren, wenn die Wolle deiner Schafe dick genug ist'},
+  {c:'Werkzeug',t:'shears',v:1,n:'Schere',i:{iron:2,plank:1},l:4,w:1,d:'Zum Scheren, wenn die Wolle deiner Schafe dick genug ist'},
   {c:'Werkzeug',t:'dshovel',v:1,n:'Diamantschaufel',i:{diamond:3,iron:2,plank:4},l:15,w:1,d:'Löst Bienenstöcke vom Baum. Diamanten gibt es nur in Höhlen tief unter der Erde.'},
   {c:'Blöcke',o:'gate',q:1,i:{plank:4},l:1,w:1} ];
 
@@ -81,11 +81,11 @@ const MAKE = {
   dairy:[{o:'butter',q:1,i:{milk:2},s:40,l:7,xp:9},{o:'cheese',q:1,i:{milk:3},s:75,l:7,xp:14}] };
 // life: so viele gespielte Sekunden bleibt ein erwachsenes Tier, dann verpufft es. Schweine gehen mit dem Fleisch. hearts, litter: eigene Werte für Nachwuchs
 // Tiere: eat Futter (das erste zählt für Nachwuchs doppelt), s Sekunden bis zum Produkt, room Platz im Gehege, grow Sekunden bis erwachsen
-// fluff: so viele Fütterungen, bis das Tier dick genug ist (Schaf: Wolle zum Schoren, Schwein: satt), meter, full, take: Texte dazu, icon: Bild in der Blase. neck, loop, gap: Seil am Hals
+// fluff: so viele Fütterungen, bis das Tier dick genug ist (Schaf: Wolle zum Scheren, Schwein: satt), meter, full, take: Texte dazu, icon: Bild in der Blase. neck, loop, gap: Seil am Hals
 const KIND = {
   hen:{n:'Huhn',your:'Dein Huhn',baby:'Ein Küken ist geschlüpft!',out:'egg',eat:[['hen',1],['wheat',1]],s:40,xp:3,room:2,grow:120,h:1.1,run:2.3,stall:'coop',snd:'cluck',life:1800,many:'Hühner',two:'ein zweites Huhn',need:'Ein Huhn braucht 2 Felder.',wild:'Ein wildes Huhn! Mit einem Seil kannst du es fangen.',neck:[.12,.62],loop:.8,gap:1.5,flee:6.5},
   cow:{n:'Kuh',your:'Deine Kuh',baby:'Ein Kälbchen ist geboren!',out:'milk',eat:[['cow',1],['wheat',3]],s:100,xp:6,room:5,grow:240,h:1.75,run:1.7,stall:'barn',snd:'moo',life:3600,many:'Kühe',two:'eine zweite Kuh',need:'Eine Kuh braucht 5 Felder.',wild:'Eine wilde Kuh! Mit einem Seil kannst du sie fangen.',neck:[.62,1],loop:1.25,gap:2.1,flee:6},
-  sheep:{n:'Schaf',your:'Dein Schaf',baby:'Ein Lämmchen ist geboren!',out:'fleece',fluff:4,eat:[['sheep',1],['wheat',2]],s:45,xp:3,room:3,grow:180,h:1.4,run:1.9,stall:'fold',snd:'baa',life:2700,many:'Schafe',two:'ein zweites Schaf',need:'Ein Schaf braucht 3 Felder.',wild:'Ein wildes Schaf! Mit einem Seil kannst du es fangen.',neck:[.52,.8],loop:1,gap:1.8,flee:6.2,meter:'Wolle',full:'Dick genug zum Schoren',take:'Schoren',icon:'shears',first:'Lecker! Mit jedem Füttern wird die Wolle dicker und das Schaf runder.'},
+  sheep:{n:'Schaf',your:'Dein Schaf',baby:'Ein Lämmchen ist geboren!',out:'fleece',fluff:4,eat:[['sheep',1],['wheat',2]],s:45,xp:3,room:3,grow:180,h:1.4,run:1.9,stall:'fold',snd:'baa',life:2700,many:'Schafe',two:'ein zweites Schaf',need:'Ein Schaf braucht 3 Felder.',wild:'Ein wildes Schaf! Mit einem Seil kannst du es fangen.',neck:[.52,.8],loop:1,gap:1.8,flee:6.2,meter:'Wolle',full:'Dick genug zum Scheren',take:'Scheren',icon:'shears',first:'Lecker! Mit jedem Füttern wird die Wolle dicker und das Schaf runder.'},
   pig:{n:'Schwein',your:'Dein Schwein',baby:'Ein Ferkel ist geboren!',out:'meat',fluff:4,eat:[['carrot',2]],s:45,xp:3,room:3,grow:180,h:1.3,run:1.9,stall:'sty',snd:'oink',hearts:3,litter:2,many:'Schweine',two:'ein zweites Schwein',need:'Ein Schwein braucht 3 Felder.',wild:'Ein wildes Schwein! Mit einem Seil kannst du es fangen.',neck:[.46,.7],loop:1.1,gap:1.8,flee:6.4,meter:'Bauch',full:'Kugelrund und satt',take:'Fleisch holen',icon:'meat',first:'Schmatz! Mit jedem Füttern wird das Schwein runder. Ist es satt, gibt es Fleisch.'} };
 const HEARTS = 5, HERD = 30, LEASH = 2;   // Fütterungen bis zum Nachwuchs, höchstens eigene Tiere, Tiere am Seil
 
@@ -137,7 +137,7 @@ const QUESTS = [
   {t:'Kaufe ein neues Stück Land',h:'Öffne die Karte und tippe auf ein Stück neben deinem.',k:'land',n:1,xp:40,c:0},
   {t:'Baue einen Schafstall',h:'Ab Level 4 an der Werkbank. Er braucht 5 × 3 freie Felder und einen Zaun rundherum.',k:'place:fold',n:1,xp:25,c:25},
   {t:'Bring 2 Schafe in dein Gehege',h:'Schafe leben auf Wiesen und in den Bergen. Fang sie mit dem Seil.',k:'tame:sheep',n:2,xp:35,c:40},
-  {t:'Schore ein Schaf',h:'Füttere es, bis die Wolle ganz dick ist. Die Schere machst du an der Werkbank.',k:'shear',n:1,xp:35,c:40},
+  {t:'Schere ein Schaf',h:'Füttere es, bis die Wolle ganz dick ist. Die Schere machst du an der Werkbank.',k:'shear',n:1,xp:35,c:40},
   {t:'Baue einen Schweinestall',h:'Ab Level 5 an der Werkbank. Er braucht 5 × 3 freie Felder und einen Zaun rundherum.',k:'place:sty',n:1,xp:25,c:25},
   {t:'Bring 2 Schweine in dein Gehege',h:'Schweine leben im Wald. Fang sie mit dem Seil und füttere sie mit Karotten.',k:'tame:pig',n:2,xp:40,c:45},
   {t:'Koche einen Braten',h:'Satte Schweine geben Fleisch und sind dann weg. Zieh vorher Ferkel auf. Kochen kannst du am Herd.',k:'make:roast',n:1,xp:45,c:60},
