@@ -98,10 +98,11 @@ function openChest(h){
     const show=()=>{if(!$('#shade').hidden)return setTimeout(show,250);sheet('Seltene Schatztruhe!',`<p>In der ganzen Welt gibt es nur ${CHESTS.length} davon. Darin lag:</p><div class="got"><div>${img('coin')}${m} Münzen</div>${l.map(([k,n])=>`<div>${img(k)}${n} ${ITEMS[k].n}</div>`).join('')}</div>${btn('ok','','Einpacken',0,'big')}`,()=>closeSheet(),null)};show();save()};
   if(fp){if(Math.hypot(h.x+.5-F.x,h.z+.5-F.z)>3.2)return tip('Eine Schatztruhe! Geh näher heran.');return go()}
   if(Math.hypot(h.x+.5-pos.x,h.z+.5-pos.z)<3)return go(); goto(h.x,h.z);tip('Eine Schatztruhe! Tippe sie noch einmal an, wenn du da bist.')}
-// Gefällte Bäume in der Wildnis wachsen nach zehn Minuten nach
+// Gefällte Bäume in der Wildnis wachsen nach zehn Minuten nach, aber nie auf eigenem Land und auch nicht so nah, dass die Krone hineinragt
+const nearOwn=(x,z)=>{for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(owned(x+a,z+c))return true;return false};
 function regrow(){for(let i=S.regrow.length;i--;){const[x,y,z,h,e]=S.regrow[i];if(e>now()||Math.hypot(x-pos.x,z-pos.z)<9)continue;S.regrow.splice(i,1);
   if(!h){if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.tuft].includes(BASE[idx(x,y,z)])&&[B.grass,B.dirt].includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf und wilder Weizen
-  if(owned(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
+  if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
 
 /* ---------- Karte ---------- */
 function mapSheet(){
