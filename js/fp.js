@@ -92,12 +92,12 @@ function fpTick(dt){
   // Hand
   if(job)F.swing=Math.max(F.swing,.01);if(F.swing>0){F.swing+=dt*4;if(F.swing>1)F.swing=job?.01:0}
   if(q&&F.ground)F.bob+=dt*9;const k=tool==='build'?(have(sel.build)?sel.build:null):tool==='mine'?(S.tools.pick?'pick':null):tool==='field'?(S.tools.hoe?(sel.field==='hoe'?'hoe':sel.field):null):null;   // mit der Hand bleibt die Hand leer
-  const[dl,...gl_]=lightAt(Math.floor(F.x),Math.floor(F.eye),Math.floor(F.z)),li=Math.min(1,dl+Math.max(...gl_)*.8);arm.children.forEach(o=>o!==held&&o.material.color.set('#ffd0a3').multiplyScalar(li));held.visible=!!k;if(k){held.material=heldMat(k);held.material.color.setScalar(isOrb(ITEMS[k]?.b)?1:li)}const w=Math.sin(F.swing*Math.PI),hh=Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect;
+  const[dl,...gl_]=lightAt(Math.floor(F.x),Math.floor(F.eye),Math.floor(F.z)),li=Math.min(1,dl+Math.max(...gl_)*.8);held.userData.li=li;arm.children.forEach(o=>o!==held&&o.material&&o.material.color.set('#ffd0a3').multiplyScalar(li));held.visible=!!k;if(k){held.material=heldMat(k);held.material.color.setScalar(isOrb(ITEMS[k]?.b)?1:li)}const w=Math.sin(F.swing*Math.PI),hh=Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect;
   arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);
 }
 function fpAim(){const c=Math.cos(F.pitch);cam.position.set(F.x,F.eye+Math.sin(F.bob*2)*.03,F.z);cam.lookAt(F.x-Math.sin(F.yaw)*c,cam.position.y+Math.sin(F.pitch),F.z-Math.cos(F.yaw)*c);cam.updateMatrixWorld()}
 function fpAct(px,py){
-  const mob=mobAt(px,py);if(mob)return hitMob(mob);
+  if(tool==='hand'||tool==='weapon'){const mob=mobAt(px,py);if(mob)return hitMob(mob)}
   // Unter der Erde im Sprung: Der Block kommt immer unter die Füße, egal wohin man tippt
   if(tool==='build'&&below&&!F.ground&&!F.wet&&buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])){F.swing=.01;return}
   const p=pick(px,py);F.swing=.01;if(!p)return;const d=p.a?Math.hypot(p.a.x-F.x,p.a.z-F.z):p.h.t;if(d>REACH){if(tool==='hand'&&p.h&&!wild(p.h.b))return;return tip('Zu weit weg. Geh näher heran.')}
