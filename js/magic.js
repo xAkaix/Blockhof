@@ -29,8 +29,17 @@ function dig(m){
   for(const[h,x,z,y,top]of floor){const u=hash(x,z,70),v=hash(z,x,71),i=idx(x,y,z),j=idx(x,top,z);
     if(h<1&&!W[i]&&u<.36&&Math.hypot(x-X,z-Z)>1.5)W[i]=PL[(k*3+(v*(noise(x,z,5,72)>.5?10:4)|0))%PL.length];
     if(top-y>2&&!W[j]&&hash(x,z,73)<.2)W[j]=HG[(k+(hash(z,x,74)*(noise(x,z,5,75)>.45?6:3)|0))%HG.length]}
+  growLake(floor,trees,X,Z);
   hideGems(X,Z,L,CAVE+5,R+4);   // viele Diamanten, aber alle hinter dem ersten Block
   CAVES.push(m.i);CAVER.set(m.i,R)}
+
+// Zu kleine Seen wachsen rund um ihre Mitte, damit es in jeder Höhle einen richtigen See gibt
+function growLake(floor,trees,X,Z){
+  const Y=CAVE-1,l=floor.filter(q=>q[3]===CAVE&&q[5]<.86),wet=l.filter(q=>q[0]>1),want=48;if(wet.length>=want)return;
+  const ok=l.filter(q=>q[0]<=1&&Math.hypot(q[1]-X,q[2]-Z)>2&&!trees.some(t=>Math.hypot(t[0]-q[1],t[1]-q[2])<1.6));
+  let c=null,most=-1;for(const p of l){let n=0;for(const q of ok)if(Math.hypot(q[1]-p[1],q[2]-p[2])<4.2)n++;for(const q of wet)if(Math.hypot(q[1]-p[1],q[2]-p[2])<4.2)n+=1.5;if(n>most){most=n;c=p}}if(!c)return;
+  const D=q=>Math.hypot(q[1]-c[1],q[2]-c[2])+noise(q[1],q[2],3,69)*1.6;ok.sort((a,b)=>D(a)-D(b));
+  for(const[,x,z]of ok.slice(0,want-wet.length)){W[idx(x,Y,z)]=B.water;const b=W[idx(x,Y+1,z)];if(b&&!HANG.has(b))W[idx(x,Y+1,z)]=0}}
 
 /* ---------- Licht ---------- */
 // Bäume und manche Pflanzen färben ihre Umgebung. Gerechnet wird je Höhle einmal, wenn sie zum ersten Mal gezeichnet wird.
@@ -39,7 +48,9 @@ const colOf=(x,z,s=0)=>{const m=caveAt(x,z),c=m?m.c:PALS[hash(x,z,80)*PALS.lengt
 function caveLight(m){
   const L=m.R+5,w=2*L+1,A=new Float32Array(w*w*LH*3),am=hex(m.c[2]),am2=hex(m.c[0]);m.L=L;m.w=w;m.glit=[];
   for(let y=0;y<LH;y++)for(let c=0;c<w;c++)for(let a=0;a<w;a++){const o=((y*w+c)*w+a)*3,q=.3*Math.max(0,1-Math.max(0,Math.hypot(a-L,c-L)-m.R*.8)/(L-m.R*.8)),k=noise(m.x+a,m.z+c,9,82);for(let i=0;i<3;i++)A[o+i]=q*(am[i]*(1-k)+am2[i]*k)}
-  for(let c=0;c<w;c++)for(let a=0;a<w;a++)for(let y=0;y<LH;y++){const x=m.x+a-L,z=m.z+c-L,b=W[idx(x,y-DEEP,z)];if(b<B.gtWillow||b>B.hJelly)continue;
+  for(let c=0;c<w;c++)for(let a=0;a<w;a++)for(let y=0;y<LH;y++){const x=m.x+a-L,z=m.z+c-L,b=W[idx(x,y-DEEP,z)];
+    if(b===B.water)for(let v=y;v<Math.min(LH,y+5);v++)for(let d=Math.max(0,c-4);d<=Math.min(w-1,c+4);d++)for(let u=Math.max(0,a-4);u<=Math.min(w-1,a+4);u++){const s=1-Math.hypot(u-a,v-y,d-c)/5;if(s>0){const o=((v*w+d)*w+u)*3;A[o]+=.004*s;A[o+1]+=.05*s*s;A[o+2]+=.085*s*s}}   // der See leuchtet blau
+    if(b<B.gtWillow||b>B.hJelly)continue;
     const t=GT.includes(b);if(t){let h=1;while(at(x,y-DEEP+h,z)===B.gstem)h++;m.glit.push([x+.5,y-DEEP+h,z+.5,2,h])}else{if(hash(x,z,83)<.5)m.glit.push([x+.5,y-DEEP+(HANG.has(b)?-.6:.6),z+.5,.5,1]);if(hash(x,z,84)>.4)continue}
     const C=hex(colOf(x,z)),r=t?9:4.5,q=t?.95:.6,Y=t?y+3:HANG.has(b)?y-1:y,e=Math.ceil(r);
     for(let v=Math.max(0,Y-e);v<=Math.min(LH-1,Y+e);v++)for(let d=Math.max(0,c-e);d<=Math.min(w-1,c+e);d++)for(let u=Math.max(0,a-e);u<=Math.min(w-1,a+e);u++){const s=1-Math.hypot(u-a,v-Y,d-c)/r;if(s>0){const o=((v*w+d)*w+u)*3,p=s*s*q;A[o]+=C[0]*p;A[o+1]+=C[1]*p;A[o+2]+=C[2]*p}}}
@@ -107,6 +118,78 @@ function magicHang(m,b,x,y,z){
 const gBase=(x,y,z)=>{while(at(x,y,z)===B.gstem)y--;return y};
 function magicFell(x,y,z){y=gBase(x,y,z);if(!GT.includes(at(x,y,z)))return;let h=0;do{set(x,y+h,z,0);if(h%2===0)burst(x,y+h,z,B.moss,4);h++}while(at(x,y+h,z)===B.gstem);give('gwood',h+1,[x+.5,y+1.4,z+.5]);addXP(4);snd('pop');const m=caveAt(x,z);if(m){m.A=null;for(const a of[-9,0,9])for(const c of[-9,0,9])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
 
+/* ---------- Leuchtseen: Wasser mit leuchtendem Plankton, wiegende Algen und bunte Fische ---------- */
+// Wie Meeresleuchten: am Ufer und überall, wo sich etwas bewegt, leuchtet das Wasser stärker
+const LTOP=CAVE-1+.86, LBED=CAVE-1+.015, RIPN=8, LU={uT:{value:0},uRip:{value:[...Array(RIPN)].map(()=>new THREE.Vector4(0,0,-99,0))},uFog:{value:new THREE.Color},uFar:{value:new THREE.Vector2(6,40)}};
+const LGL=`uniform float uT;uniform vec3 uFog;uniform vec2 uFar;varying vec3 vP;varying float vS;
+float net(vec2 p,float t){p+=.55*sin(p.yx*1.1+vec2(t*.5,-t*.4));p+=.3*sin(p.yx*2.3+vec2(-t*.7,t*.6));float a=abs(sin(p.x*1.5+t*.2)+sin(p.y*1.7-t*.25)),b=abs(sin((p.x+p.y)*1.3-t*.3)+cos((p.x-p.y)*1.2+t*.2));return pow(max(0.,1.-a*.8),4.)+.7*pow(max(0.,1.-b*.8),4.);}
+float rnd(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+vec3 haze(vec3 c){return mix(c,uFog,.75*smoothstep(uFar.x,uFar.y,distance(vP,cameraPosition)));}`;
+const lakeMat=(v,f,o={})=>new THREE.ShaderMaterial({uniforms:LU,vertexShader:v,fragmentShader:LGL+f,...o});
+const LV=`attribute float sh;varying vec3 vP;varying float vS;void main(){vP=position;vS=sh;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+const matLake=lakeMat(LV,`uniform vec4 uRip[${RIPN}];void main(){vec2 p=vP.xz;float n=net(p,uT),g=.42*n;
+  float w=vS+.16*sin(uT*1.1+p.x*1.7+p.y*1.3);g+=.75*exp(-w*w*9.)+.2*exp(-vS*1.4);
+  for(int k=0;k<2;k++){vec2 q=p*(k==0?4.:7.)+vec2(uT*.09,uT*.06)*(k==0?1.:-1.),c=floor(q);float h=rnd(c+float(k)*17.);vec2 o=vec2(.25+.5*rnd(c+3.1),.25+.5*rnd(c+7.7));g+=step(.6,h)*smoothstep(.17,0.,length(q-c-o))*max(0.,.35+.65*sin(uT*(1.+2.*h)+h*40.))*1.3;}
+  for(int i=0;i<${RIPN};i++){float a=uT-uRip[i].z;if(a<0.||a>3.)continue;float d=distance(p,uRip[i].xy),e=(d-a*1.25)/.13;g+=uRip[i].w*exp(-a*1.5)*(1.1*exp(-e*e)+.5*exp(-d*d*2.2));}
+  g=max(g,0.);vec3 V=normalize(cameraPosition-vP);float fr=pow(1.-abs(V.y),3.);
+  vec3 c=vec3(.01,.13,.5)+vec3(.02,.2,.3)*fr+vec3(.04,.62,1.)*min(g,1.3)+vec3(.55,.5,.2)*max(0.,g-.8);
+  gl_FragColor=vec4(haze(c),clamp(.13+.3*fr+.55*g,0.,.92));}`,{transparent:true,depthWrite:false,side:THREE.DoubleSide});
+const matBed=lakeMat(LV,`void main(){float n=net(vP.xz*1.25+3.,uT*.8);vec3 c=mix(vec3(.02,.3,.62),vec3(.01,.1,.4),smoothstep(0.,1.6,vS))+vec3(.03,.4,.6)*n*.55;gl_FragColor=vec4(haze(c),1.);}`);
+const matAlga=lakeMat(`uniform float uT;attribute vec4 al;attribute vec3 color;varying vec3 vP;varying float vS;varying vec3 vC;void main(){vec3 p=position;float k=al.x*al.x*al.z;p.x+=sin(uT*1.1+al.y+al.x*2.2)*.17*k;p.z+=cos(uT*.9+al.y*1.7+al.x*1.8)*.14*k;vP=p;vS=al.x+al.w*.001;vC=color;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  `varying vec3 vC;void main(){float d=smoothstep(.32,.0,abs(fract(vS*5.)-.5)),p=.5+.5*sin(uT*1.6-vS*5.+vP.x*2.+vP.z);vec3 c=vC*(.6+.85*vS+.4*p*vS)+vec3(.55,.7,.6)*d*vS*(.25+.45*p);gl_FragColor=vec4(haze(c),1.);}`,{side:THREE.DoubleSide});
+let ripN=0;function ripple(x,z,s){LU.uRip.value[ripN++%RIPN].set(x,z,LU.uT.value,s)}
+const lakeGeo=(p,i,a)=>{const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));for(const[k,v,n]of a)g.setAttribute(k,new THREE.Float32BufferAttribute(v,n));g.setIndex(i);return g};
+function lakeBuild(m){
+  if(m.lake){scene.remove(m.lake.g);m.lake.g.children.forEach(o=>o.geometry.dispose())}m.lakeOld=false;
+  const L=m.R+5,Y=CAVE-1,wet=new Set,key=(x,z)=>x*1000+z;for(let c=-L;c<=L;c++)for(let a=-L;a<=L;a++)if(at(m.x+a,Y,m.z+c)===B.water)wet.add(key(m.x+a,m.z+c));
+  const cells=[...wet].map(k=>{const z=((k%1000)+1500)%1000-500;return[(k-z)/1000,z]});
+  // Abstand zum Ufer an jeder Ecke
+  const sh=(x,z)=>{let d=2;for(let c=-3;c<3;c++)for(let a=-3;a<3;a++)if(!wet.has(key(x+a,z+c)))d=Math.min(d,Math.hypot(Math.max(0,a>=0?a:-a-1),Math.max(0,c>=0?c:-c-1)));return d};
+  const surf=(y,o)=>{const p=[],s=[],i=[];for(const[x,z]of cells){const b=p.length/3;for(let c=0;c<3;c++)for(let a=0;a<3;a++){p.push(x+a/2,y,z+c/2);const q=[sh(x,z),sh(x+1,z),sh(x,z+1),sh(x+1,z+1)],u=a/2,v=c/2;let e=(q[0]*(1-u)+q[1]*u)*(1-v)+(q[2]*(1-u)+q[3]*u)*v;if(a===1||c===1){const r=[[1,0,u],[-1,0,1-u],[0,1,v],[0,-1,1-v]];e=2;for(let C=-2;C<3;C++)for(let A=-2;A<3;A++)if(!wet.has(key(x+A,z+C)))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)))}s.push(e)}
+    for(let c=0;c<2;c++)for(let a=0;a<2;a++){const q=b+c*3+a;i.push(q,q+3,q+1,q+1,q+3,q+4)}}return new THREE.Mesh(lakeGeo(p,i,[['sh',s,1]]),o)};
+  // Algen in Büscheln, am Rand dichter
+  const p=[],al=[],co=[],ix=[],C=['#19f0ff','#28ffb4','#3f8cff','#7dff6a','#b46cff'];
+  for(const[x,z]of cells){if(hash(x,z,120)>.62)continue;const n=3+(hash(z,x,121)*5|0),X=x+.25+.5*hash(x,z,122),Z=z+.25+.5*hash(x,z,123),h0=.4+.42*hash(x,z,124),c=hex(C[(hash(x,z,125)*hash(z,x,126)*7|0)%5]);
+    for(let j=0;j<n;j++){const a=j*2.4+x,r=.05+.055*j**.8,H_=h0*(.65+.35*hash(j,x,z)),w=.03+.02*hash(j,z,x),u=Math.cos(a*1.7)*w,v=Math.sin(a*1.7)*w,q=p.length/3,f=hash(x,j,z)*6.3;
+      for(let k=0;k<=5;k++){const e=k/5,t=1-.75*e*e;for(const s of[-1,1]){p.push(X+Math.cos(a)*r*(1+e*.5)+u*s*t,LBED+H_*e,Z+Math.sin(a)*r*(1+e*.5)+v*s*t);al.push(e,f,H_*1.6,0);co.push(...c)}if(k){const b=q+k*2;ix.push(b-2,b-1,b,b,b-1,b+1)}}}}
+  const top=surf(LTOP,matLake);top.renderOrder=2;const g=grp(surf(LBED,matBed),new THREE.Mesh(lakeGeo(p,ix,[['al',al,4],['color',co,3]]),matAlga),top);scene.add(g);
+  // Fische nur dort, wo genug Platz zum Schwimmen ist
+  const roomy=[],seen=new Set;for(const[x,z]of cells){if(seen.has(key(x,z)))continue;const l=[[x,z]];seen.add(key(x,z));for(let i=0;i<l.length;i++)for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=[l[i][0]+a,l[i][1]+c],k=key(...q);if(wet.has(k)&&!seen.has(k)){seen.add(k);l.push(q)}}if(l.length>6)roomy.push(...l)}
+  m.lake={g,wet,key,roomy}}
+
+const FISH=[{c:'#ff8a1f',s:'#ffffff',f:'#ffb14a',h:1},{c:'#2f7dff',s:'#ffe14a',f:'#ffe14a',h:1.15},{c:'#ff4fb4',s:'#b7f4ff',f:'#c46bff',h:.8},{c:'#ffe03d',s:'#4a3a7a',f:'#fff19a',h:1.55},{c:'#35e6a0',s:'#ff6f8f',f:'#8affd8',h:.95},{c:'#ff5a4d',s:'#fff3e0',f:'#ffd0a0',h:.85},{c:'#a06bff',s:'#6dfff0',f:'#ff8fe0',h:1.25}];
+const fishes=[],matFi=new THREE.MeshBasicMaterial({vertexColors:true});let fishIn=null,leapT=6,wadeT=0;
+function newFish(k){
+  const c=FISH[k%FISH.length],b=new Plain,t=new Plain,h=c.h;
+  b.add('lo',c.c,0,0,0,.062,.092*h,.19);b.add('lo',c.s,0,0,.045,.0655,.09*h,.024);b.add('lo',c.s,0,0,-.055,.06,.083*h,.022);
+  b.add('lo',c.f,0,.09*h,-.02,.012,.055*h,.085,-.3);b.add('lo',c.f,0,-.08*h,-.05,.012,.04*h,.05,.4);
+  for(const e of[-1,1]){b.add('lo',c.f,e*.075,-.02,.04,.045,.01,.03,0,e*-.5);b.add('lo','#ffffff',e*.047,.025,.125,.02,.026,.024);b.add('lo','#1d1830',e*.058,.027,.133,.013,.018,.016)}
+  t.add('lo',c.f,0,.045,-.07,.012,.035,.075,.6);t.add('lo',c.f,0,-.045,-.07,.012,.035,.075,-.6);
+  const B_=new THREE.Mesh(b.geo(),matFi),T_=new THREE.Mesh(t.geo(),matFi);T_.position.z=-.16;const m=grp(B_,T_);m.scale.setScalar(1.3+.4*Math.random());scene.add(m);
+  return{m,t:T_,x:0,y:0,z:0,yaw:0,v:.5,i:Math.random()*9,to:null,rest:0,leap:0,fear:0}}
+const wetAt=(l,x,z,r=.2)=>[[-r,-r],[r,-r],[-r,r],[r,r]].every(([a,c])=>l.wet.has(l.key(Math.floor(x+a),Math.floor(z+c))));
+function fishGoal(l,f,away_){let best=null,b=-1;for(let n=0;n<(away_?10:6);n++){const q=l.roomy[Math.random()*l.roomy.length|0],x=q[0]+.2+Math.random()*.6,z=q[1]+.2+Math.random()*.6,d=Math.hypot(x-f.x,z-f.z);if(d<.6||d>6)continue;let ok=1;for(let i=1;i<=d/.3&&ok;i++)ok=wetAt(l,f.x+(x-f.x)*i*.3/d,f.z+(z-f.z)*i*.3/d);if(!ok)continue;const v=away_?Math.hypot(x-F.x,z-F.z):Math.random();if(v>b){b=v;best=[x,z,LBED+.24+Math.random()*.36]}}return best}
+function lakeTick(dt,t,m){
+  for(const c of MAGIC)if(c.lake)c.lake.g.visible=c===m;
+  if(!m){fishes.forEach(f=>f.m.visible=false);fishIn=null;return}
+  if(!m.lake||m.lakeOld){lakeBuild(m);fishIn=null}const l=m.lake;
+  LU.uT.value=(LU.uT.value+dt)%3000;if(LU.uT.value<dt)LU.uRip.value.forEach(v=>v.z=-99);LU.uFog.value.copy(scene.fog.color);LU.uFar.value.set(scene.fog.near,scene.fog.far);
+  if(fishIn!==l){fishIn=l;const n=l.roomy.length?Math.min(14,4+Math.round(l.roomy.length/6)):0;while(fishes.length<n)fishes.push(newFish(fishes.length));
+    fishes.forEach((f,i)=>{f.on=i<n;f.m.visible=f.on;if(!f.on)return;const q=l.roomy[Math.random()*l.roomy.length|0];f.x=q[0]+.5;f.z=q[1]+.5;f.y=LBED+.4;f.to=null;f.leap=0;f.fear=0})}
+  // Wer durchs Wasser watet, lässt es aufleuchten
+  const inW_=F.y<LTOP&&l.wet.has(l.key(Math.floor(F.x),Math.floor(F.z)));if(inW_&&(wadeT-=dt)<0){const go=Math.hypot(stick.x,stick.y)>.1||keys.size;wadeT=go?.3:1.5;ripple(F.x,F.z,go?1:.45)}
+  if((leapT-=dt)<0){leapT=5+Math.random()*9;const f=fishes[Math.random()*fishes.length|0];if(f?.on&&f.to&&!f.leap&&wetAt(l,f.x+Math.sin(f.yaw)*.9,f.z+Math.cos(f.yaw)*.9)){f.leap=.001;ripple(f.x,f.z,.9)}}
+  for(const f of fishes){if(!f.on)continue;f.i+=dt;const d=Math.hypot(f.x-F.x,f.z-F.z);
+    if(d<1.7&&F.y<CAVE+1.5&&f.fear<=0&&!f.leap){f.fear=1.1;f.rest=0;f.to=fishGoal(l,f,true)||f.to}f.fear-=dt;
+    if(f.leap){f.leap+=dt/.85;const u=Math.min(1,f.leap),x=f.x+Math.sin(f.yaw)*dt*.95,z=f.z+Math.cos(f.yaw)*dt*.95;if(wetAt(l,x,z)){f.x=x;f.z=z}f.y=LTOP-.12+Math.sin(u*Math.PI)*.75;f.m.rotation.set(-Math.cos(u*Math.PI)*.95,f.yaw,0,'YXZ');if(u>=1){f.leap=0;f.to=null;ripple(f.x,f.z,1.2)}}
+    else{
+      if(f.rest>0)f.rest-=dt;else if(!f.to&&!(f.to=fishGoal(l,f)))f.rest=.4;
+      let want=f.rest>0||!f.to?.05:f.fear>0?2.1:.55;
+      if(f.to){const a=f.to[0]-f.x,c=f.to[1]-f.z,r=Math.hypot(a,c);let e=Math.atan2(a,c)-f.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));f.yaw+=e*Math.min(1,dt*(f.fear>0?9:3.2));if(Math.abs(e)>1)want*=.35;if(r<.18){f.to=null;if(f.fear<=0&&Math.random()<.4)f.rest=.6+Math.random()*2}else f.y+=(f.to[2]-f.y)*Math.min(1,dt*.9)}
+      f.v+=(want-f.v)*Math.min(1,dt*4);const x=f.x+Math.sin(f.yaw)*f.v*dt,z=f.z+Math.cos(f.yaw)*f.v*dt;if(wetAt(l,x,z,.16)){f.x=x;f.z=z}else{f.v*=.5;if(!wetAt(l,f.x,f.z,.05)){const q=l.roomy[Math.random()*l.roomy.length|0];f.x=q[0]+.5;f.z=q[1]+.5}f.to=fishGoal(l,f)}
+      f.y=Math.min(f.y,LTOP-.16);f.m.rotation.set(0,f.yaw+Math.sin(f.i*(5+f.v*7))*.09,0,'YXZ')}
+    f.t.rotation.y=Math.sin(f.i*(5+f.v*7)-1)*.55;f.m.position.set(f.x,f.y+(f.leap?0:Math.sin(f.i*1.4)*.025),f.z)}}
+
 /* ---------- Funkeln, Dunst, Entdecken ---------- */
 const SPK=low()?200:260, spk=(()=>{const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(SPK*3),3));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(SPK*3),3));
   const o=new THREE.Points(g,new THREE.PointsMaterial({map:halo.material.map,size:.2,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));o.frustumCulled=false;o.visible=false;scene.add(o);return o})();
@@ -125,6 +208,7 @@ function magicTick(dt,t){
   for(const c of chunks.values()){c[4].visible=c[5].visible=c[6].visible=below||!!c.open;c[2].visible=c[3].visible=!in_||!!c.open}skyG.visible=mist<.5;
   if(mist>.01){if(m)mistC.set(m.c[2]).lerp(MD,.72);scene.fog.color.lerp(mistC,mist);scene.background.copy(scene.fog.color);scene.fog.near+=(6-scene.fog.near)*mist;scene.fog.far+=(40-scene.fog.far)*mist}
   if(in_&&!S.stats['magie:'+m.i]&&Math.hypot(F.x-m.x,F.z-m.z)<m.R*.9&&[1,2,3].every(k=>!at(Math.floor(F.x),Math.floor(F.y+k),Math.floor(F.z)))&&$('#shade').hidden){S.stats['magie:'+m.i]=1;S.stats['funkel:'+m.i]=1;stat('hoehle');addXP(80);snd('level');tip(`Eine andere Welt! Du hast die Höhle „${m.n}“ entdeckt.`)}
+  {const X=Math.floor(F.x),Z=Math.floor(F.z);lakeTick(dt,t,fp&&(below||inW(X,Z)&&chunks.get(parcel(X,Z))?.open)?caveAt(X,Z):null)};
   spk.visible=!!in_;if(!in_)return;if(!m.A)caveLight(m);
   const P_=spk.geometry.attributes.position,C_=spk.geometry.attributes.color;
   for(let n=0;n<6;n++){const s=spks[spkI++%SPK];if(s.y<-50||Math.hypot(s.x-F.x,s.z-F.z)>20||Math.random()<.02)spkPlace(s,m)}

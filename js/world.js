@@ -278,6 +278,7 @@ function meshParcel(p,magic=true){
     if(b===B.fence){f.add('taper','#b57a44',x+.5,y+.5,z+.5,.12,1,.12);f.add('ball','#e0ad76',x+.5,y+1.02,z+.5,.13,.1,.13);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,c])=>{const o=at(x+a,y,z+c);if(o!==B.fence&&o!==B.gate&&!opaque(o)&&o!==B.door)return;
       for(const h of[.38,.74])f.add('cyl','#dba56c',x+.5+a*.25,y+h,z+.5+c*.25,.055,.52,.055,c?Math.PI/2:0,a?Math.PI/2:0)});continue}
     if(b===B.gate){gateModel(f,x,y,z);continue}
+    if(b===B.water&&y<0&&CMAP[col(x,z)])continue;   // Höhlenseen zeichnet magic.js
     if(b===B.water){const o=at(x,y+1,z);if(o!==B.water&&!opaque(o))w.patch(1,1,[x,y,z],[x+1,y+.86,z+1],T.water,[0,1],[0,1],()=>[0,0,0,1,0,0,1]);continue}
     softBlock(m,x,y,z,b);
   }
