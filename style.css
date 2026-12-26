@@ -48,6 +48,7 @@ img{display:block;pointer-events:none}
 #hot button.on{background:var(--paper);box-shadow:0 0 0 3px var(--sun)}
 #hot img{width:36px;height:36px}
 #hot button.make{width:78px;align-content:center;gap:1px;color:#fff;font-size:12px;font-weight:600}#hot button.make img{width:28px;height:28px}
+.yn{display:flex;gap:12px}.yn .go{flex:1}
 #hot small{position:absolute;right:4px;bottom:2px;font:400 15px/1 var(--px);color:#fff;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 #hot p{margin:0;background:rgb(74 48 36/.8);color:#fff;border-radius:15px;padding:10px 14px;font-size:14px}
 #tools{display:flex;gap:6px;background:var(--wood);border-radius:22px;padding:6px;box-shadow:0 4px 0 var(--dark)}

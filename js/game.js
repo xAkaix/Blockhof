@@ -186,7 +186,7 @@ const toolT={tree:[2.2,1.3,.8,.25],rock:[9,1,.6,.22]};
 const ROCK=[B.stone,B.coal,B.iron,B.crystal,B.diamond], NATURAL=new Set([B.moss,B.snow,B.cactus,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm]);
 const treeAt=(x,y,z)=>S.trees.map(t=>[t,Math.hypot(t.x-x,t.z-z)]).filter(([t,d])=>d<3&&treeCells(t).some(c=>c[0]===x&&c[1]===y&&c[2]===z)).sort((a,b)=>a[1]-b[1])[0]?.[0];
 const key3=(x,y,z)=>x+','+y+','+z;
-function queue(h){
+function queue(h,sure){
   if(h.b===B.tree||h.b===B.leaves){const t=treeAt(h.x,h.y,h.z);if(!t){if(h.b===B.leaves){set(h.x,h.y,h.z,0)}return}h={...h,x:t.x,y:t.y,z:t.z,tree:t,b:B.tree}
     const v=hiveOn(t);if(v!=null){const[x,y,z]=cellOf(v);if(tool!=='mine')return hiveTap({x,y,z});h={x,y,z,b:B.hive,f:[0,1,0]}}}   // hängt hier ein Bienenstock, geht es zuerst um ihn
   if(h.b===B.hive&&!hiveTool())return;
@@ -207,6 +207,7 @@ function queue(h){
     if(h.b===B.iron&&(L.pick||0)<2){snd('no');return tip('Eisen braucht die Steinspitzhacke (ab Level 4).')}
     if(S.st[idx(h.x,h.y,h.z)]?.q?.length){snd('no');return tip('Hier wird noch gearbeitet. Erst fertig machen lassen.')}
   }
+  if(h.b===B.bench&&!sure){if($('#shade').hidden)sheet('Werkbank abbauen?',`<div class="yn">${btn('ja','','Ja',0,'big')}${btn('nein','','Nein',0,'alt big')}</div>`,d=>{closeSheet();if(d==='ja')queue(h,true)},null);return}
   h.k=k;h.T=h.tree||h.b>=B.gtWillow&&h.b<=B.gtPalm?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
 }
 function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
