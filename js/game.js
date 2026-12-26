@@ -174,6 +174,7 @@ function checkHomes(){
   decoBar();
 }
 function addRooms(x,y,z){checkHomes();let hit=null;for(const[a,b,c]of DIR6){const X=x+a,Y=y+b,Z=z+c;if(!inW(X,Z)||Y<-DEEP||Y>=H)continue;const r=flood(idx(X,Y,Z));if(r&&!ROOMS.some(o=>o.key===r.key)&&!S.homes.some(h=>h.s===r.key)){S.homes.push({s:r.key,as:null});homesOld=true;checkHomes();hit=r}}return hit}
+let birdOnly=true;   // von oben nur bauen
 let deco=null;   // Raum, der gerade eingerichtet wird (sein Eintrag aus S.homes)
 function redrawAll(){for(const p of chunks.keys())dirty.add(p)}
 // Dach und obere Wände eines Hauses ausblenden
@@ -345,6 +346,8 @@ function act(p){       // einzelnes Antippen
   benchGo=false;bedGo=null;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
   const i=idx(h.x,h.y,h.z);
+  if(!fp&&!deco&&tool==='build'&&(h.b===B.door||h.b===B.doorTop))return tapDoor(idx(h.x,h.b===B.door?h.y:h.y-1,h.z));
+  if(!fp&&!deco&&tool==='mine'&&birdOnly&&!builtBy(h))return tip('Von oben kannst du nur Gebautes abbauen. Tippe auf das Auge für alles andere.');
   if(tool==='build'&&h.b===B.bench&&!deco)return useBench(h.x,h.z);
   if(tool==='build'){if(S.st[i]&&!h.over&&h.f[1]!==1)return station(i);if(sel.build==='hive')return hangHive(h);if(h.over)return; let[x,y,z]=[h.x+h.f[0],h.y+h.f[1],h.z+h.f[2]];if(FLORA.has(at(h.x,h.y+1,h.z))&&h.f[1]===1)y=h.y+1;if(buildUp(x,y,z,h.f))return;place(x,y,z,false,h.f);return}
   if(tool==='field')return field(h);
@@ -460,7 +463,7 @@ function start(d){
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
   if(S.pos&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
-  if(S.pos&&checkBelow()){setView(true);F.yaw=S.pos[3]}
-  if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else eyeHint();   // nur ganz am Anfang
+  setView(true);if(S.pos){F.yaw=S.pos[3];checkBelow()}
+  if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else fpHint();   // nur ganz am Anfang
   requestAnimationFrame(t=>{last=t;tick(t);$('#load').remove()});
 }

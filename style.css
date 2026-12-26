@@ -169,7 +169,8 @@ img{display:block;pointer-events:none}
 .low #sheet .body.wide{grid-template-columns:auto minmax(0,1fr);gap:22px}.low #sheet .body.wide #map{grid-column:1}
 .low #map{width:calc(var(--h,390px) - 92px);max-width:340px;margin:4px}
 .got>div{min-width:0;overflow-wrap:anywhere;hyphens:manual;padding-left:3px;padding-right:3px}
-#eye[aria-pressed=true]{background:#ffcf4a;box-shadow:0 4px 0 #c98f1e}   /* Auge bleibt immer sichtbar, gelb = Ich-Perspektive an */
+#eye[aria-pressed=true]{background:#ffcf4a;box-shadow:0 4px 0 #c98f1e}   /* gelb = Ansicht von oben an */
+#hud #eye[hidden]{display:none}
 .benchp{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffe3a0;border-radius:18px;padding:10px 14px;margin:0 0 10px}.benchp .go{flex:none}
 .intro{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}.intro div{background:var(--card);border-radius:18px;padding:10px 8px;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center}
 .intro img{width:44px;height:44px}.intro b{font:400 17px/1.15 var(--px)}.intro span{font-size:13.5px;line-height:1.25}.introp{margin:0 0 8px;font-size:14px}
@@ -177,7 +178,7 @@ img{display:block;pointer-events:none}
 #eyehint{position:fixed;top:156px;left:10px;width:230px;background:var(--sun);color:var(--dark);border-radius:16px;box-shadow:0 4px 0 #c98f1e;padding:9px 13px;font-size:14px;line-height:1.25;text-align:left}
 #eyehint[hidden]{display:none}#eyehint b{display:block;font:400 17px/1.2 var(--px)}
 .low #eyehint{left:auto;right:74px;top:62px;transform:none}.low #eyehint:after{content:'';position:absolute;right:-9px;top:17px;border:9px solid transparent;border-right:0;border-left-color:var(--sun)}
-.deco #eyehint,.fp #eyehint{display:none}#eye.look{animation:look 1.1s ease-in-out infinite}@keyframes look{50%{box-shadow:0 0 0 6px rgb(255 207 74/.75)}}@media(prefers-reduced-motion:reduce){#eye.look{animation:none;box-shadow:0 0 0 5px var(--sun)}}
+.deco #eyehint{display:none}#eye.look{animation:look 1.1s ease-in-out infinite}@keyframes look{50%{box-shadow:0 0 0 6px rgb(255 207 74/.75)}}@media(prefers-reduced-motion:reduce){#eye.look{animation:none;box-shadow:0 0 0 5px var(--sun)}}
 
 /* Aufgabenbuch */
 .tabs button{position:relative}

@@ -17,7 +17,7 @@ function under(x,y,z,deep=2){
   let n=0;for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])over:for(let k=1;k<=4;k++)for(let h=Y+1;h<Math.max(Y+2,9);h++)if(NATUR.has(at(X+a*k,h,Z+c*k))){n++;break over}   // auch die Decke einer Höhle neben dem Schacht zählt
   return n>=6}
 let below=false;
-function checkBelow(){const b=under(pos.x,pos.y,pos.z);if(b!==below){below=b;$('#eye').classList.toggle('off',b);if(!b&&fp)tip('Du bist wieder oben.')}if(b&&fp&&now()>smell)sniff();return b}
+function checkBelow(){const b=under(pos.x,pos.y,pos.z);if(b!==below){below=b;eyeShow();if(!b&&fp)tip('Du bist wieder oben.')}if(b&&fp&&now()>smell)sniff();return b}
 // Rosenduft verrät, dass eine unentdeckte Schwarze Rose nah ist
 let smell=0;
 function sniff(){smell=now()+1500;
@@ -34,15 +34,18 @@ const handM={}, held=new THREE.Mesh(new THREE.PlaneGeometry(.52,.52)), arm=grp(h
 function heldMat(k){if(!handM[k]){const t=new THREE.TextureLoader().load(IC[k]);t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;handM[k]=new THREE.MeshBasicMaterial({map:t,transparent:true,depthTest:false,fog:false,side:THREE.DoubleSide})}return handM[k]}
 const clouds=grp();{const m=new THREE.MeshBasicMaterial({color:'#fff',fog:false});for(let i=0;i<14;i++){const c=grp();for(let k=0;k<5;k++){const o=new THREE.Mesh(GEO.ball,m),r=2.5+hash(i,k)*2.5;o.scale.set(r*1.3,r*.8,r);o.position.set((k-2)*3.2,hash(k,i)*1.2,hash(i,k,3)*2);c.add(o)}c.position.set(hash(i,3)*180-66,38+hash(i,4)*8,hash(i,5)*180-66);clouds.add(c)}}clouds.visible=false;scene.add(clouds);
 
+// Von oben gibt es nur zum Bauen (samt Abbauen von selbst Gebautem) und beim Einrichten. Alles andere läuft in der Ich-Perspektive.
+function birdOk(){return!!deco||tool==='build'||tool==='mine'}
+const builtBy=h=>{const i=idx(h.x,h.y,h.z);return W[i]!==BASE[i]&&!wild(h.b)&&!S.crops[i]};
+function eyeShow(){const e=$('#eye');e.hidden=!!deco||fp&&(below||tool!=='build');if(e.hidden)$('#eyehint').hidden=true}
 function setView(on){
-  if(on===fp)return;if(on&&deco)leave();fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
+  if(on===fp)return;if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
   if(on){ // freien Platz in der Nähe suchen
     let best=null;for(let r=0;r<6&&!best;r++)for(let a=-r;a<=r&&!best;a++)for(let c=-r;c<=r&&!best;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=Math.floor(pos.x)+a+.5,z=Math.floor(pos.z)+c+.5,y=standY(x,z,Math.round(pos.y));if(y!=null&&!blocked(x,y,z))best=[x,y,z]}
     if(!best){let y=9;while(y<H&&blocked(pos.x,y,pos.z))y++;best=[pos.x,y,pos.z]}
     [F.x,F.y,F.z]=best;F.eye=F.y+1.5;F.vy=0;F.base=Math.floor(F.y+.01);rise=null;F.yaw=C.yaw;F.pitch=-.15;
-    if(!S.stats['seen:fp']){S.stats['seen:fp']=1;tip('Links laufen, rechts wischen zum Umsehen. Mit dem gelben Auge kommst du zurück.')}
   }else{C.x=F.x;C.z=F.z;C.y=9;C.yaw=F.yaw;pos.path=null;pos.x=pos.tx=F.x;pos.z=pos.tz=F.z;pos.lx=null;offRoof();C.x=pos.x;C.z=pos.z;if(OPEN!=null){markDoor(OPEN);OPEN=null}}
-  arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',on);fit();stickDraw();
+  arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',!on);eyeShow();fit();stickDraw();
 }
 const markDoor=i=>{const[x,,z]=cellOf(i);dirty.add(parcel(x,z))};
 function jump(){if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
@@ -105,12 +108,15 @@ function stickDraw(){const e=$('#stick'),r=e.firstElementChild;if(stick.id!=null
 function fpDown(e){const w=view.clientWidth,h=view.clientHeight,r={x:ex(e),y:ey(e),sx:ex(e),sy:ey(e),t:now()};
   if(e.pointerType!=='mouse'&&stick.id==null&&r.x<w*.45&&r.y>h*.4){r.stick=1;stick.id=e.pointerId;stick.cx=r.x;stick.cy=r.y;stickDraw()}
   else{const q=pick(r.x,r.y)?.a;if(q?.r)r.info=setTimeout(()=>{if(fp&&!r.moved&&fpp.has(e.pointerId)&&Math.hypot(q.x-F.x,q.z-F.z)<=REACH&&holdAnimal(q))r.held=1},HOLD_);clearInterval(rep);if(tool!=='build')rep=setInterval(()=>{if(!fp||r.moved)return clearInterval(rep);if(now()-r.t<320)return;const p=pick(r.x,r.y);if(tool==='mine'&&p?.h&&mineGap(p.h)<=MINE&&!jobs.length&&!job){r.held=1;if(p.h.f[1]===1&&BLOOM(at(p.h.x,p.h.y+1,p.h.z))||S.crops[idx(p.h.x,p.h.y,p.h.z)])clearInterval(rep);queue(p.h)}},120);r.rep=rep}
+  // Säen und Ernten: halten, dann mit dem Finger über das Feld ziehen
+  if(!r.stick&&(tool==='field'||tool==='hand')){const p=pick(r.x,r.y)?.h,c=p&&S.crops[idx(p.x,p.y,p.z)];if(p&&(tool==='field'?p.b===B.farm||p.b===B.grass||p.b===B.dirt:c&&stage(c)===2))r.hold=setTimeout(()=>{if(fp&&!r.moved&&fpp.has(e.pointerId)&&$('#shade').hidden){r.held=r.paint=1;r.seen=new Set;navigator.vibrate?.(15);fpPaint(r)}},280)}
   fpp.set(e.pointerId,r)}
-function fpMove(e){const r=fpp.get(e.pointerId);if(!r)return;const dx=ex(e)-r.x,dy=ey(e)-r.y;if(!r.moved&&Math.hypot(ex(e)-r.sx,ey(e)-r.sy)<9)return;r.moved=1;
+function fpPaint(r){const h=pick(r.x,r.y)?.h;if(!h||h.t>REACH)return;const k=idx(h.x,h.y,h.z);if(r.seen.has(k))return;r.seen.add(k);F.swing=F.swing||.01;if(tool==='field')field(h,true);else if(S.crops[k]&&stage(S.crops[k])===2)harvest(h.x,h.y,h.z)}
+function fpMove(e){const r=fpp.get(e.pointerId);if(!r)return;if(r.paint){r.x=ex(e);r.y=ey(e);return fpPaint(r)}const dx=ex(e)-r.x,dy=ey(e)-r.y;if(!r.moved&&Math.hypot(ex(e)-r.sx,ey(e)-r.sy)<9)return;r.moved=1;
   if(r.stick){let x=(ex(e)-stick.cx)/46,y=(ey(e)-stick.cy)/46;const q=Math.hypot(x,y);if(q>1){x/=q;y/=q}stick.x=x;stick.y=y;stickDraw()}
   else{F.yaw-=dx*.0062;F.pitch=Math.min(1.45,Math.max(-1.45,F.pitch-dy*.0055))}
   r.x=ex(e);r.y=ey(e)}
-function fpUp(e){const r=fpp.get(e.pointerId);if(!r)return;fpp.delete(e.pointerId);clearTimeout(r.info);if(r.rep)clearInterval(r.rep);if(r.stick){stick.id=null;stick.x=stick.y=0;stickDraw()}if(fp&&e.type==='pointerup'&&!r.moved&&!r.held)fpAct(r.x,r.y)}
+function fpUp(e){const r=fpp.get(e.pointerId);if(!r)return;fpp.delete(e.pointerId);clearTimeout(r.info);clearTimeout(r.hold);if(r.rep)clearInterval(r.rep);if(r.stick){stick.id=null;stick.x=stick.y=0;stickDraw()}if(fp&&e.type==='pointerup'&&!r.moved&&!r.held)fpAct(r.x,r.y)}
 addEventListener('keydown',e=>{if(!fp||!$('#shade').hidden)return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===' '){e.preventDefault();jump()}else keys.add(k)});
 addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));addEventListener('blur',()=>keys.clear());
 $('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
