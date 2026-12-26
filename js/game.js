@@ -85,7 +85,7 @@ const jobs=[]; let job=null; const jobBox=new THREE.Mesh(new THREE.TorusGeometry
 const ring=j=>{const q=1+Math.sin(performance.now()*.008)*.05;jobBox.scale.set(q,q,1);jobBox.position.set(j.x+.5,j.y+(j.tree?.12:1.06),j.z+.5)};
 // Splitter
 const bits=[...Array(40)].map(()=>{const m=ball('#fff',0,0,0,.09);m.visible=false;m.castShadow=false;scene.add(m);return{m,r:m.scale.x,v:new THREE.Vector3,t:0}});let bi=0;
-const BC={[B.tree]:'#a5744a',[B.leaves]:'#7cc257',[B.grass]:'#86c95a',[B.dirt]:'#b98a5c',[B.sand]:'#f3dfa8',[B.plank]:'#dba56c',[B.farm]:'#8a5d3b',[B.straw]:'#f0cd6a'};FURN.forEach(b=>BC[b]='#c8955a');
+const BC={[B.tree]:'#a5744a',[B.leaves]:'#7cc257',[B.grass]:'#86c95a',[B.dirt]:'#b98a5c',[B.sand]:'#f3dfa8',[B.plank]:'#dba56c',[B.farm]:'#8a5d3b',[B.tuft]:'#e3b548',[B.straw]:'#f0cd6a'};FURN.forEach(b=>BC[b]='#c8955a');
 Object.assign(BC,{[B.wool]:'#6d9fd8',[B.woolW]:'#f7f1e6',[B.woolR]:'#dd5b50',[B.woolY]:'#f5c945',[B.fold]:'#dba56c',[B.hive]:'#ffcb3d',[B.diamond]:'#bdf0ff',[B.moss]:'#7a5fd0',[B.gwood]:'#6a55b0',...Object.fromEntries([...MAGF,...HANG].map((b,i)=>[b,['#35f0ff','#ff48d6','#8f5bff','#5dff9b'][i%4]])),[B.sty]:'#d08468',[B.snow]:'#f4f8fc',[B.hemp]:'#79b559',[B.sun]:'#ffcb3d',[B.gnome]:'#e0483c',[B.goldhen]:'#ffc93a',[B.well]:'#c5cad2',[B.glasshouse]:'#bfe8f5',[B.tower]:'#c98b52',[B.gold]:'#ffc93a',[B.goldcow]:'#ffc93a',[B.fountain]:'#c5cad2',[B.balloon]:'#e8584a',[B.castle]:'#c5cad2',[B.shroom]:'#e0604c',[B.flower]:'#ee5a4a',[B.flowerY]:'#ffcb3d',[B.flowerB]:'#4f86e8',[B.roseR]:'#df4a45',[B.roseP]:'#f79cbc',[B.roseW]:'#f8f3ea',[B.roseY]:'#ffcb3d',[B.roseK]:'#5b4676',[B.cactus]:'#5aa865',[B.crystal]:'#b3a7f8'});
 function burst(x,y,z,b,n=6){for(let i=0;i<n;i++){const p=bits[bi++%40];p.m.material.color.set(BC[b]||'#9b9ea6');p.m.scale.setScalar(p.r*(BLOOM(b)?.5:1));p.m.position.set(x+.2+Math.random()*.6,y+.2+Math.random()*.6,z+.2+Math.random()*.6);p.v.set((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3);p.t=.6;p.m.visible=true}}
 // Blasen über Tieren und Maschinen
@@ -212,10 +212,11 @@ function queue(h,sure){
   if(h.b===B.bench&&!sure){if($('#shade').hidden)sheet('Werkbank abbauen?',`<div class="yn">${btn('ja','','Ja',0,'big')}${btn('nein','','Nein',0,'alt big')}</div>`,d=>{closeSheet();if(d==='ja')queue(h,true)},null);return}
   h.k=k;h.T=h.tree||h.b>=B.gtWillow&&h.b<=B.gtPalm?toolT.tree[L.axe||0]:ROCK.includes(h.b)?toolT.rock[L.pick||0]:NATURAL.has(h.b)?.45:.2;h.p=0;jobs.push(h);
 }
-function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
+function dropCrop(i){const c=S.crops[i];if(c){const[x,y,z]=cellOf(+i);give(c.s&&stage(c)<2?'seed':c.c,stage(c)===2?2:1,[x+.5,y+1.4,z+.5]);delete S.crops[i]}}
 function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=z-d[2];if(at(X,Y,Z)===+b){set(X,Y,Z,0);give(orbItem(b),1,[X+.5,Y+.5,Z+.5])}}}
 function flowerPick(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);delete S.pl[i];
   if(b===B.hemp){give('fibre',1+(Math.random()*3|0),[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);stat('hanf');if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}
+  if(b===B.tuft){const n=Math.random();give('seed',n<.55?1:n<.9?2:3,[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}   // wilder Weizen
   const f=Object.keys(ITEMS).find(k=>ITEMS[k].b===b);give(f,1,[x+.5,y+.5,z+.5]);if(BASE[i]===b)stat('pick');else S.stats['get:'+f]--;   // selbst Gepflanztes zählt nicht als Fund
   if(b===B.roseK&&ROSES.includes(i)&&!S.stats['fund:'+i]){S.stats['fund:'+i]=1;addXP(25);snd('level');tip('Eine Schwarze Rose! Ganz selten, pass gut auf sie auf.')}}
 // Setzlinge je gefälltem Baum: 30 % keiner, 35 % einer, 20 % zwei, 11 % drei, 4 % vier
@@ -312,11 +313,12 @@ function field(h,quiet){
   if(k==='sapling'){if(b!==B.grass&&b!==B.dirt)return quiet||tip('Setzlinge brauchen Gras oder Erde.');if(!free(at(x,y+1,z))||occupied(x,y+1,z))return;if(!have('sapling'))return tip('Keine Setzlinge mehr.');if(S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<2)||S.sap.some(t=>Math.hypot(t.x-x,t.z-z)<2))return quiet||tip('Zu nah am nächsten Baum.');S.inv.sapling--;set(x,y+1,z,0);S.sap.push({x,y:y+1,z,e:now()+60000});stat('plant');snd('place');goto(x,z);return hotbar()}
   if(!S.tools.hoe){if(!quiet){tip('Dafür brauchst du eine Hacke. Die machst du an der Werkbank.');snd('no')}return}
   if(c)return harvest(x,y,z);
-  if(b===B.grass||b===B.dirt){if(!free(at(x,y+1,z))||at(x,y+1,z)===B.water||occupied(x,y+1,z)||h.f[1]!==1)return;set(x,y+1,z,0);set(x,y,z,B.farm);burst(x,y,z,B.dirt,3);snd('dig');goto(x,z)}
+  if(b===B.grass||b===B.dirt){if(!free(at(x,y+1,z))||at(x,y+1,z)===B.water||occupied(x,y+1,z)||h.f[1]!==1)return;if(at(x,y+1,z)===B.tuft)flowerPick(x,y+1,z);set(x,y+1,z,0);set(x,y,z,B.farm);burst(x,y,z,B.dirt,3);snd('dig');goto(x,z)}
   else if(b!==B.farm)return quiet||tip('Hier wächst nichts. Wähle Gras oder Erde.');
   if(k==='hoe')return; if(!free(at(x,y+1,z)))return;
+  if(k==='seed'&&!have(k))return quiet||tip('Keine Weizensamen mehr. Sie fallen aus wildem Weizen.');
   if(!have(k))return quiet||tip(`Kein Saatgut: ${ITEMS[k].n}. Im Laden gibt es Nachschub.`);
-  S.inv[k]--;S.crops[i]={c:k,e:now()+dur(k)};stat('sow');snd('place');goto(x,z);hotbar();
+  S.inv[k]--;S.crops[i]=k==='seed'?{c:'wheat',e:now()+dur('wheat'),s:1}:{c:k,e:now()+dur(k)};stat('sow');snd('place');goto(x,z);hotbar();
 }
 function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(!visit&&owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
 function act(p){       // einzelnes Antippen

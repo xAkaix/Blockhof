@@ -39,7 +39,10 @@ function treeModel(m,t){
 function flora(m,b,x,y,z){
   if(MAGF.has(b))return magicPlant(m,b,x,y,z);
   const r=hash(x,z,3),X=x+.3+r*.4,Z=z+.3+hash(z,x,4)*.4;
-  if(b===B.tuft){for(let i=0;i<5;i++){const a=i*1.26+r*6;m.add('blade',i%2?'#8fd05f':'#70b84a',X+Math.cos(a)*.13,y+.17,Z+Math.sin(a)*.13,.05,.36+.12*(i%3),.05,Math.sin(a)*.35,-Math.cos(a)*.35)}return}
+  if(b===B.tuft){   // wilder Weizen: goldene Halme mit Ähren zwischen grünem Gras
+    for(let i=0;i<4;i++){const a=i*1.6+r*6;m.add('blade',i%2?'#8fd05f':'#70b84a',X+Math.cos(a)*.13,y+.14,Z+Math.sin(a)*.13,.05,.3+.08*(i%3),.05,Math.sin(a)*.35,-Math.cos(a)*.35)}
+    for(let i=0;i<4;i++){const a=i*1.6+r*9,h=.44+.17*hash(x,i,z),q=.2+.1*(i%2),A=X+Math.cos(a)*(.05+h*q*.5),C=Z+Math.sin(a)*(.05+h*q*.5),E=X+Math.cos(a)*(.05+h*q),G=Z+Math.sin(a)*(.05+h*q),u=Math.sin(a)*q,v=-Math.cos(a)*q;
+      m.add('stick','#d3ad4c',A,y+h/2,C,.016,h,.016,u,v);m.add('bead','#f2c653',E,y+h+.04,G,.05,.12,.05,u,v);m.add('blade','#ffe08a',E,y+h+.16,G,.03,.13,.03,u,v)}return}
   if(b===B.hemp){   // Vogelhanf: hohe Stängel mit schmalen Blättern und Samenständen
     for(let i=0;i<3;i++){const a=i*2.09+r*6,x0=X+Math.cos(a)*.13,z0=Z+Math.sin(a)*.13,t=.95+.2*hash(x,i,z);m.add('cyl','#8aa84a',x0,y+t/2,z0,.024,t,.024);
       for(let k=0;k<4;k++){const w=a+k*1.9,h=y+t*(.3+k*.17);m.add('lo',k%2?'#5f9e4c':'#79b559',x0+Math.cos(w)*.12,h,z0+Math.sin(w)*.12,.2,.025,.065,0,.4,-w)}

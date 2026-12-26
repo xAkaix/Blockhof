@@ -34,7 +34,7 @@ const ITEMS = {
   moss:{n:'Zaubermoos',p:4,b:B.moss}, gwood:{n:'Glitzerholz',p:14,b:B.gwood}, mFern:{n:'Neonfarn',p:8,b:B.mFern}, mBell:{n:'Mondglocke',p:9,b:B.mBell}, mSpiral:{n:'Kringelkraut',p:8,b:B.mSpiral}, mCoral:{n:'Korallenbusch',p:9,b:B.mCoral}, mPuff:{n:'Leuchtpuste',p:8,b:B.mPuff}, mStar:{n:'Sternblume',p:10,b:B.mStar}, mGrass:{n:'Glimmergras',p:6,b:B.mGrass},
   sBlue:{n:'Leuchtpilz',p:9,b:B.sBlue}, sPink:{n:'Zauberhut',p:9,b:B.sPink}, sRing:{n:'Ringelpilz',p:9,b:B.sRing}, hVine:{n:'Leuchtranke',p:9,b:B.hVine}, hBell:{n:'Neonglocken',p:10,b:B.hBell}, hStar:{n:'Sternenschnur',p:12,b:B.hStar}, hMoss:{n:'Zauberbart',p:8,b:B.hMoss}, hFruit:{n:'Lampionfrucht',p:11,b:B.hFruit}, hJelly:{n:'Quallenblume',p:12,b:B.hJelly},
   fibre:{n:'Hanffasern',p:3}, coal:{n:'Kohle',p:3}, iron:{n:'Eisen',p:8},
-  wheat:{n:'Weizen',p:2}, carrot:{n:'Karotte',p:4}, corn:{n:'Mais',p:7}, berry:{n:'Erdbeere',p:10}, pumpkin:{n:'Kürbis',p:14},
+  seed:{n:'Weizensamen',p:1}, wheat:{n:'Weizen',p:2}, carrot:{n:'Karotte',p:4}, corn:{n:'Mais',p:7}, berry:{n:'Erdbeere',p:10}, pumpkin:{n:'Kürbis',p:14},
   flour:{n:'Mehl',p:5}, hen:{n:'Hühnerfutter',p:4}, cow:{n:'Kuhfutter',p:8}, sheep:{n:'Schaffutter',p:5}, fleece:{n:'Schafwolle',p:16}, meat:{n:'Fleisch',p:22}, honey:{n:'Honig',p:38}, egg:{n:'Ei',p:9}, milk:{n:'Milch',p:18},
   bread:{n:'Brot',p:20}, cake:{n:'Karottenkuchen',p:42}, jam:{n:'Erdbeertorte',p:70}, honeycake:{n:'Honigkuchen',p:95}, pie:{n:'Kürbiskuchen',p:80},
   fried:{n:'Spiegelei',p:24}, ham:{n:'Schinkenbrot',p:62}, stew:{n:'Eintopf',p:68}, roast:{n:'Braten',p:85},
