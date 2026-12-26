@@ -24,11 +24,12 @@ function dig(m){
   // Bäume und Riesenpilze, jede Höhle hat ihre eigene Mischung
   const trees=[];for(const[h,x,z,y,top,r]of floor){if(h>1||trees.length>=17)break;const air=top-y+1;if(air<6||r>.86||Math.hypot(x-X,z-Z)<3||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<4.1))continue;
     const n=Math.min(air-2,3+(hash(x,z,67)*4|0)),b=GT[(k*3+(hash(z,x,68)*(trees.length<8?8:5)|0))%GT.length];trees.push([x,z]);W[idx(x,y,z)]=b;for(let q=1;q<n;q++)W[idx(x,y+q,z)]=B.gstem}
-  // Diamanten und Kristalle am Rand
-  let g=0;const want=2+(hash(X,Z,69)<.5);for(const[h,x,z,y,,r]of floor)if(h<1&&r>.55&&!W[idx(x,y,z)]&&g<want+5){W[idx(x,y,z)]=g<want?B.diamond:B.crystal;g++}
+  // Kristalle am Rand
+  let g=0;const want=2+(hash(X,Z,69)<.5);for(const[h,x,z,y,,r]of floor)if(h<1&&r>.55&&!W[idx(x,y,z)]&&g<want+5){W[idx(x,y,z)]=B.crystal;g++}
   for(const[h,x,z,y,top]of floor){const u=hash(x,z,70),v=hash(z,x,71),i=idx(x,y,z),j=idx(x,top,z);
     if(h<1&&!W[i]&&u<.36&&Math.hypot(x-X,z-Z)>1.5)W[i]=PL[(k*3+(v*(noise(x,z,5,72)>.5?10:4)|0))%PL.length];
     if(top-y>2&&!W[j]&&hash(x,z,73)<.2)W[j]=HG[(k+(hash(z,x,74)*(noise(x,z,5,75)>.45?6:3)|0))%HG.length]}
+  hideGems(X,Z,L,CAVE+5,R+4);   // viele Diamanten, aber alle hinter dem ersten Block
   CAVES.push(m.i);CAVER.set(m.i,R)}
 
 /* ---------- Licht ---------- */

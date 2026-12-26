@@ -73,6 +73,15 @@ function plant(b,x,z,h,sand){
   if(b===6)return r<.07?B.shroom:r<.14?B.tuft:0; if(b===1||b===8)return r<.02?B.shroom:r<.03?B.flowerB:r<.13?B.tuft:0;
   return r<.018?B.flower:r<.036?B.flowerY:r<.054?B.flowerB:r<.08?R:r<.1?B.tuft:0}
 let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const CAVE=2-DEEP, CAVER=new Map, HTREE=new Map;   // CAVER: Höhle -> Radius, HTREE: wilder Stock -> sein Baum
+// Diamanten verstecken: im Fels, ringsum zugedeckt. n Stellen je Höhle, immer genau einen Block hinter Wand oder Boden
+const SIX=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+const buried=(x,y,z)=>W[idx(x,y,z)]===B.stone&&SIX.every(([a,b,c])=>{const v=W[idx(x+a,y+b,z+c)];return v===B.diamond||opaque(v)});
+function gem(x,y,z){W[idx(x,y,z)]=B.diamond;if(hash(x,y*7,z,13)<.45)for(const[a,b,c]of SIX)if(y+b>1-DEEP&&buried(x+a,y+b,z+c)){W[idx(x+a,y+b,z+c)]=B.diamond;break}}   // manchmal zwei beisammen
+function hideGems(X,Z,L,top,n){
+  const l=[],air=v=>!v||v!==B.diamond&&!opaque(v);
+  for(let x=X-L;x<=X+L;x++)for(let z=Z-L;z<=Z+L;z++)for(let y=2-DEEP;y<=top;y++)if(buried(x,y,z)){const d=SIX.findIndex(([a,b,c])=>inW(x+2*a,z+2*c)&&y+2*b>-DEEP&&air(W[idx(x+2*a,y+2*b,z+2*c)]));if(d>=0&&d!==5)l.push([hash(x,y,z,14)+(d<4?0:.6),x,y,z])}   // lieber in der Wand als im Boden, nie über der Decke
+  l.sort((a,b)=>a[0]-b[0]);const o=[];for(const[,x,y,z]of l){if(o.length>=n)break;if(o.some(q=>Math.hypot(q[0]-x,q[1]-y,q[2]-z)<3.6))continue;o.push([x,y,z])}
+  for(const q of o)gem(...q)}
 function generate(){
   W.fill(0);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){
@@ -101,12 +110,14 @@ function generate(){
   // Schatztruhen sind selten: eine je Gegend, in der Ruine, die am weitesten vom Hof entfernt ist
   const far_=[];for(const i of RUINS){const[x,,z]=cellOf(i),b=bio(x,z),d=Math.hypot(x-24,z-24);if(b&&!(far_[b]?.d>=d))far_[b]={d,i}}
   CHESTS=far_.filter(Boolean).map(o=>o.i);for(const i of CHESTS)W[i]=B.chest;
-  // Höhlen ganz unten im Fels: elf riesige, magische (siehe magic.js) und dazwischen kleine. Nur dort liegen Diamanten
+  // Höhlen ganz unten im Fels: elf riesige, magische (siehe magic.js) und dazwischen kleine. In ihren Wänden stecken Diamanten
   magicCaves();for(const p of PARCELS){const[a0,c0]=pxz(p),X=a0*P,Z=c0*P;if(p<9||hash(a0*19,c0*23,71)>.17)continue;
     const x=X+5+(hash(a0,c0,72)*6|0),z=Z+5+(hash(c0,a0,72)*6|0);if(MAGIC.some(m=>Math.hypot(m.x-x,m.z-z)<m.R+8)||Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)<8)continue;
     for(let a=-4;a<5;a++)for(let c=-4;c<5;c++){const d=Math.hypot(a,c)+hash(x+a,z+c,31)*1.1;if(d>3.6)continue;for(let y=CAVE;y<=CAVE+(d<2.3?3:2);y++)W[idx(x+a,y,z+c)]=0}
     const spots=[];for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(!W[idx(x+a,CAVE,z+c)]&&(a||c))spots.push([hash(x+a,z+c,77),a,c]);spots.sort((q,w)=>q[0]-w[0]);
-    const n=1+(hash(a0,c0,12)<.55);spots.slice(0,n+7).forEach(([v,a,c],i)=>{W[idx(x+a,CAVE,z+c)]=i<n?B.diamond:i<n+2?B.crystal:B.mFern+(v*997|0)%10});CAVES.push(idx(x,CAVE,z));CAVER.set(idx(x,CAVE,z),3)}
+    const n=1+(hash(a0,c0,12)<.55);spots.slice(0,n+7).forEach(([v,a,c],i)=>{W[idx(x+a,CAVE,z+c)]=i<n+2?B.crystal:B.mFern+(v*997|0)%10});CAVES.push(idx(x,CAVE,z));CAVER.set(idx(x,CAVE,z),3);hideGems(x,z,6,CAVE+2,3+(hash(c0,a0,12)*2|0))}
+  // Einzelne Vorkommen tief im Fels, etwa unter jedem zweiten Landstück
+  for(const p of PARCELS){const[a,c]=pxz(p);if(hash(a*5,c*9,73)>.5)continue;const x=a*P+2+(hash(a,c,74)*12|0),z=c*P+2+(hash(c,a,75)*12|0),y=CAVE-1+(hash(a,c,76)*7|0);if(buried(x,y,z))gem(x,y,z)}
   // Wilde Bienenstöcke: nur vier in der ganzen Welt, an Baumstämmen: zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
   HIVES=[];HTREE.clear();const tr=startTrees();for(const[b,min]of[[4,40],[4,40],[0,44],[8,40]]){let r=null,rv=9;for(let e=0;e<3&&!r;e++)for(const t of tr){const{x,z,y}=t;   // e: findet sich kein Baum, wird weniger Platz ringsum verlangt
       if(GB[col(x,z)]!==b||old(x,z)||t.h<4||Math.hypot(x-24,z-24)<min-e*4||!hangable(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
