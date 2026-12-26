@@ -6,9 +6,12 @@ function hud(){
   $('#lvl').innerHTML=`<u>${img('star')}<b>${S.lvl}</b></u><span class="xp"><i style="width:${S.xp/need()*100}%"></i></span>`;$('#lvl').className=S.sp?'dot':'';
   $('#coins').innerHTML=img('coin')+S.coins;
   const q=qn(),e=$('#quest'),z=q?null:focusGoal();e.hidden=!q&&!z;if(z){e.classList.remove('done');e.innerHTML=`<b>${z.t}</b><span>${nf(z.p)} von ${nf(z.n)}</span><div class="m"><i style="width:${z.p/z.n*100}%"></i></div>`}if(q){const p=qp(),d=p>=q.n;e.classList.toggle('done',d);e.innerHTML=d?`<b>${q.t}: geschafft!</b><span>Antippen für ${q.xp} Erfahrung${q.c?` und ${q.c} Münzen`:''}</span>`:`<b>${q.t}${q.n>1?` (${p}/${q.n})`:''}</b><span>${q.h}</span><div class="m"><i style="width:${p/q.n*100}%"></i></div>`}
+  // Klein gemacht bleiben nur Symbol und Fortschritt stehen
+  const pc=z?z.p/z.n:q?qp()/q.n:0;e.classList.toggle('mini',!!S.qmin);e.setAttribute('aria-label',S.qmin?'Aufgabe zeigen':'');
+  if(S.qmin)e.innerHTML=`${img('book')}<div class="m"><i style="width:${pc*100}%"></i></div>`;else e.innerHTML+='<u class="qx" aria-label="Aufgabe klein machen"></u>';
   document.querySelector('#side [data-a=orders]')?.classList.toggle('dot',S.orders.some(o=>can(o.it)));
 }
-$('#quest').onclick=()=>{const q=qn();if(!q||qp()<q.n){bTab='tag';bCh=null;return bookSheet()}S.quest++;S.coins+=q.c;snd('coin');addXP(q.xp);hud();save()};
+$('#quest').onclick=ev=>{if(S.qmin||ev?.target.closest?.('.qx')){S.qmin=!S.qmin;hud();save();return}const q=qn();if(!q||qp()<q.n){bTab='tag';bCh=null;return bookSheet()}S.quest++;S.coins+=q.c;snd('coin');addXP(q.xp);hud();save()};
 $('#lvl').onclick=()=>skillSheet();$('#coins').onclick=()=>shopSheet();
 const TOOLS=[['hand','hand','Hand'],['mine','pick','Abbauen'],['build','hammer','Bauen'],['field','hoe','Feld']];
 function hotbar(){
