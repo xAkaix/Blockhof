@@ -94,7 +94,10 @@ function fpTick(dt){
   arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);
 }
 function fpAim(){const c=Math.cos(F.pitch);cam.position.set(F.x,F.eye+Math.sin(F.bob*2)*.03,F.z);cam.lookAt(F.x-Math.sin(F.yaw)*c,cam.position.y+Math.sin(F.pitch),F.z-Math.cos(F.yaw)*c);cam.updateMatrixWorld()}
-function fpAct(px,py){const p=pick(px,py);F.swing=.01;if(!p)return;const d=p.a?Math.hypot(p.a.x-F.x,p.a.z-F.z):p.h.t;if(d>REACH){if(tool==='hand'&&p.h&&!wild(p.h.b))return;return tip('Zu weit weg. Geh näher heran.')}
+function fpAct(px,py){
+  // Unter der Erde im Sprung: Der Block kommt immer unter die Füße, egal wohin man tippt
+  if(tool==='build'&&below&&!F.ground&&!F.wet&&buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])){F.swing=.01;return}
+  const p=pick(px,py);F.swing=.01;if(!p)return;const d=p.a?Math.hypot(p.a.x-F.x,p.a.z-F.z):p.h.t;if(d>REACH){if(tool==='hand'&&p.h&&!wild(p.h.b))return;return tip('Zu weit weg. Geh näher heran.')}
   if(p.h&&(tool==='mine'||tool==='hand'&&(wild(p.h.b)||at(p.h.x,p.h.y+1,p.h.z)===B.hemp))&&mineGap(p.h)>MINE)return tip('Zu weit weg. Geh bis auf 2 Blöcke heran.');act(p)}
 
 /* Finger: links unten Laufkreuz, sonst umsehen; kurzes Tippen handelt */
