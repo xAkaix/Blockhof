@@ -37,6 +37,8 @@ function batPath(b,to){const A=b.p.clone(),Z=batAt(to),R=batHome.R||3,pts=[A,A.c
   for(let i=1;i<N;i++){c.getPointAt(i/N,batPt);const d=i/N*L;if(d<.9||L-d<.9){if(solid(Math.floor(batPt.x),Math.floor(batPt.y-.1),Math.floor(batPt.z)))return null}else if(!batFree(batPt,[d<3.2?t0:0,L-d<3.2?t1:0],d<2.6?0:batHome.R?1.3:.75))return null}return{c,L,to,d:0,v:.6}}
 function batGo(b,N=7){for(let n=0;n<N;n++){const to=batSpot();if(!to)continue;const f=batPath(b,to);if(f){b.fly=f;b.on=null;b.fails=0;return true}}b.fails++;return false}
 function batSit(b,q){b.on=q;b.fly=null;b.p.copy(batAt(q));b.wait=9+Math.random()*20;b.wake=0}
+// Licht an einer Stelle in der Höhle, mit Helmlampe. Gleicht die dunklere Nachtsonne aus.
+function caveTone(p){const [d,r,g,c]=lightAt(Math.floor(p.x),Math.floor(p.y-.2),Math.floor(p.z)),l=LAMP.value.w?1.1*(1-sm(3,13,p.distanceTo(cam.position))):0,q=Math.min(2.4,.58/Math.max(.1,hemi.intensity)),k=v=>q*Math.min(1.8,.5+d*.9+v*1.35+l);return[k(r),k(g),k(c)]}
 function batTick(dt,t){
   const h=batCave();if(h!==batHome&&!(h&&batHome&&h.x===batHome.x&&h.z===batHome.z)){for(const q of batTrees)q.mesh?.geometry.dispose();batHome=h;for(const b of bats){b.m.visible=false;b.on=b.fly=null}
     if(h){batScan(h);const n=h.R?(low()?5:6):1+(hash(h.x,h.z,93)<.5);while(bats.length<n)bats.push(newBat());bats.forEach((b,i)=>{const q=i<n&&(batSpot()||batSpot());if(q){batSit(b,q);b.wait=3+Math.random()*16;b.lt=0}})}}
@@ -54,6 +56,6 @@ function batTick(dt,t){
     if(!b.fly)m.position.copy(b.p);
     m.rotation.set(rx,b.yaw,rz);b.r.rotation.set(0,-1.25*fold,flap*(1-fold)-.35*fold);b.l.rotation.set(0,1.25*fold,-flap*(1-fold)+.35*fold);b.r.scale.setScalar(1-.22*fold);b.l.scale.setScalar(1-.22*fold);b.lid.visible=!!shut;
     // Licht der Höhle, damit sie im Dunkeln auch dunkel ist
-    if((b.lt-=dt)<=0){b.lt=.15;const p=b.p,[d,r,g,c]=lightAt(Math.floor(p.x),Math.floor(p.y-.2),Math.floor(p.z)),l=LAMP.value.w?1.1*(1-sm(3,13,p.distanceTo(cam.position))):0,q=Math.min(2.4,.58/Math.max(.1,hemi.intensity)),k=v=>q*Math.min(1.8,.5+d*.9+v*1.35+l);b.to=[k(r),k(g),k(c)]}
+    if((b.lt-=dt)<=0){b.lt=.15;b.to=caveTone(b.p)}
     const c=b.mt.color,q=Math.min(1,dt*6);c.setRGB(c.r+(b.to[0]-c.r)*q,c.g+(b.to[1]-c.g)*q,c.b+(b.to[2]-c.b)*q)}
 }

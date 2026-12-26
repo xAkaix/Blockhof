@@ -26,9 +26,9 @@ function newMonster(){const[x,y,z]=youAt(),f=fp?Math.atan2(-Math.sin(F.yaw),-Mat
 function popMonster(a){const i=monsters.indexOf(a);if(i<0)return;noHearts(a);monsters.splice(i,1);scene.remove(a.m);fume(a.x,a.y,a.z,14,{r:1.1,v:1.6,t:.6,z:.3,c:['#cfe9ff','#f7d3ee','#d6f7df']});snd('pop')}
 function spitAt(a){const[x,y,z]=youAt(),s=Math.sin(a.yaw),c=Math.cos(a.yaw),X=a.x+s*MONR,Y=a.y-.25,Z=a.z+c*MONR,T=Math.max(.65,Math.hypot(x-X,z-Z)/7.5),m=new THREE.Mesh(blobGeo,blobMat);
   m.position.set(X,Y,Z);scene.add(m);blobs.push({m,v:new THREE.Vector3((x-X)/T,(y+.9-Y)/T+4.5*T,(z-Z)/T),t:0,f:0});fume(X,Y,Z,5,{t:.5,z:.3})}
-function splat(b){const p=b.m.position;fume(p.x,p.y,p.z,9,b.earth?{r:.4,v:1.3,t:.7,z:.3,c:EARTHC}:{r:.5,v:1,t:1.1,z:.55});scene.remove(b.m);blobs.splice(blobs.indexOf(b),1)}
+function splat(b){const p=b.m.position;fume(p.x,p.y,p.z,9,b.gift?{r:.4,v:1.1,t:.9,z:.36,c:SLIMEC}:b.earth?{r:.4,v:1.3,t:.7,z:.3,c:EARTHC}:{r:.5,v:1,t:1.1,z:.55});scene.remove(b.m);blobs.splice(blobs.indexOf(b),1)}
 // Treffer: Schwefel macht gelbe Schwaden, Erde klatscht braun auf den Schirm
-function sulfurHit(earth){hitT=earth?1.3:1.6;hitBox.className=earth?'erde':'';snd('dig');navigator.vibrate?.(40);const[x,y,z]=youAt();if(!fp)fume(x,y+1,z,10,earth?{r:.7,v:1,t:.9,z:.4,c:EARTHC}:{r:.7,v:.7,t:1.6,z:.6})}
+function sulfurHit(earth,gift){hitT=gift?2.2:earth?1.3:1.6;hitBox.className=gift?'gift':earth?'erde':'';snd('dig');navigator.vibrate?.(40);const[x,y,z]=youAt();if(!fp)fume(x,y+1,z,10,earth?{r:.7,v:1,t:.9,z:.4,c:EARTHC}:{r:.7,v:.7,t:1.6,z:.6})}
 function monsterTick(dt,t){
   const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro,home=owned(x,z),safe=home||roofed(x,y+1,z);
   if(!night||below){monNext=night?6:4;for(const a of monsters.slice())popMonster(a)}
@@ -49,8 +49,8 @@ function monsterTick(dt,t){
     const g=sm(0,1.1,a.age),w=Math.sin(t*.0031+a.i)*.035,s=MONR*g*(1+.16*a.puff);a.m.scale.set(s*(1+w),s*(1-w),s*(1+w));
     a.m.position.set(a.x,a.y+Math.sin(t*.0019+a.i)*.16,a.z);a.m.rotation.set(Math.sin(t*.0013+a.i)*.06+a.puff*-.12,a.yaw,Math.sin(t*.0017+a.i)*.07);
     const P=a.m.P;for(const i of[1,2]){const c=monGeo[i].c;P[i].position.set(c.x+Math.sin(t*.0016+i*2)*.07,c.y+Math.sin(t*.0023+i*3)*.1,c.z+Math.cos(t*.0014+i)*.07)}P[5].scale.y=1+.45*Math.max(0,-a.puff)-.25*Math.max(0,a.puff)}
-  for(const b of blobs.slice()){const p=b.m.position;b.t+=dt;b.v.y-=9*dt;p.addScaledVector(b.v,dt);const q=1+Math.sin(b.t*22)*.14;if(b.earth){b.m.rotation.x+=dt*9;b.m.rotation.z+=dt*6}else b.m.scale.set(q,2-q,q);if((b.f-=dt)<0){b.f=b.earth?.09:.05;fume(p.x,p.y,p.z,1,b.earth?{r:.1,v:.15,t:.35,z:.16,c:EARTHC}:{r:.1,v:.15,t:.5,z:.28})}
-    if(!nap&&!safe&&Math.hypot(p.x-x,p.z-z)<.5&&p.y>y-.1&&p.y<y+1.8){sulfurHit(b.earth);splat(b)}else if(b.t>4||monBan(p.x,p.y,p.z)||!monOpen(p.x,p.y,p.z))splat(b)}
+  for(const b of blobs.slice()){const p=b.m.position;b.t+=dt;b.v.y-=9*dt;p.addScaledVector(b.v,dt);const q=1+Math.sin(b.t*22)*.14;if(b.earth){b.m.rotation.x+=dt*9;b.m.rotation.z+=dt*6}else b.m.scale.set(q,2-q,q);if((b.f-=dt)<0){b.f=b.earth?.09:.05;fume(p.x,p.y,p.z,1,b.gift?{r:.1,v:.15,t:.4,z:.2,c:SLIMEC}:b.earth?{r:.1,v:.15,t:.35,z:.16,c:EARTHC}:{r:.1,v:.15,t:.5,z:.28})}
+    if(!nap&&!(b.gift?home:safe)&&Math.hypot(p.x-x,p.z-z)<.5&&p.y>y-.1&&p.y<y+1.8){sulfurHit(b.earth,b.gift);splat(b)}else if(b.t>4||(b.gift?owned(p.x,p.z):monBan(p.x,p.y,p.z))||!monOpen(p.x,p.y,p.z))splat(b)}
   for(const f of fumes)if(f.t>0){f.t-=dt;const u=Math.max(0,f.t/f.d);f.s.position.addScaledVector(f.v,dt);f.v.multiplyScalar(1-Math.min(1,dt*1.5));f.s.scale.setScalar(f.z*(1.6-.8*u));f.s.material.opacity=.8*u;if(f.t<=0)f.s.visible=false}
   if(hitT>0){hitT=Math.max(0,hitT-dt);hitBox.style.opacity=fp?Math.min(1,hitT):0}
 }
