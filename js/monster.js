@@ -14,12 +14,13 @@ const blobGeo=new THREE.SphereGeometry(.15,12,10),blobMat=new THREE.MeshLambertM
 const hitBox=document.createElement('div');hitBox.id='schwefel';view.after(hitBox);
 
 const monOpen=(x,y,z)=>{const X=Math.floor(x),Z=Math.floor(z);if(!inW(X,Z))return false;const b=at(X,Math.floor(y),Z);return free(b)&&b!==B.water};
-const monFit=(x,y,z)=>monOpen(x,y,z)&&monOpen(x,y-.6,z)&&monOpen(x,y+.6,z)&&monOpen(x+.6,y,z)&&monOpen(x-.6,y,z)&&monOpen(x,y,z+.6)&&monOpen(x,y,z-.6);
+// eigenes Land und alles unter einem Dach ist für Monster gesperrt
+const roofed=(x,y,z)=>topOf(Math.floor(x),Math.floor(z))>y+.5, monBan=(x,y,z)=>owned(x,z)||roofed(x,y,z), monOff=(x,y,z)=>[[0,0],[.75,0],[-.75,0],[0,.75],[0,-.75]].some(([a,c])=>monBan(x+a,y,z+c));
+const monFit=(x,y,z)=>!monOff(x,y,z)&&monOpen(x,y,z)&&monOpen(x,y-.6,z)&&monOpen(x,y+.6,z)&&monOpen(x+.6,y,z)&&monOpen(x-.6,y,z)&&monOpen(x,y,z+.6)&&monOpen(x,y,z-.6);
 const youAt=()=>fp?[F.x,F.y,F.z]:[pos.x,pos.y,pos.z];
-const roofed=(x,y,z)=>topOf(Math.floor(x),Math.floor(z))>y+.5;
 function monSees(a,x,y,z){const X=x-a.x,Y=y-a.y,Z=z-a.z,n=Math.ceil(Math.hypot(X,Y,Z)*3);for(let i=1;i<n;i++)if(!monOpen(a.x+X*i/n,a.y+Y*i/n,a.z+Z*i/n))return false;return true}
 function newMonster(){const[x,y,z]=youAt(),f=fp?Math.atan2(-Math.sin(F.yaw),-Math.cos(F.yaw)):Math.random()*6.28;
-  for(let k=0;k<24;k++){const w=f+(Math.random()-.5)*(fp?1.6+k*.2:6.28),d=7+Math.random()*4,X=x+Math.sin(w)*d,Z=z+Math.cos(w)*d;for(const h of[1.8,3,4.5])if(monFit(X,y+h,Z)&&!roofed(X,y+h,Z)){
+  for(let k=0;k<40;k++){const w=f+(Math.random()-.5)*(fp?1.6+k*.2:6.28),d=7+Math.random()*(4+k*.3),X=x+Math.sin(w)*d,Z=z+Math.cos(w)*d;for(const h of[1.8,3,4.5])if(monFit(X,y+h,Z)){
     const m=monMesh();scene.add(m);const a={m,x:X,y:y+h,z:Z,vx:0,vz:0,age:0,spit:3+Math.random()*1.5,side:Math.random()<.5?1:-1,i:Math.random()*9,puff:0,yaw:Math.atan2(x-X,z-Z)};m.scale.setScalar(.01);m.position.set(X,y+h,Z);monsters.push(a);return a}}
   return null}
 function popMonster(a){const i=monsters.indexOf(a);if(i<0)return;monsters.splice(i,1);scene.remove(a.m);fume(a.x,a.y,a.z,14,{r:1.1,v:1.6,t:.6,z:.3,c:['#cfe9ff','#f7d3ee','#d6f7df']});snd('pop')}
@@ -28,26 +29,27 @@ function spitAt(a){const[x,y,z]=youAt(),s=Math.sin(a.yaw),c=Math.cos(a.yaw),X=a.
 function splat(b){const p=b.m.position;fume(p.x,p.y,p.z,9,{r:.5,v:1,t:1.1,z:.55});scene.remove(b.m);blobs.splice(blobs.indexOf(b),1)}
 function sulfurHit(){hitT=1.6;snd('dig');navigator.vibrate?.(40);const[x,y,z]=youAt();if(!fp)fume(x,y+1,z,10,{r:.7,v:.7,t:1.6,z:.6})}
 function monsterTick(dt,t){
-  const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro;
+  const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro,home=owned(x,z),safe=home||roofed(x,y+1,z);
   if(!night||below){monNext=night?6:4;for(const a of monsters.slice())popMonster(a)}
   else if(!calm&&monsters.length<MONMAX&&(monNext-=dt)<=0)monNext=newMonster()?70+Math.random()*50:4;
   for(const a of monsters.slice()){const X=x-a.x,Z=z-a.z,D=Math.hypot(X,Z)||1;if(D>30){monsters.splice(monsters.indexOf(a),1);scene.remove(a.m);monNext=Math.min(monNext,8);continue}
+    if(monBan(a.x,a.y,a.z)){popMonster(a);continue}   // Land gekauft oder überbaut
     a.age+=dt;
     // Schweben: auf Abstand herankommen und langsam umkreisen
-    const go=calm?0:D>6.5?2.3:D<4?-1.6:0,k=Math.min(1,dt*1.6),o=calm?0:.55*a.side;a.vx+=(X/D*go+Z/D*o-a.vx)*k;a.vz+=(Z/D*go-X/D*o-a.vz)*k;
+    const go=calm?0:D>(home?.5:6.5)?2.3:D<4&&!home?-1.6:0,k=Math.min(1,dt*1.6),o=calm||home?0:.55*a.side;a.vx+=(X/D*go+Z/D*o-a.vx)*k;a.vz+=(Z/D*go-X/D*o-a.vz)*k;
     for(const b of monsters)if(b!==a){const u=a.x-b.x,v=a.z-b.z,d=Math.hypot(u,v)||1;if(d<2.4){a.vx+=u/d*dt*4;a.vz+=v/d*dt*4}}
     const nx=a.x+a.vx*dt,nz=a.z+a.vz*dt;let up=y+1.7-a.y;
-    if(monFit(nx,a.y,nz)){a.x=nx;a.z=nz}else if(monFit(nx,a.y,a.z))a.x=nx;else if(monFit(a.x,a.y,nz))a.z=nz;else{if(a.rise==null||a.rise<=0)a.side*=-1;a.rise=1.2}
+    if(monFit(nx,a.y,nz)){a.x=nx;a.z=nz}else if(monFit(nx,a.y,a.z))a.x=nx;else if(monFit(a.x,a.y,nz))a.z=nz;else if(monOff(nx,a.y,nz)&&home)a.vx=a.vz=0;else{if(a.rise==null||a.rise<=0)a.side*=-1;a.rise=1.2}
     if((a.rise=(a.rise||0)-dt)>0)up=2;const ny=a.y+Math.max(-1.1,Math.min(1.5,up))*dt;if(ny<H+4&&monFit(a.x,ny,a.z))a.y=ny;
     let dy=Math.atan2(X,Z)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*4);
     // erst aufblähen, dann spucken; nur wenn es dich sieht
-    if(!calm&&a.age>1.5&&(a.spit-=dt)<=0){if(a.spit>-.7&&(a.ok||(a.ok=D<10&&monSees(a,x,y+1,z))))a.puff=Math.min(1,-a.spit/.6);else{if(a.ok)spitAt(a);a.puff=a.ok?-1:0;a.ok=false;a.spit=a.puff?3.2+Math.random()*2.2:.8}}
+    if(!calm&&a.age>1.5&&(a.spit-=dt)<=0){if(a.spit>-.7&&(a.ok||(a.ok=!safe&&D<10&&monSees(a,x,y+1,z))))a.puff=Math.min(1,-a.spit/.6);else{if(a.ok&&!safe)spitAt(a);a.puff=a.ok?-1:0;a.ok=false;a.spit=a.puff?3.2+Math.random()*2.2:.8}}
     if(a.puff<0)a.puff=Math.min(0,a.puff+dt*3);
     const g=sm(0,1.1,a.age),w=Math.sin(t*.0031+a.i)*.035,s=MONR*g*(1+.16*a.puff);a.m.scale.set(s*(1+w),s*(1-w),s*(1+w));
     a.m.position.set(a.x,a.y+Math.sin(t*.0019+a.i)*.16,a.z);a.m.rotation.set(Math.sin(t*.0013+a.i)*.06+a.puff*-.12,a.yaw,Math.sin(t*.0017+a.i)*.07);
     const P=a.m.P;for(const i of[1,2]){const c=monGeo[i].c;P[i].position.set(c.x+Math.sin(t*.0016+i*2)*.07,c.y+Math.sin(t*.0023+i*3)*.1,c.z+Math.cos(t*.0014+i)*.07)}P[5].scale.y=1+.45*Math.max(0,-a.puff)-.25*Math.max(0,a.puff)}
   for(const b of blobs.slice()){const p=b.m.position;b.t+=dt;b.v.y-=9*dt;p.addScaledVector(b.v,dt);const q=1+Math.sin(b.t*22)*.14;b.m.scale.set(q,2-q,q);if((b.f-=dt)<0){b.f=.05;fume(p.x,p.y,p.z,1,{r:.1,v:.15,t:.5,z:.28})}
-    if(!nap&&Math.hypot(p.x-x,p.z-z)<.5&&p.y>y-.1&&p.y<y+1.8){sulfurHit();splat(b)}else if(b.t>4||!monOpen(p.x,p.y,p.z))splat(b)}
+    if(!nap&&!safe&&Math.hypot(p.x-x,p.z-z)<.5&&p.y>y-.1&&p.y<y+1.8){sulfurHit();splat(b)}else if(b.t>4||monBan(p.x,p.y,p.z)||!monOpen(p.x,p.y,p.z))splat(b)}
   for(const f of fumes)if(f.t>0){f.t-=dt;const u=Math.max(0,f.t/f.d);f.s.position.addScaledVector(f.v,dt);f.v.multiplyScalar(1-Math.min(1,dt*1.5));f.s.scale.setScalar(f.z*(1.6-.8*u));f.s.material.opacity=.8*u;if(f.t<=0)f.s.visible=false}
   if(hitT>0){hitT=Math.max(0,hitT-dt);hitBox.style.opacity=fp?Math.min(1,hitT):0}
 }
