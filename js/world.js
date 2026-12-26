@@ -123,6 +123,8 @@ function generate(){
       if(GB[col(x,z)]!==b||old(x,z)||t.h<4||Math.hypot(x-24,z-24)<min-e*4||!hangable(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
       if([[0,1],[0,2],[1,1],[-1,1]].some(([a,c])=>GH[col(x+a,z+c)]!==y-1||!free(W[idx(x+a,y,z+c)]))||W[idx(x,y+1,z+1)]||[4,5,6,7,8,9].some(c=>[-1,0,1].some(a=>GH[col(x+a,z+c)]>y-1+(c>>1)-1))||HIVES.some(i=>{const q=cellOf(i);return Math.hypot(q[0]-x,q[2]-z)<26})||tr.some(o=>o!==t&&(Math.hypot(o.x-x,o.z-z)<4||Math.abs(o.x-x)<4-e&&o.z>z&&o.z<z+9-e*2)))continue;rv=v;r=t}
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
+  // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
+  for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
   BASE=W.slice();
 }
 const WOOD=[[.05,5],[.3,3],[.07,4],[0,9],[.045,5],[.06,5],[.12,4],[.012,6],[.17,4]];
@@ -152,7 +154,7 @@ function treeCells(t){
 function growTree(t){for(const[x,y,z,b]of treeCells(t))if(inW(x,z)&&y<H&&(free(at(x,y,z))||(b===B.tree&&at(x,y,z)===B.leaves)))W[idx(x,y,z)]=b}
 
 const CUBE={[B.grass]:['grass','dirt','grassS'],[B.dirt]:['dirt'],[B.stone]:['stone'],[B.sand]:['sand'],[B.water]:['water'],[B.log]:['logT','logT','logS'],[B.tree]:['logT','logT','logS'],
- [B.leaves]:['leaves'],[B.plank]:['plank'],[B.farm]:['farm','dirt','dirt'],[B.cobble]:['cobble'],[B.glass]:['glass'],[B.brick]:['brick'],[B.straw]:['straw'],[B.coal]:['coal'],[B.iron]:['iron'],
+ [B.leaves]:['leaves'],[B.plank]:['plank'],[B.farm]:['farm','dirt','dirt'],[B.cobble]:['cobble'],[B.glass]:['glass'],[B.brick]:['brick'],[B.straw]:['straw'],[B.coal]:['coal'],[B.iron]:['iron'],[B.lithium]:['lithium'],
  [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.gold]:['gold'],[B.moss]:['moss','moss','moss'],[B.gwood]:['gwood']};
 // Modelle: Quader in Sechzehnteln [x0,y0,z0,x1,y1,z1,Kachel]
 const BOX={
@@ -175,7 +177,7 @@ const BACK=[[0,-1],[1,0],[0,1],[-1,0]];
 function turnOf(b,x,y,z){if(b===B.chair)for(let k=0;k<4;k++)if(at(x-BACK[k][0],y,z-BACK[k][1])===B.table)return k;for(let k=0;k<4;k++)if(opaque(at(x+BACK[k][0],y,z+BACK[k][1])))return k;return 0}
 function turned(m,k){let[a,b,c,d,e,f,t]=m;while(k--)[a,c,d,f]=[16-f,a,16-c,d];return[a,b,c,d,e,f,t]}
 // Einrichten: Dach und Wände über der untersten Reihe ausblenden. CUT={y,top,in:Set,out:Set} mit Spalten x+z*N
-let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.moss,B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm,B.bed]);
+let CUT=null, OPEN=null; /* OPEN: Tür, die gerade offen steht */const NATUR=new Set([B.moss,B.snow,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.lithium,B.farm,B.bed]);
 const ROCKY=new Uint8Array(256);NATUR.forEach(b=>ROCKY[b]=1);
 function cutAt(x,y,z){if(!CUT||y<=CUT.y)return false;const c=col(x,z);if(!(CUT.in.has(c)||(y>CUT.top&&CUT.out.has(c))))return false;const b=at(x,y,z);return !!b&&(!NATUR.has(b)||BASE[idx(x,y,z)]!==b)&&!(FURN.has(b)&&y<=CUT.top)}
 const see=(x,y,z)=>cutAt(x,y,z)?0:at(x,y,z);

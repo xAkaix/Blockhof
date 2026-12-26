@@ -186,7 +186,7 @@ function tapDoor(i){checkHomes();const l=ROOMS.filter(r=>r.doors.has(i));if(l.le
 
 /* ---------- Aktionen ---------- */
 const toolT={tree:[2.2,1.3,.8,.25],rock:[9,1,.6,.22]};
-const ROCK=[B.stone,B.coal,B.iron,B.crystal,B.diamond], NATURAL=new Set([B.moss,B.snow,B.cactus,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.farm]);
+const ROCK=[B.stone,B.coal,B.iron,B.lithium,B.crystal,B.diamond], NATURAL=new Set([B.moss,B.snow,B.cactus,B.grass,B.dirt,B.stone,B.sand,B.coal,B.iron,B.lithium,B.farm]);
 const treeAt=(x,y,z)=>S.trees.map(t=>[t,Math.hypot(t.x-x,t.z-z)]).filter(([t,d])=>d<3&&treeCells(t).some(c=>c[0]===x&&c[1]===y&&c[2]===z)).sort((a,b)=>a[1]-b[1])[0]?.[0];
 const key3=(x,y,z)=>x+','+y+','+z;
 function queue(h,sure){
@@ -207,6 +207,7 @@ function queue(h,sure){
     if((h.b===B.stone||h.b===B.coal)&&!L.pick){snd('no');return tip('Dafür brauchst du eine Spitzhacke (ab Level 2).')}
     if(h.b===B.crystal&&(L.pick||0)<2){snd('no');return tip('Kristalle brauchen die Steinspitzhacke (ab Level 4).')}
     if(h.b===B.diamond&&(L.pick||0)<2){snd('no');return tip('Diamanten brauchen die Steinspitzhacke (ab Level 4).')}
+    if(h.b===B.lithium&&(L.pick||0)<2){snd('no');return tip('Lithium braucht die Steinspitzhacke (ab Level 4).')}
     if(h.b===B.iron&&(L.pick||0)<2){snd('no');return tip('Eisen braucht die Steinspitzhacke (ab Level 4).')}
     if(S.st[idx(h.x,h.y,h.z)]?.q?.length){snd('no');return tip('Hier wird noch gearbeitet. Erst fertig machen lassen.')}
   }
@@ -223,7 +224,7 @@ function mined(name,fn){
   d.innerHTML=(one?'':`<b>${name}</b>`)+k.map(i=>`<span>${img(i)}${one?`<b>${name}</b>`:ITEMS[i].n} +${l[i]}</span>`).join('');
   for(const o of[...gotBox.children])if(o.dataset.n===name)o.remove();
   gotBox.append(d);while(gotBox.children.length>3)gotBox.firstChild.remove();setTimeout(()=>d.remove(),2400);return r}
-const RAW={[B.grass]:'Gras',[B.farm]:'Acker',[B.coal]:'Kohle',[B.iron]:'Eisen',[B.stone]:'Stein',[B.tuft]:'Wilder Weizen',[B.hemp]:'Vogelhanf',[B.doorTop]:'Tür'};
+const RAW={[B.grass]:'Gras',[B.farm]:'Acker',[B.coal]:'Kohle',[B.iron]:'Eisen',[B.lithium]:'Lithium',[B.stone]:'Stein',[B.tuft]:'Wilder Weizen',[B.hemp]:'Vogelhanf',[B.doorTop]:'Tür'};
 const rawName=b=>RAW[b]||(b>=B.gstem&&b<=B.gtPalm?'Glitzerbaum':(ITEMS[isOrb(b)?orbItem(b):NAME[b]]||{}).n||'Abgebaut');
 const treeName=t=>{const k=treeKind(t),b=old(t.x,t.z)?0:bio(t.x,t.z);return k?['','Tanne','Birke','Apfelbaum','Riesenpilz'][k]:b===4?'Kirschbaum':b===8?'Herbstbaum':'Laubbaum'};
 function dropCrop(i){const c=S.crops[i];if(c)mined(ITEMS[c.c].n,()=>dropCrop1(i))}
@@ -251,10 +252,10 @@ function finish1(j){
   if(S.st[i]){delete S.st[i];syncDecor()}
   clearBig(i);
   if(b===B.farm)dropCrop(i);
-  let it={[B.grass]:'dirt',[B.farm]:'dirt',[B.stone]:'cobble',[B.coal]:'coal',[B.iron]:'iron'}[b]||(isOrb(b)?orbItem(b):Object.keys(ITEMS).find(k=>ITEMS[k].b===b));
+  let it={[B.grass]:'dirt',[B.farm]:'dirt',[B.stone]:'cobble',[B.coal]:'coal',[B.iron]:'iron',[B.lithium]:'lithium'}[b]||(isOrb(b)?orbItem(b):Object.keys(ITEMS).find(k=>ITEMS[k].b===b));
   if(b===B.doorTop){set(x,y-1,z,0);it='door'} if(b===B.door)set(x,y+1,z,0);
-  set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it){give(it,S.master.pick&&BASE[i]===b&&[B.coal,B.iron,B.crystal].includes(b)?2:1,P3);if(BASE[i]!==b)S.stats['get:'+it]--}if(b===B.diamond&&BASE[i]===b){addXP(30);snd('level');tip(`Ein Diamant! Heb ihn gut auf: Ab Level ${SHOVEL} wird aus dreien eine Diamantschaufel.`)}if(b===B.coal||b===B.iron||b===B.crystal)addXP(b===B.crystal?5:b===B.iron?3:1);
-  if([B.stone,B.coal,B.iron].includes(b))stat('mine:cobble',it==='cobble'?1:0);
+  set(x,y,z,0);dropOrbs(x,y,z);if(b===B.door||b===B.doorTop)dropOrbs(x,b===B.door?y+1:y-1,z);if(it){give(it,S.master.pick&&BASE[i]===b&&[B.coal,B.iron,B.lithium,B.crystal].includes(b)?2:1,P3);if(BASE[i]!==b)S.stats['get:'+it]--}if(b===B.diamond&&BASE[i]===b){addXP(30);snd('level');tip(`Ein Diamant! Heb ihn gut auf: Ab Level ${SHOVEL} wird aus dreien eine Diamantschaufel.`)}if(b===B.coal||b===B.iron||b===B.lithium||b===B.crystal)addXP(b===B.crystal||b===B.lithium?5:b===B.iron?3:1);
+  if([B.stone,B.coal,B.iron,B.lithium].includes(b))stat('mine:cobble',it==='cobble'?1:0);
   const f=at(x,y+1,z);if(BLOOM(f))flowerPick(x,y+1,z);else if(FLORA.has(f))set(x,y+1,z,0);
   const s=S.sap.findIndex(s=>s.x===x&&s.z===z&&s.y===y+1);if(s>=0){S.sap.splice(s,1);give('sapling',1,P3)}
   {const u=at(x,y+1,z),v=at(x,y-1,z);if(u>=B.gtWillow&&u<=B.gtPalm)magicFell(x,y+1,z);if(HANG.has(v)){set(x,y-1,z,0);give(NAME[v],1,[x+.5,y-.5,z+.5])}}   // was darauf stand oder daran hing
@@ -438,20 +439,20 @@ function tick(t){
     jobBox.visible=true;ring(job);const[x,y]=project([job.x+.5,job.y+1.6,job.z+.5]);bar.hidden=false;bar.style.left=x+'px';bar.style.top=y+'px';bar.firstChild.style.width=Math.min(100,job.p/job.T*100)+'%';
     if(job.p>=job.T){const j=job;job=null;finish(j)}}
   else{me.aR.rotation.x=w;jobBox.visible=!!job;if(job)ring(job);if(!job)bar.hidden=true}
-  if(S.hat==='miner'){if(fp)LAMP.value.set(F.x,F.y+1.7,F.z,.6);else LAMP.value.set(pos.x,pos.y+1.6,pos.z,.6);if(hatG?.shine)hatG.shine.material.opacity=.85*(1-sky.day)}else LAMP.value.w=0;
+  if(S.hat==='miner'){const l=lampTick();if(fp)LAMP.value.set(F.x,F.y+1.7,F.z,.6*l);else LAMP.value.set(pos.x,pos.y+1.6,pos.z,.6*l);if(hatG?.shine)hatG.shine.material.opacity=.85*(1-sky.day)*l}else LAMP.value.w=0;
   RAIN.value.setHSL(t/14000%1,.95,.62);RAIN.value.multiplyScalar(1.1);if(rainAt.length){const c=halo.geometry.attributes.color;for(const i of rainAt)c.array.set([RAIN.value.r,RAIN.value.g,RAIN.value.b],i);c.needsUpdate=true}
   halo.material.opacity=.55+.35*(1-sky.day)+Math.sin(t*.0022)*.07;
   // Tiere
   animalsTick(dt,t);birdsTick(dt,t);beesTick(dt,t);
   for(const k in decor){const[s,g]=decor[k],q=S.st[k].q,r=q.find(q=>q.e<=now());s.visible=!!r;if(r)s.material=bubble(r.o);if(g&&S.st[k].type==='mill'){const[x,y,z]=cellOf(+k),h=millH(x,y,z);g.scale.setScalar(h<3?.58:h/5);g.position.set(x+.5,y+(h<3?1.42:3.55*h/5),z+(h<3?1.02:1.1));s.position.y=y+h+.5}if(g)g.rotation.z-=dt*(q.some(q=>q.e>now())?2.2:S.st[k].type==='mill'?.25:0)}
   for(const p of bits)if(p.t>0){p.t-=dt;p.v.y-=dt*9;p.m.position.addScaledVector(p.v,dt);if(p.t<=0)p.m.visible=false}
-  if((slow+=dt)>.4){slow=0;for(let i=S.sap.length;i--;){const s=S.sap[i];if(s.e<=now()){S.sap.splice(i,1);const tr={x:s.x,y:s.y,z:s.z,h:3+(Math.random()*3|0)};S.trees.push(tr);growTree(tr);[-3,0,3].forEach(a=>[-3,0,3].forEach(b=>inW(s.x+a,s.z+b)&&dirty.add(parcel(s.x+a,s.z+b))))}}regrow();explore();herdTick();meshCrops();checkHomes();uiTick()}
+  if((slow+=dt)>.4){slow=0;for(let i=S.sap.length;i--;){const s=S.sap[i];if(s.e<=now()){S.sap.splice(i,1);const tr={x:s.x,y:s.y,z:s.z,h:3+(Math.random()*3|0)};S.trees.push(tr);growTree(tr);[-3,0,3].forEach(a=>[-3,0,3].forEach(b=>inW(s.x+a,s.z+b)&&dirty.add(parcel(s.x+a,s.z+b))))}}regrow();explore();herdTick();meshCrops();checkHomes();uiTick();lampHud()}
   stream();if(dirty.size)remesh();ghostTrees();skyTick(dt,t);magicTick(dt,t);aim();gl.render(scene,cam);
 }
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 function start(d){
   let raw=d?.save;if(!raw)try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}
-  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;if(raw?.v>3&&raw.v<9)deeper();S.v=9;if(S.rew[60]===1)S.tools.helm=1;   // den Grubenhelm gab es früher für 60 Sterne; v 2 bis 8: zwei neue Aufgaben eingeschoben
+  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;if(raw?.v>3&&raw.v<9)deeper();S.v=9;if(S.rew[60]===1)S.tools.helm=1;if(S.tools.helm&&S.lamp==null)S.lamp=LAMPT;   // den Grubenhelm gab es früher für 60 Sterne; v 2 bis 8: zwei neue Aufgaben eingeschoben
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];if(v7)hiveMove(S.diff);S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
   if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());

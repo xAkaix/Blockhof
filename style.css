@@ -204,3 +204,6 @@ img{display:block;pointer-events:none}
 @keyframes got{0%{opacity:0;transform:translateY(-8px)}8%,90%{opacity:1;transform:none}100%{opacity:0}}
 #got b{font:400 16px/1.2 var(--px)}#got span{display:flex;align-items:center;gap:4px;white-space:nowrap}#got img{width:22px;height:22px}
 .low #got{top:66px;max-width:372px}.low #got div{column-gap:8px;font-size:13px}.low.deco #got{top:12px}
+#lampe{position:fixed;top:108px;right:10px;height:36px;display:flex;align-items:center;gap:6px;background:rgb(74 48 36/.82);border-radius:13px;padding:0 10px 0 6px}#lampe img{width:25px;height:25px}
+#lampe span{width:38px;height:10px;border-radius:5px;background:rgb(255 255 255/.25);overflow:hidden}#lampe i{display:block;height:100%;background:var(--sun)}#lampe.leer span{box-shadow:0 0 0 2px var(--red)}#lampe.leer i{background:var(--red)}
+.low #lampe{top:111px;right:70px}
