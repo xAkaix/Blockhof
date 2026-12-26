@@ -32,7 +32,7 @@ function sulfurHit(earth){hitT=earth?1.3:1.6;hitBox.className=earth?'erde':'';sn
 function monsterTick(dt,t){
   const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro,home=owned(x,z),safe=home||roofed(x,y+1,z);
   if(!night||below){monNext=night?6:4;for(const a of monsters.slice())popMonster(a)}
-  else if(!calm&&monsters.length<MONMAX&&(monNext-=dt)<=0)monNext=newMonster()?70+Math.random()*50:4;
+  else if(!calm&&monsters.length<MONMAX&&(monNext-=dt)<=0&&!mobRest())monNext=newMonster()?70+Math.random()*50:4;
   for(const a of monsters.slice()){const X=x-a.x,Z=z-a.z,D=Math.hypot(X,Z)||1;if(D>30){noHearts(a);monsters.splice(monsters.indexOf(a),1);scene.remove(a.m);monNext=Math.min(monNext,8);continue}
     if(monBan(a.x,a.y,a.z)){popMonster(a);continue}   // Land gekauft oder überbaut
     a.age+=dt;

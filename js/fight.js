@@ -1,5 +1,7 @@
 // Leben der Monster: Seifenblase und Maulwurf haben 5 Herzen. Mit einer Waffe aus der Nähe antippen trifft.
-const MOBHP=5, HITR=4, heartM={};let hitWait=0;
+const MOBHP=5, HITR=4, heartM={};let hitWait=0,restEnd=0;
+// Nach jedem Sieg ist 60 Sekunden Ruhe: Es erscheint kein neues Monster, egal welcher Art
+const MOBREST=60, mobRest=()=>now()<restEnd;
 function heartMat(n){if(!heartM[n]){const c=document.createElement('canvas');c.width=320;c.height=64;const g=c.getContext('2d');
   for(let i=0;i<MOBHP;i++){const p=new Path2D('M32 55C10 39 4 28 6 18 9 6 25 4 32 16 39 4 55 6 58 18 60 28 54 39 32 55z');g.save();g.translate(i*64,0);g.lineWidth=7;g.lineJoin='round';g.strokeStyle='#4a1c1c';g.stroke(p);g.fillStyle='#6b5350';g.fill(p);const v=Math.min(1,n-i);if(v>0){g.save();g.beginPath();g.rect(0,0,v<1?32:64,64);g.clip();g.fillStyle='#ee3b41';g.fill(p);g.restore();g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(20,20,5.5,4,-.6,0,7);g.fill()}g.restore()}
   heartM[n]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false,transparent:true,depthWrite:false})}return heartM[n]}
@@ -16,7 +18,8 @@ function hitMob(a){
   const X=a.x-F.x,Z=a.z-F.z,D=Math.hypot(X,Z)||1,mole=!!a.st;
   if(a.hp>0){snd('chop');if(mole)earthPuff(a,4);else{a.vx+=X/D*3.5;a.vz+=Z/D*3.5;a.puff=0;a.ok=false;a.spit=Math.max(a.spit,1);fume(a.x,a.y,a.z,4,{r:1,v:1,t:.4,z:.2,c:['#cfe9ff','#f7d3ee','#d6f7df']})}return}
   // besiegt: verpufft
-  if(mole){fume(a.x,a.y+.5,a.z,14,{r:.7,v:1,t:.9,z:.5,c:['#f4efe6','#d9cdbd','#b99b7c']});snd('pop');dropMole(a);moleNext=Math.max(moleNext,60)}else{popMonster(a);monNext=Math.max(monNext,70)}}
+  restEnd=now()+MOBREST*1000;monNext=Math.min(monNext,MOBREST+Math.random()*10);moleNext=Math.min(moleNext,MOBREST+5+Math.random()*20);treeT=0;
+  if(mole){fume(a.x,a.y+.5,a.z,14,{r:.7,v:1,t:.9,z:.5,c:['#f4efe6','#d9cdbd','#b99b7c']});snd('pop');dropMole(a)}else popMonster(a)}
 function fightTick(dt){for(const a of monsters){a.ouch=Math.max(0,(a.ouch||0)-dt*4);heartsAt(a,a.m.position.y+1.12,a.age>.8);const o=a.ouch;if(o>0)a.m.scale.set(a.m.scale.x*(1+.18*o),a.m.scale.y*(1-.22*o),a.m.scale.z*(1+.18*o))}
   for(const a of moles){a.ouch=Math.max(0,(a.ouch||0)-dt*4);heartsAt(a,a.y+(a.st==='stand'?1.42:1.02),mobOut(a)&&a.t>(a.st==='poke'?.35:0));a.m.scale.set(MOLZ*(1+.2*a.ouch),MOLZ*(1-.25*a.ouch),MOLZ*(1+.2*a.ouch))}}
 const noHearts=a=>{if(a.hs){scene.remove(a.hs);a.hs=null}};

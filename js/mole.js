@@ -29,7 +29,7 @@ function moleState(a,s){a.st=s;a.t=0;const m=a.m;m.mound.visible=s==='poke'||s==
 function moleTick(dt,t){
   const[x,y,z]=youAt(),night=isNight(),calm=!!nap||deco||!$('#shade').hidden||!S.intro,home=owned(x,z),safe=home||roofed(x,y+1,z);
   if(below)for(const a of moles.slice())dropMole(a);
-  if(!night||below)moleNext=22;else if(!calm&&moles.length<MOLMAX&&(moleNext-=dt)<=0)moleNext=newMole()?60+Math.random()*50:5;
+  if(!night||below)moleNext=22;else if(!calm&&moles.length<MOLMAX&&(moleNext-=dt)<=0&&!mobRest())moleNext=newMole()?60+Math.random()*50:5;
   for(const a of moles.slice()){const m=a.m;a.t+=dt;
     if(Math.hypot(a.x-x,a.z-z)>30){dropMole(a);moleNext=Math.min(moleNext,8);continue}
     if(a.st!=='run'&&!molePass(a.x,a.z)){earthPuff(a,8);dropMole(a);continue}   // Land gekauft oder überbaut

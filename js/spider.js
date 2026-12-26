@@ -15,7 +15,7 @@ function spiderBite(){hitT=.75;hitBox.className='biss';F.swing=.01;snd('no');nav
 function spiderTick(dt,t){
   const calm=!!nap||deco||!$('#shade').hidden||!S.intro,ok=fp&&isNight()&&!below&&!owned(F.x,F.z);
   if(!fp||!isNight()||below){treeT=0;for(const a of spiders.slice())dropSpider(a);return}
-  if(!calm){const u=ok&&underTree();treeT=u?treeT+dt:Math.max(0,treeT-dt*2.5);if(u&&treeT>SPWAIT&&spiders.length<SPMAX){newSpider();treeT=SPWAIT-3.5-Math.random()*3}}
+  if(!calm){const u=ok&&underTree();treeT=u?treeT+dt:Math.max(0,treeT-dt*2.5);if(u&&treeT>SPWAIT&&!mobRest()&&spiders.length<SPMAX){newSpider();treeT=SPWAIT-3.5-Math.random()*3}}
   for(const a of spiders.slice()){const m=a.m;if(!calm||a.st==='drop')a.t+=dt;a.walk=Math.sin(t*.0011+a.i)*.025;
     const leg=Math.sin(t*(a.st==='drop'?.009:.016)+a.i)*(a.st==='drop'?.16:.09);m.L.rotation.x=leg;m.R.rotation.x=-leg;
     if(a.st==='drop'){ // am Faden herunter, genau auf den Arm zu
