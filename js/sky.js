@@ -68,7 +68,7 @@ const col_=s=>new THREE.Color(s), SKC={nTop:col_('#0a1233'),nHor:col_('#22335f')
   sun:col_('#fff1cf'),low:col_('#ffa765'),moon:col_('#9db8ff'),hDay:col_('#f2f8ff'),hNight:col_('#8fa8ee'),gDay:col_('#c9b79a'),gNight:col_('#5a6796')};
 const sky={cloud:.1,wet:0,sand:0,snow:0,fog:0,day:1,dir:new THREE.Vector3(.4,.8,.3),night:false}, colA=new THREE.Color,colB=new THREE.Color,colT=new THREE.Color;
 const sm=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
-const cloudMat=clouds.children[0].children[0].material, armMat=arm.children.find(o=>o!==held).material, armCol=armMat.color.clone();let hudT=9;
+const cloudMat=clouds.children[0].children[0].material, armMat=arm.children.find(o=>o!==held).material, armCol=armMat.color.clone();let hudT=9,napDay=-1;
 function skyTick(dt,t){
   S.t+=dt;const h=hourOf(S.t),light=h>=6&&h<20,p=light?(h-6)/14:((h+4)%24)/10,s=Math.sin(p*Math.PI),e=light?s:-s;
   const day=sm(-.16,.3,e),gold=Math.exp(-(((e-.06)/.2)**2));sky.day=day;sky.night=!light;
@@ -102,6 +102,7 @@ function skyTick(dt,t){
   flockTick(dt,t);
   if((hudT+=dt)>1){hudT=0;const w=WTEXT[lv>1?k+lv:k],m=Math.floor(h*6)*10,ic=k==='clear'&&!light?'wMoon':w[0],e=$('#sky'),x=`<img src="${IC[ic]}" alt="">${m/60|0}:${String(m%60).padStart(2,'0')}`;if(e._x!==x){e._x=x;e.innerHTML=x}
     const say=(k,s)=>{if(!S.stats['seen:'+k]&&!$('#tip').classList.contains('on')&&$('#shade').hidden&&S.intro){S.stats['seen:'+k]=1;tip(s)}};
+    if(h>=20&&h<23&&napDay!==Math.floor(S.t/DAYLEN)&&!nap&&S.intro&&$('#shade').hidden&&!$('#tip').classList.contains('on')){napDay=Math.floor(S.t/DAYLEN);tip('Du kannst die Nacht überspringen.')}   // jeden Abend einmal
     if(h>=20&&h<23)say('nacht','Es wird Nacht. Mit Leuchtkugeln wird dein Hof hell.');if(k==='sand'&&lv===3)say('sturm','Ein Sandsturm! Die Sicht wird schlechter, bis er vorbei ist.')}}
 function skyCam(){skyG.position.copy(cam.position);const d=sky.dir;sun.target.position.set(C.x,C.y,C.z);const y=Math.max(.24,d.y),k=52/Math.hypot(d.x,y,d.z);sun.position.set(C.x+d.x*k,C.y+y*k,C.z+d.z*k);if(fp){sun.target.position.set(F.x,F.y,F.z);sun.position.add(V.set(F.x-C.x,F.y-C.y,F.z-C.z))}}
 $('#quest').insertAdjacentHTML('afterend','<button id="sky" aria-label="Uhrzeit und Wetter"></button>');
