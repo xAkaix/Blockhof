@@ -48,8 +48,8 @@ for(const m of[mat,matL,matW,matT,matP,matTL])m.onBeforeCompile=s=>{s.uniforms.u
 const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgb(255 255 255/.9)');r.addColorStop(.35,'rgb(255 255 255/.3)');r.addColorStop(1,'rgb(255 255 255/0)');g.fillStyle=r;g.fillRect(0,0,64,64);
   const o=new THREE.Points(new THREE.BufferGeometry,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),size:1.7,vertexColors:true,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));o.frustumCulled=false;scene.add(o);return o})();
 let rainAt=[];
-function halos(){const p=[],q=[];rainAt=[];for(const i of ORBS){const[x,y,z]=cellOf(i),d=ORB[W[i]];if(cutAt(x,y,z))continue;p.push(x+.5+d[0]*.22,y+.5+d[1]*.22,z+.5+d[2]*.22);if(TINT[ORBC[W[i]]][1][3])rainAt.push(q.length);q.push(...(ORBC[W[i]]?TINT[ORBC[W[i]]][1].slice(0,3):[1,.86,.5]))}halo.geometry.dispose();halo.geometry=new THREE.BufferGeometry;halo.geometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));halo.geometry.setAttribute('color',new THREE.Float32BufferAttribute(q,3));halo.visible=p.length>0}
-const ghost=()=>!fp&&(tool==='build'&&sel.build!=='hive'||tool==='field');
+function halos(){const p=[],q=[];rainAt=[];for(const i of ORBS){const[x,y,z]=cellOf(i);if(cutAt(x,y,z))continue;p.push(...orbAt(i).c);if(TINT[ORBC[W[i]]][1][3])rainAt.push(q.length);q.push(...(ORBC[W[i]]?TINT[ORBC[W[i]]][1].slice(0,3):[1,.86,.5]))}halo.geometry.dispose();halo.geometry=new THREE.BufferGeometry;halo.geometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));halo.geometry.setAttribute('color',new THREE.Float32BufferAttribute(q,3));halo.visible=p.length>0}
+const ghost=()=>!fp&&(tool==='build'&&sel.build!=='hive'&&!isOrb(ITEMS[sel.build]?.b)||tool==='field');
 function ghostTrees(){const g=ghost();if(matT.transparent===g)return;matT.transparent=g;matT.opacity=g?.2:1;matT.depthWrite=!g;matT.needsUpdate=true;chunks.forEach(c=>c[2].castShadow=!g)}
 const sea=new THREE.MeshBasicMaterial({color:'#5cc0d8'});
 {const m=sea,a=-OFF,b=N-OFF,c=(a+b)/2; // Meer rund um die Welt
@@ -221,7 +221,7 @@ function finish(j){
   const{x,y,z}=j,P3=[x+.5,y+1.2,z+.5];
   if(j.tree){const t=j.tree;if(!S.trees.includes(t))return;S.trees.splice(S.trees.indexOf(t),1);
     const keep=new Set;S.trees.forEach(o=>Math.hypot(o.x-t.x,o.z-t.z)<6&&treeCells(o).forEach(c=>keep.add(key3(c[0],c[1],c[2]))));
-    treeCells(t).forEach(([a,b,c])=>{const v=at(a,b,c);if((v===B.tree||v===B.leaves)&&!keep.has(key3(a,b,c))){set(a,b,c,0);if(Math.random()<.3)burst(a,b,c,v,2)}});
+    treeCells(t).forEach(([a,b,c])=>{const v=at(a,b,c);if((v===B.tree||v===B.leaves)&&!keep.has(key3(a,b,c))){set(a,b,c,0);dropOrbs(a,b,c);if(Math.random()<.3)burst(a,b,c,v,2)}});
     const ax=S.tools.axe||0;give('log',(t.h+Math.max(0,ax-1)+sk('wood'))*(S.master.axe?2:1),P3);if(!old(x,z)&&bio(x,z)===6)give('shroom',3,[x+.5,y+3.4,z+.5]);if(!owned(x,z))S.regrow.push([x,y,z,t.h,now()+600000]);const sn=saplingDrop();if(sn)give('sapling',sn,[x+.5,y+2.4,z+.5]);addXP(3);stat('chop');snd('pop');return}
   const b=at(x,y,z);if(b!==j.b||!b)return;const i=idx(x,y,z);
   if(BLOOM(b)){flowerPick(x,y,z);snd('pop');return}
@@ -242,9 +242,9 @@ const occupied=(x,y,z)=>S.sap.some(s=>s.x===x&&s.y===y&&s.z===z)||(at(x,y-1,z)==
 function place(x,y,z,quiet,face){
   const k=sel.build;let b=ITEMS[k]?.b;
   if(isOrb(b)){const hue=ORBC[b];   // an der angetippten Fläche festmachen, sonst an der nächsten freien: Boden, Decke, Wand
-    const ok=o=>{const d=ORB[o],s=at(x+d[0],y+d[1],z+d[2]);return !free(s)&&!isOrb(s)&&!wild(s)},l=Object.keys(ORB).map(Number).filter(o=>ORBC[o]===hue);
+    const ok=o=>{const d=ORB[o],s=at(x+d[0],y+d[1],z+d[2]);return !free(s)&&!isOrb(s)},l=Object.keys(ORB).map(Number).filter(o=>ORBC[o]===hue);
     const want=face&&l.find(o=>ORB[o].every((q,i)=>q===-face[i]||(!q&&!face[i])));b=want&&ok(want)?want:l.find(ok);
-    if(!b){if(!quiet)tip('Eine Leuchtkugel braucht Boden, Wand oder Decke zum Festhalten.');return false}
+    if(!b){if(!quiet)tip('Eine Leuchtkugel braucht Boden, Wand, Decke oder einen Baum zum Festhalten.');return false}
     if(isOrb(at(x,y,z))){if(!quiet)tip('Hier leuchtet schon eine Kugel.');return false}}
   if(!owned(x,z)&&!(climbing&&y<=ground(x,z).h)){if(!quiet){tip('Bauen geht nur auf deinem eigenen Land.');snd('no')}return false}
   if(!have(k)){if(!quiet){{const r=CRAFT.find(r=>r.o===k);tip(`Keine ${ITEMS[k].n} mehr.${r?r.w?' Nachschub machst du an der Werkbank.':' Tippe auf „Herstellen“.':''}`)};snd('no')}return false}
@@ -354,6 +354,7 @@ function rayAt(px,py){ray.setFromCamera({x:px/view.clientWidth*2-1,y:1-py/view.c
 function pick(px,py){const r=rayAt(px,py);let h=raycast(r.origin,r.direction,i=>S.crops[i],ghost());
   if(!fp&&(tool==='hand'||tool==='mine')&&h?.b!==B.hive)for(const i of new Set([...HIVES,...Object.keys(S.hive).map(Number)]))if(W[i]===B.hive){   // Bienenstock vor Laub bevorzugen
     const[x,y,z]=cellOf(i);V.set(x+.5,y+.5,z+.5);const t=V.distanceTo(r.origin);if(r.distanceSqToPoint(V)<.25&&(!h||h.b===B.leaves||h.t>t-.6)){h={x,y,z,b:B.hive,f:[0,1,0],t};break}}
+  if(tool==='hand'||tool==='mine')for(const i of ORBS){const o=orbAt(i);if(!o.t)continue;V.set(...o.c);const t=V.distanceTo(r.origin);if(r.distanceSqToPoint(V)<(fp?.07:.12)&&(!h||h.t>t-1.2)){const[x,y,z]=cellOf(i);h={x,y,z,b:W[i],f:[0,1,0],t}}}
   let a=null,ad=0,bd=h?h.t+1:1e9;for(const o of animals){V.set(o.x,o.y+.6*o.m.h,o.z);const d=V.distanceTo(r.origin);if(r.distanceSqToPoint(V)<Math.max(.45*o.m.h**2,fp||tool!=='hand'||o.r?.l===1?0:(20*2*d*Math.tan(cam.fov*Math.PI/360)/view.clientHeight)**2)&&d<bd+(fp?0:.6)&&(!a||r.distanceSqToPoint(V)<ad)){ad=r.distanceSqToPoint(V);a=o}}return a&&tool!=='build'?{a}:h&&{h}}
 const pts=new Map;let g=null,hold;
 function paint(px,py){

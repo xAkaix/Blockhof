@@ -80,7 +80,25 @@ const ROUND={
 function roundModel(m,b,x,y,z,k){const[c,s]=[[1,0],[0,1],[-1,0],[0,-1]][k];ROUND[b]((f,col,px,py,pz,sx,sy=sx,sz=sx,rx=0)=>{const u=px-.5,v=pz-.5;m.add(f,col,x+.5+u*c-v*s,y+py,z+.5+u*s+v*c,k%2?sz:sx,sy,k%2?sx:sz,rx)})}
 
 // Leuchtkugel: glühende Glaskugel in einer kleinen Fassung, d zeigt zur Fläche, an der sie hält
+// An Bäumen sitzt sie genau auf der runden Krone oder am Stamm: orbAt liefert Mitte c, Richtung zum Halt u und den Baum t.
+const orbPos=new Map;
+function hitTree(t,o,u){   // erster Treffer eines Strahls auf dem Baummodell, als Entfernung
+  const m=new Plain;treeModel(m,t);let best=1e9;const p=m.p,e=[0,0,0],f=[0,0,0],s=[0,0,0];
+  for(let i=0;i<m.i.length;i+=3){const a=m.i[i]*3,b=m.i[i+1]*3,c=m.i[i+2]*3;for(let k=0;k<3;k++){e[k]=p[b+k]-p[a+k];f[k]=p[c+k]-p[a+k];s[k]=o[k]-p[a+k]}
+    const h=[u[1]*f[2]-u[2]*f[1],u[2]*f[0]-u[0]*f[2],u[0]*f[1]-u[1]*f[0]],d=e[0]*h[0]+e[1]*h[1]+e[2]*h[2];if(d<1e-9)continue;const v=(s[0]*h[0]+s[1]*h[1]+s[2]*h[2])/d;if(v<0||v>1)continue;
+    const q=[s[1]*e[2]-s[2]*e[1],s[2]*e[0]-s[0]*e[2],s[0]*e[1]-s[1]*e[0]],w=(u[0]*q[0]+u[1]*q[1]+u[2]*q[2])/d;if(w<0||v+w>1)continue;const l=(f[0]*q[0]+f[1]*q[1]+f[2]*q[2])/d;if(l>0&&l<best)best=l}
+  return best<9?best:null}
+function orbAt(i){
+  const b=W[i],[x,y,z]=cellOf(i),d=ORB[b],C=[x+.5,y+.5,z+.5],std={c:C.map((q,k)=>q+d[k]*.27),u:d},s=at(x+d[0],y+d[1],z+d[2]);if(!wild(s))return std;
+  const old_=orbPos.get(i);if(old_&&old_.b===b&&S.trees.includes(old_.t))return old_;const t=treeAt(x+d[0],y+d[1],z+d[2]);if(!t)return std;
+  let u=d,l=null,o;const cast=r=>{o=C.map((q,k)=>q-u[k]*r);l=hitTree(t,o,u)};
+  if(d[1]===1)cast(1);
+  if(l==null){const e=[t.x+.5-C[0],Math.min(C[1],t.y+t.h+.4)-C[1],t.z+.5-C[2]],n=Math.hypot(...e)||1;u=e.map(q=>q/n);cast(s===B.tree&&treeKind(t)!==1?0:1.6)}
+  if(l==null)return std;const r={b,t,u,c:o.map((q,k)=>q+u[k]*(l-.17))};orbPos.set(i,r);return r}
 function orbModel(m,o,x,y,z){
+  const at_=orbAt(idx(x,y,z));if(at_.t){const{c,u}=at_,s=m.sky,g=m.glow,q=TINT[ORBC[o]];
+    m.add('cyl','#d9a15f',c[0]+u[0]*.18,c[1]+u[1]*.18,c[2]+u[2]*.18,.15,.07,.15,Math.atan2(u[2],u[1]),-Math.asin(Math.max(-1,Math.min(1,u[0]))));m.sky=.3;m.glow=q[1][3]?[.12,.12,.12,1.2]:ORBC[o]?[1.15,1.15,1.15]:[1.25,1.09,.78];
+    m.add('ball',q[2],...c,.2);m.glow=[1.3,1.3,1.3];const n=Math.hypot(u[0],u[2])||1,v=[u[0]/n,u[2]/n];m.add('lo','#ffffff',c[0]-v[0]*.1+v[1]*.08,c[1]+.12,c[2]-v[1]*.1-v[0]*.08,.055);m.sky=s;m.glow=g;return}
   const[a,b,c]=ORB[o],X=x+.5,Y=y+.5,Z=z+.5,s=m.sky,g=m.glow,ry=b?0:c?Math.PI/2:0,rz=a?Math.PI/2:0;
   m.add('cyl','#d9a15f',X+a*.47,Y+b*.47,Z+c*.47,.15,.07,.15,ry,rz);m.sky=.3;m.glow=TINT[ORBC[o]][1][3]?[.12,.12,.12,1.2]:ORBC[o]?[1.15,1.15,1.15]:[1.25,1.09,.78];
   m.add('ball',TINT[ORBC[o]][2],X+a*.27,Y+b*.27,Z+c*.27,.2);m.glow=[1.3,1.3,1.3];

@@ -238,11 +238,15 @@ function softBlock(m,x,y,z,b){
   }
 }
 let treeList=()=>[];const SPLIT=2;   // Flächen unterhalb dieser Höhe werden nur gezeichnet, wenn man unten ist
+// Leuchtkugeln in der Nähe färben auch die Bäume, Punkt für Punkt
+function treeGlow(m,t,n){
+  const Y=t.y+t.h;if(![[0,-2,0],[3,0,0],[-3,0,0],[0,0,3],[0,0,-3],[0,3,0],[2,1,2],[-2,1,-2]].some(([a,b,c])=>{const e=lightAt(t.x+a,Y+b,t.z+c);return e[1]+e[2]+e[3]+e[4]>.02}))return;
+  const C={};for(let i=n;i<m.p.length/3;i++){const q=[0,1,2].map(k=>Math.floor(m.p[i*3+k]+m.n[i*3+k]*.35)),e=C[q]||(C[q]=lightAt(...q));for(let k=1;k<4;k++)m.lit[i*4+k]=e[k]*.45;m.rn[i]=e[4]*.45}}
 // Führt vom Tageslicht ein offener Schacht nach unten?
 function shaftIn(p){const[A,E]=pxz(p),X=A*P,Z=E*P;for(let z=Z;z<Z+P;z++)for(let x=X;x<X+P;x++){const i=idx(x,SPLIT,z);if(!W[i]&&DAY[i]===14)return true}return false}
 function meshParcel(p,magic=true){
   const mu=new Mesh_,md=new Mesh_,w=new Mesh_,l=new Plain,fu=new Plain,fd=new Plain,mg=new Plain,[X,Z]=pxz(p).map(v=>v*P);
-  for(const t of treeList())if(parcel(t.x,t.z)===p&&!(CUT&&CUT.out.has(col(t.x,t.z))))treeModel(l,t);
+  for(const t of treeList())if(parcel(t.x,t.z)===p&&!(CUT&&CUT.out.has(col(t.x,t.z)))){const n=l.p.length/3;treeModel(l,t);treeGlow(l,t,n)}
   const rim=X===-OFF||Z===-OFF||X+P===N-OFF||Z+P===N-OFF;
   for(let y=-DEEP;y<H;y++)for(let z=Z;z<Z+P;z++)for(let x=X;x<X+P;x++){
     // Ringsum eingeschlossener Boden ist nie zu sehen
@@ -275,7 +279,8 @@ function raycast(o,d,crop,skip){
     const[x,y,z]=p,b=see(x,y,z),inside=inW(x,z)&&y>=-DEEP&&y<H;
     if(inside&&n){   // n=0: die Zelle, in der die Kamera steckt, zählt nicht
       if(b===B.part){const i=PARTS.get(idx(x,y,z));if(i!=null){const c=cellOf(i);return{x:c[0],y:c[1],z:c[2],b:W[i],f:[0,1,0],t,over:1}}}
-      if(isOrb(b)){   // nur die Kugel selbst treffen, nicht die ganze Zelle
+      if(isOrb(b)&&orbAt(idx(x,y,z)).t);   // Kugeln an Bäumen prüft pick
+      else if(isOrb(b)){   // nur die Kugel selbst treffen, nicht die ganze Zelle
         const c=ORB[b],v=[x+.5+c[0]*.28-O[0],y+.5+c[1]*.28-O[1],z+.5+c[2]*.28-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<.3)return{x,y,z,b,f:c.map(q=>-q),t:k}}
       else if((!b||HANG.has(b))&&y<H-4&&(tool==='hand'||tool==='mine')&&HANG.size){let k=0;while(k<4&&!at(x,y+k,z))k++;const e=at(x,y+k,z);   // Hängepflanze: rund um ihre Achse treffen
         if(HANG.has(e)){const q=D[0]*D[0]+D[2]*D[2],a=x+.5-O[0],c=z+.5-O[2],u=q>1e-6?(a*D[0]+c*D[2])/q:(y+k+.5-O[1])/D[1],Y=O[1]+D[1]*u;if(u>0&&Math.hypot(O[0]+D[0]*u-x-.5,O[2]+D[2]*u-z-.5)<.28&&Y<y+k+1&&Y>y+k+1-hangLen(x,y+k,z)-.1)return{x,y:y+k,z,b:e,f:[0,-1,0],t:u}}}
