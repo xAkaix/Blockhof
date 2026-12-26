@@ -26,22 +26,23 @@ function bergWorld(){
     for(let y=Math.min(o,h)-3;y<=Math.max(o,h)+1;y++){const i=idx(x,y,z),v=W[i];if(y>h){if(y>o+1||v!==B.cobble&&v!==B.chest)W[i]=0;continue}
       if(y===h)W[i]=snow?bare?B.stone:B.snow:B.grass;else if(snow&&(v===B.dirt||v===B.grass||v===B.snow||!v||FLORA.has(v)||y>o)){const r=hash(x,y,z);W[i]=y===h-1&&!cliff&&h<13?B.dirt:r<.05?B.coal:r>.94?B.iron:B.stone}else if(!v||FLORA.has(v)||y>o)W[i]=B.dirt}
     if(snow&&FLORA.has(W[idx(x,h+1,z)]))W[idx(x,h+1,z)]=0;GH[c]=h;if(h!==o)BERGC.add(c)}
-  if(!bergOn)return;
+  hallOn=false;if(!bergOn)return;
   // Eissee: zwei Lagen Eis, am Wasserfall ein offenes Becken
   for(let z=-46;z<-22;z++)for(let x=18;x<46;x++){if(!in2(x,z)||GH[col(x,z)]!==IY)continue;const q=seeQ(x,z);if(isPool(x,z)){W[idx(x,IY,z)]=B.water;W[idx(x,IY-1,z)]=B.stone;continue}if(q<1){W[idx(x,IY,z)]=W[idx(x,IY-1,z)]=B.ice}}
   for(let z=IFALL-2;z<=IFALL+2;z++)for(let x=19;x<21;x++){const t=Math.abs(z-IFALL)<2?20:21,c=col(x,z);for(let y=IY-1;y<=23;y++)W[idx(x,y,z)]=y<=t?B.ice:0;GH[c]=t;BERGC.add(c)}
   // Eishöhle: Gang vom Seeufer in den Berg, hinten eine Halle voller Kristalle
   const[X,Z,R]=IHOLE,hole=[];
   const cut=(x,y,z)=>{if(y<GH[col(x,z)]-1||x>18){W[idx(x,y,z)]=0;hole.push([x,y,z])}};
-  for(let z=Z-8|0;z<Z+8;z++)for(let x=X-8|0;x<X+8;x++){const d=Math.hypot(x+.5-X,(z+.5-Z)*1.12)/R+(noise(x,z,3,311)-.5)*.35;if(d<1)for(let y=IY+1;y<=IY+Math.min(6,2+Math.round(5*Math.sqrt(1-Math.max(0,d)**2)));y++)cut(x,y,z)}
-  for(let x=X+3|0;x<22;x++){const zc=Math.round(-29.4+1.1*Math.sin(x*.45));for(let z=zc-1;z<=zc+1;z++){if(isPool(x,z))continue;for(let y=IY+1;y<=IY+3-(z!==zc&&hash(x,z,312)<.4);y++)cut(x,y,z)}}
+  hallOn=!KEEP.has('H0');HTOP.clear();RIESEN=[];if(hallOn)hallCut(cut);else for(let z=Z-8|0;z<Z+8;z++)for(let x=X-8|0;x<X+8;x++){const d=Math.hypot(x+.5-X,(z+.5-Z)*1.12)/R+(noise(x,z,3,311)-.5)*.35;if(d<1)for(let y=IY+1;y<=IY+Math.min(6,2+Math.round(5*Math.sqrt(1-Math.max(0,d)**2)));y++)cut(x,y,z)}
+  for(let x=hallOn?14:X+3|0;x<22;x++){const zc=Math.round(-29.4+1.1*Math.sin(x*.45));for(let z=zc-1;z<=zc+1;z++){if(isPool(x,z))continue;for(let y=IY+1;y<=IY+3-(z!==zc&&hash(x,z,312)<.4);y++)cut(x,y,z)}}
   const air=new Set(hole.map(q=>idx(...q)));
-  for(const[x,y,z]of hole)for(const[a,b,c]of SIX){const i=idx(x+a,y+b,z+c);if(air.has(i)||!W[i]||W[i]===B.water)continue;const r=noise(x+a+y,z+c-y,3,313);W[i]=b<0?r>.55?B.ice:B.snow:r>.42?B.ice:B.stone}
+  for(const[x,y,z]of hole)for(const[a,b,c]of SIX){const i=idx(x+a,y+b,z+c);if(air.has(i)||!W[i]||W[i]===B.water||W[i]===B.ice&&b>=0)continue;const r=noise(x+a+y,z+c-y,3,313);W[i]=b<0?r>.55?B.ice:B.snow:r>.42?B.ice:B.stone}
+  if(hallOn)return hallFill(hole);
   const fl=hole.filter(([x,y,z])=>y===IY+1&&x<16&&SIX.slice(0,4).some(([a,,c])=>!air.has(idx(x+a,y,z+c)))).sort((a,b)=>hash(a[0],a[2],314)-hash(b[0],b[2],314)),ks=[];
   for(const[x,y,z]of fl){if(ks.length>8)break;if(ks.some(k=>Math.hypot(k[0]-x,k[1]-z)<2.2)||x>13&&Math.abs(z+29)<2)continue;ks.push([x,z]);W[idx(x,y,z)]=B.icec}}
 // Ältere Spielstände: gekauftes Land und alles, wo gebaut oder gegraben wurde, bleibt stehen
-function keepBerg(raw){if(S.berg)return false;S.berg=1;if(raw?.v){const k=new Set(S.keep||[]);for(const p of S.land)k.add('S'+p);const weg=new Set;   // kleine Grabelöcher im Kernstück wachsen zu, nur Gebautes und eigenes Land hält es auf
-    for(let j=0;j<S.diff.length;j+=2){const b=S.diff[j+1],[x,y,z]=cellOf(S.diff[j]);if(y<7||wild(b)||x<-28||x>78||z>0)continue;const built=b&&!FLORA.has(b);if(!built&&bergMid(x,z)&&!k.has('S'+parcel(x,z))){weg.add(j);continue}const r=built?3:FLORA.has(BASE_(x,y,z))?0:2;if(r)for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(inW(x+a,z+c))k.add('s'+col(x+a,z+c))}S.keep=[...k];if(weg.size)S.diff=S.diff.filter((_,j)=>!weg.has(j&~1))}return true}
+function keepBerg(raw){if(S.berg===2)return false;const neu=!S.berg;S.berg=2;if(raw?.v&&!neu){const k=new Set(S.keep||[]),weg=new Set;keepHall(k,weg);S.keep=[...k];if(weg.size)S.diff=S.diff.filter((_,j)=>!weg.has(j&~1));return false}if(raw?.v){const k=new Set(S.keep||[]);for(const p of S.land)k.add('S'+p);const weg=new Set;   // kleine Grabelöcher im Kernstück wachsen zu, nur Gebautes und eigenes Land hält es auf
+    for(let j=0;j<S.diff.length;j+=2){const b=S.diff[j+1],[x,y,z]=cellOf(S.diff[j]);if(y<7||wild(b)||x<-28||x>78||z>0)continue;const built=b&&!FLORA.has(b);if(!built&&bergMid(x,z)&&!k.has('S'+parcel(x,z))){weg.add(j);continue}const r=built?3:FLORA.has(BASE_(x,y,z))?0:2;if(r)for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(inW(x+a,z+c))k.add('s'+col(x+a,z+c))}keepHall(k,weg);S.keep=[...k];if(weg.size)S.diff=S.diff.filter((_,j)=>!weg.has(j&~1))}return true}
 // Was hier ursprünglich wuchs: eine gepflückte Pflanze zählt nicht als gegraben
 const BASE_=(x,y,z)=>{if(!inW(x,z)||old(x,z))return 0;const[h,b,s]=shape(x,z);return y===h+1?plant(b,x,z,h,s===1)||B.tuft:0};
 function bergTrees(neu){const mine=t=>!old(t.x,t.z)&&GB[col(t.x,t.z)]===2&&!bergKeep(t.x,t.z);
@@ -67,7 +68,7 @@ function snowY(X,Z){const x=Math.floor(X),z=Math.floor(Z),h=snOk(x,z);if(h<0)ret
 const ICEC=['#bfe9fb','#9fdcf6','#d9f4ff'];
 // Eiszapfen hängen mit der Spitze nach unten
 const zapfen=(m,x,y,z,L,r,i=0)=>m.add('cone',ICEC[i%3],x,y-L*.5,z,r,L,r,Math.PI);
-function eisKristall(m,x,y,z){const r=hash(x,z,341),g=m.glow,s=m.sky;m.glow=[.35,.75,1.15];m.sky=Math.max(s,.4);for(let i=0;i<6;i++){const a=r*6.3+i*1.05,d=i?.2+.06*(i%2):0,L=i?.42+.34*hash(i,x,z):1.05,q=i?.42:0;m.add('kris',['#7fd3ff','#a6e4ff','#5cbcf5'][i%3],x+.5+Math.cos(a)*d,y,z+.5+Math.sin(a)*d,.11+.03*(i%2)+(i?0:.05),L,.11+.03*(i%2)+(i?0:.05),Math.sin(a)*q,-Math.cos(a)*q)}m.glow=g;m.sky=s;m.add('hum','#e9f6ff',x+.5,y-.02,z+.5,.42,.1,.42)}
+function eisKristall(m,x,y,z,k=0){const r=hash(x,z,341),g=m.glow,s=m.sky;m.glow=KHELL[k];m.sky=Math.max(s,.4);for(let i=0;i<6;i++){const a=r*6.3+i*1.05,d=i?.2+.06*(i%2):0,L=i?.42+.34*hash(i,x,z):1.05,q=i?.42:0;m.add('kris',KFARB[k][1][i%3],x+.5+Math.cos(a)*d,y,z+.5+Math.sin(a)*d,.11+.03*(i%2)+(i?0:.05),L,.11+.03*(i%2)+(i?0:.05),Math.sin(a)*q,-Math.cos(a)*q)}m.glow=g;m.sky=s;m.add('hum','#e9f6ff',x+.5,y-.02,z+.5,.42,.1,.42)}
 GEO.kris=(()=>{const P=[],T_=[],n=6;for(let i=0;i<n;i++){const a=i/n*6.2832;P.push([Math.cos(a)*.8,0,Math.sin(a)*.8],[Math.cos(a),.72,Math.sin(a)])}P.push([.12,1,0]);for(let i=0;i<n;i++){const a=i*2,b=(i+1)%n*2;T_.push([a,a+1,b+1],[a,b+1,b],[a+1,12,b+1])}const p=[],k=[];for(const t of T_)for(const i of t){k.push(p.length/3);p.push(...P[i])}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(k);g.computeVertexNormals();return g})();
 // Kahler, vereister Baum
 function eisBaum(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,H_=t.h+1.6,a0=hash(t.z,t.x)*6,q=(i,k)=>hash(t.x+i*3,t.z-i,k),C=['#8e8790','#a29ca6'];m.add('taper',C[0],x,y+H_*.45,z,.24,H_*.95,.24);m.add('hum','#f6fbff',x,y-.05,z,.5,.2,.5);
@@ -89,7 +90,8 @@ function bergBuild(a,c){const X=a*16,Z=c*16,s=new Plain;
     else if(r<.087&&r3<.8){const k=.16+.16*r3;s.add('lo','#7c8591',px,y+k*.3,pz,k*1.3,k,k,.2,.3,r2*6);s.add('hum','#ffffff',px,y+k*.75,pz,k*1.05,k*.55,k*.85,0,0,r2*6)}}
   // Verwehungen an den Stämmen
   for(const t of S.trees)if(t.x>=X&&t.z>=Z&&t.x<X+16&&t.z<Z+16&&!old(t.x,t.z)&&GB[col(t.x,t.z)]===2&&at(t.x,t.y-1,t.z)===B.snow){const r=hash(t.x,t.z,354);for(let i=0;i<3;i++)s.add('hum','#ffffff',t.x+.5+Math.cos(r*6+i*2.1)*.35,t.y-.06,t.z+.5+Math.sin(r*6+i*2.1)*.35,.42,.16+.1*hash(i,t.x),.36,0,0,-r*6-i*2.1)}
-  if(bergOn&&a===0&&c===-2||bergOn&&a===1&&c===-2){ // in der Höhle hängen Zapfen von der Decke
+  if(hallOn&&(c===-2||c===-3)&&a>-2&&a<2)hallDecor(s,X,Z);
+  else if(bergOn&&a===0&&c===-2||bergOn&&a===1&&c===-2){ // in der Höhle hängen Zapfen von der Decke
     for(let z=-37;z<-25;z++)for(let x=Math.max(X,3);x<Math.min(X+16,19);x++){if(at(x,IY+1,z)&&at(x,IY+1,z)!==B.icec)continue;let y=IY+1;while(y<IY+8&&!opaque(at(x,y,z)))y++;if(y>=GH[col(x,z)]||y<IY+3)continue;if(hash(x,z,355)<(y>IY+4?.75:.3)){s.sky=.45;s.glow=[.3,.55,.72,0];for(let i=0;i<2;i++)zapfen(s,x+.2+.6*hash(i,x,z),y+.02,z+.2+.6*hash(z,i,x),(.3+.9*hash(x,z,i+9))*(y>IY+4?1:.5),.09,i);s.sky=1;s.glow=DARK}}}
   if(!s.p.length)return[];const q=new THREE.Mesh(s.geo(),matP);q.receiveShadow=true;scene.add(q);return[q]}
 function bergStream(){const x=fp?F.x:C.x,z=fp?F.z:C.z,A=Math.floor(x/16),E=Math.floor(z/16),R=low()?26:36,dst=(a,c)=>Math.hypot(Math.max(a*16-x,x-a*16-16,0),Math.max(c*16-z,z-c*16-16,0)),drop=k=>{bergCh.get(k).forEach(q=>{scene.remove(q);q.geometry.dispose()});bergCh.delete(k)};
@@ -128,13 +130,14 @@ const polU={uT:{value:0},uA:{value:0}};const polar=(()=>{const g=grp();for(let k
         void main(){float y=v_.y,x=v_.x+.12*sin(uT*.3+v_.x*2.),r=.45+.55*n(x*9.+uT*.5),b=.25+.75*n(x*1.3-uT*.16+uK*7.),a=smoothstep(0.,.1,y)*pow(1.-y,1.7)*r*b;float e=(v_.x-uW.x)/(uW.y-uW.x);a*=smoothstep(0.,.14,e)*smoothstep(1.,.86,e);
         vec3 c=mix(vec3(.16,1.,.55),mix(vec3(.2,.65,1.),vec3(.95,.3,.85),n(x*.8+uK*3.+uT*.05)),smoothstep(.12,.75,y));gl_FragColor=vec4(c*a*uA*1.15,1.);}`}));o.frustumCulled=false;o.renderOrder=-6;g.add(o)}g.visible=false;return g})();skyG.add(polar);
 // Von weitem ist die Höhle noch nicht gebaut: ein dunkler Vorhang im Gang verdeckt so lange den Durchblick
-const hohlT=new THREE.Mesh(new THREE.PlaneGeometry(3.6,3.3),new THREE.MeshBasicMaterial({color:'#16306e'}));hohlT.rotation.y=Math.PI/2;hohlT.position.set(16.05,IY+2.6,-28.5);hohlT.visible=false;scene.add(hohlT);
+const hohlT=new THREE.Mesh(new THREE.PlaneGeometry(3.6,3.3),new THREE.MeshBasicMaterial({color:'#16306e'}));hohlT.rotation.y=Math.PI/2;hohlT.position.set(18.05,IY+2.6,-27.6);hohlT.visible=false;scene.add(hohlT);
+const hohl2=new THREE.Mesh(new THREE.PlaneGeometry(22,16),new THREE.MeshBasicMaterial({color:'#1a2558'}));hohl2.rotation.y=Math.PI/2;hohl2.position.set(.02,14,-32.5);hohl2.visible=false;scene.add(hohl2);
 const bergAir={k:0};
 function bergMood(dt,X,Z){const n=!below&&inW(X,Z)?[[0,0],[8,0],[-8,0],[0,8],[0,-8]].filter(([a,c])=>inW(X+a,Z+c)&&!old(X+a,Z+c)&&GB[col(X+a,Z+c)]===2).length/5:0;bergAir.k+=(n-bergAir.k)*Math.min(1,dt/1.8);return bergAir.k}
 function bergTick(dt,t){if((bergT-=dt)<=0){bergT=.13;if(!below&&!deco&&bergAir.k>.01||[...bergCh].length&&bergAir.k<.01||bergIn())bergStream()}
-  const vis=!below||bergIn();for(const l of bergCh.values())for(const o of l)o.visible=vis;hohlT.visible=bergOn&&!deco&&!chunks.has(parcel(9,-31));fallShow(dt,t);trailTick(dt);glitzTick(dt,fp&&!below&&!sky.night&&bergAir.k>.15);
+  const vis=!below||bergIn();for(const l of bergCh.values())for(const o of l)o.visible=vis;const da=(x,...z)=>z.every(v=>chunks.has(parcel(x,v)));hohlT.visible=bergOn&&!deco&&!(hallOn?da(9,-38,-28):da(9,-31));hohl2.visible=hallOn&&!deco&&!hohlT.visible&&!da(-6,-38,-28);fallShow(dt,t);trailTick(dt);glitzTick(dt,fp&&!below&&!sky.night&&bergAir.k>.15);
   const a=bergAir.k*(1-sm(.02,.35,sky.day))*(1-sm(.45,.95,sky.cloud));polar.visible=a>.01&&!below;polU.uA.value=a;polU.uT.value=t*.001;ballTick(dt)}
-const bergIn=()=>bergOn&&F.y>IY-2&&F.y<24&&F.x>0&&F.x<24&&F.z>-40&&F.z<-24;
+const bergIn=()=>bergOn&&F.y>HTY-3&&F.y<24&&F.x>-11&&F.x<24&&F.z>-46&&F.z<-20;
 
 /* ---------- Schneebälle: mit der Hand vom Schnee aufheben, unter „Waffen“ auswählen und werfen. Sie tun niemandem weh ---------- */
 const BALLMAX=16,balls=[],ballG=new THREE.IcosahedronGeometry(.11,1);

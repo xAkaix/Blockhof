@@ -1,7 +1,7 @@
 // Wasser der Oberwelt: bewegte Seen und das Meer mit Meeresgrund, Algen, Seerosen, Schilf, Steinen, Fischen und Fröschen. Die Höhlenseen zeichnet magic.js.
 const WTOP=WATER+.86, WRIP=8, isSea=(x,z)=>!inW(x,z)||Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)<9;
 // Wassertiefe einer Zelle in Blöcken, 0 = kein Wasser an der Oberfläche
-function wetD(x,z){if(!inW(x,z))return Math.max(.6,WTOP-seaY(x+.5,z+.5));if(W[idx(x,WATER,z)]!==B.water)return 0;let y=WATER;while(y>-DEEP&&W[idx(x,y,z)]===B.water)y--;return WTOP-y-1}
+function wetD(x,z){if(!inW(x,z))return Math.max(.6,WTOP-seaY(x+.5,z+.5));if(W[idx(x,WATER,z)]!==B.water||hallOn&&hallQ(x,z)<1.15)return 0;let y=WATER;while(y>-DEEP&&W[idx(x,y,z)]===B.water)y--;return WTOP-y-1}
 const wetF=(x,z)=>wetD(Math.floor(x),Math.floor(z));
 
 /* ---------- Die Wasserfläche ---------- */

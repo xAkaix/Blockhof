@@ -148,7 +148,7 @@ function orbModel(m,o,x,y,z){
   m.sky=s;m.glow=g}
 
 // Kaktus, Kristall, Schatztruhe
-function thing(m,b,x,y,z){if(b===B.icec)return eisKristall(m,x,y,z);
+function thing(m,b,x,y,z){if(b===B.klar)return;if(KLICHT[b])return eisKristall(m,x,y,z,KART[b]);
   const X=x+.5,Z=z+.5,r=hash(x,z,3);
   if(b>=B.rock&&b<=B.stump)return waldThing(m,b,x,y,z);
   if(b===B.cactus){m.add('ball','#5aa865',X,y+.62,Z,.27,.66,.27);m.add('ball','#6cba74',X+.32,y+.62,Z,.13,.28,.13);m.add('ball','#6cba74',X-.3,y+.8,Z,.12,.24,.12);m.add('lo','#5aa865',X+.22,y+.45,Z,.15,.09,.09);m.add('lo','#5aa865',X-.2,y+.64,Z,.15,.09,.09);m.add('lo','#f79cbc',X,y+1.27,Z,.13,.09,.13);
