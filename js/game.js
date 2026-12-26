@@ -269,8 +269,8 @@ function place(x,y,z,quiet,face){
     const want=face&&l.find(o=>ORB[o].every((q,i)=>q===-face[i]||(!q&&!face[i])));b=want&&ok(want)?want:l.find(ok);
     if(!b){if(!quiet)tip('Eine Leuchtkugel braucht Boden, Wand, Decke oder einen Baum zum Festhalten.');return false}
     if(isOrb(at(x,y,z))){if(!quiet)tip('Hier leuchtet schon eine Kugel.');return false}}
-  // Unter der Erde darf man überall einfache Blöcke setzen, sonst käme man aus Höhlen nicht mehr heraus
-  if(!owned(x,z)&&!isOrb(b)&&!(fp&&opaque(b)&&b!==B.bench&&!SIZE[b]&&!MAKE[k]&&!THING.has(b)&&y<=ground(x,z).h)&&!(climbing&&(y<=ground(x,z).h||NATUR.has(BASE[idx(x,y,z)])))){if(!quiet){tip('Bauen geht nur auf deinem eigenen Land.');snd('no')}return false}
+  // Blöcke, Möbel, Werkbank und Licht gehen überall, nur Ställe, große Gebäude und Maschinen brauchen eigenes Land
+  if(!owned(x,z)&&(SIZE[b]||MAKE[k])){if(!quiet){tip(`${ITEMS[k].n}: Das geht nur auf deinem eigenen Land.`);snd('no')}return false}
   if(!have(k)){if(!quiet){{const r=CRAFT.find(r=>r.o===k);tip(`Keine ${ITEMS[k].n} mehr.${r?r.w?' Nachschub machst du an der Werkbank.':' Tippe auf „Herstellen“.':''}`)};snd('no')}return false}
   if(wild(at(x,y,z))){if(!quiet){tip('Hier steht ein Baum im Weg. Fälle ihn zuerst mit der Hand.');snd('no')}return false}
   if(fp&&y>ground(x,z).h&&checkBelow()){if(!quiet){tip('Du bist unter der Erde. Oben bauen geht erst, wenn du wieder oben bist.');snd('no')}return false}
@@ -291,7 +291,7 @@ function place(x,y,z,quiet,face){
   S.inv[k]--;set(x,y,z,b);if(b===B.door)set(x,y+1,z,B.doorTop);undo.push([x,y,z,b,k]);if(undo.length>60)undo.shift();
   const i=idx(x,y,z);if(MAKE[k])S.st[i]={type:k,q:[]};if(BLOOM(b)&&BASE[i]===b)S.pl[i]=1;
   if(S.st[i])syncDecor();stat('place:'+k);if(ORBC[b]){stat('place:lamp');stat('place:color')}stat('built');snd('place');goto(x,z);hotbar();
-  const r=!FLORA.has(b)&&owned(x,z)&&addRooms(x,y,z);if(r&&!S.rooms.includes(r.key)){S.rooms.push(r.key);floaty('star','Haus!',[x+.5,y+1.5,z+.5]);if(S.rooms.length<=5)addXP(10);stat('house');tip('Ein richtiges Haus! Tippe auf die Tür, um es einzurichten.');snd('coin')}
+  const r=!FLORA.has(b)&&addRooms(x,y,z);if(r&&!S.rooms.includes(r.key)){S.rooms.push(r.key);floaty('star','Haus!',[x+.5,y+1.5,z+.5]);if(S.rooms.length<=5)addXP(10);stat('house');tip('Ein richtiges Haus! Tippe auf die Tür, um es einzurichten.');snd('coin')}
   return true;
 }
 // Ställe: sucht rund um das angetippte Feld einen Platz, auf dem der ganze Grundriss frei ist. old = kleiner Stall, der dabei ersetzt wird

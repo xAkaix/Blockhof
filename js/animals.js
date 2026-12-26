@@ -70,7 +70,7 @@ function herdAt(p){
     const far=q=>Object.keys(near0).every(n=>{const[a,c]=pxz(+n),[b,d]=pxz(q);return Math.max(Math.abs(a-b),Math.abs(c-d))>1});for(const n of['sheep','pig']){const s=PARCELS.filter(q=>{const[a,c]=pxz(q);return Math.max(Math.abs(a-1),Math.abs(c-1))===2&&sellable(q)&&far(q)&&HOMES[bio(a*P+8,c*P+8)]}).sort((u,v)=>hash(u,6,22)-hash(v,6,22));if(s.length)near0[s[0]]=n}}   // in der Nähe des Hofs gibt es immer alle Arten
   let k=near0[p];if(!k&&p>8&&r<.4&&sellable(p)&&lone(a,c,r)){const h=HOMES[bio(X+8,Z+8)];if(h)k=h[hash(a,c,23)*h.length|0]}
   return herds[p]=k?{k,n:near0[p]?2:1+(hash(a,c,24)*2|0),c:hash(a,c,25)*3|0}:null}
-function wildSpot(p,i){const[a,c]=pxz(p);for(let t=0;t<30;t++){const x=a*P+1+(hash(a*3+i,c*5+t,31)*14|0),z=c*P+1+(hash(c*3+i,a*5+t,32)*14|0),g=ground(x,z);if(g.h<WATER+1)continue;const y=standY(x,z,g.h+1);if(y!=null&&Math.abs(y-g.h-1)<2&&!animals.some(o=>o.p===p&&Math.hypot(o.hx-x,o.hz-z)<(t<20?7:4)))return[x+.5,y,z+.5]}return null}
+function wildSpot(p,i){const[a,c]=pxz(p);for(let t=0;t<30;t++){const x=a*P+1+(hash(a*3+i,c*5+t,31)*14|0),z=c*P+1+(hash(c*3+i,a*5+t,32)*14|0),g=ground(x,z);if(g.h<WATER+1)continue;const y=standY(x,z,g.h+1);if(y!=null&&Math.abs(y-g.h-1)<2&&!nearBuilt(x,y,z,1,3)&&!animals.some(o=>o.p===p&&Math.hypot(o.hx-x,o.hz-z)<(t<20?7:4)))return[x+.5,y,z+.5]}return null}
 const wildOn=new Map;
 function spawnWild(){
   for(const[p]of wildOn)if(away(p,C.x,C.z)>46||S.land.includes(p)){animals.filter(a=>a.p===p&&!a.r&&a!==hunt&&a!==thrown?.a).forEach(dropAnimal);wildOn.delete(p)}
