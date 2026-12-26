@@ -49,14 +49,19 @@ function jump(){if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
 
 // Sich nach oben bauen: springen und den Block unter die Füße setzen. Tippt man zu früh, wartet der Block, bis man hoch genug ist.
 // Unter der Erde geht das auch auf fremdem Land, damit man überall wieder herauskommt.
-let rise=null,climbing=false;
+// Im engen Schacht zählt auch ein Tipp an die Wand. Tippt man schon vor dem Landen wieder, geht es nach dem Landen weiter.
+let rise=null,climbing=false,riseNext=0;
 function buildUp(x,y,z,f){
-  const b=ITEMS[sel.build]?.b,Y=F.base;if(!fp||!opaque(b)||x!==Math.floor(F.x)||z!==Math.floor(F.z)||y<Y||y>Y+2||!free(at(x,Y,z)))return false;
-  if(F.ground||F.wet){if(f[1]!==1)return false;
-    if(blocked(F.x,Y+1,F.z)){tip('Über dir ist zu wenig Platz. Bau zuerst einen Block über dir ab.');return true}jump()}
+  const b=ITEMS[sel.build]?.b,Y=F.base,air=!F.ground&&!F.wet;if(!fp||!opaque(b)||x!==Math.floor(F.x)||z!==Math.floor(F.z)||y<Y||y>Y+2||f[1]===-1)return false;
+  if(air&&(rise||!free(at(x,Y,z)))){riseNext=now();return true}
+  if(!air&&f[1]!==1&&y>Y+1)return false;
+  if(isOrb(at(x,Y,z))){const o=orbItem(at(x,Y,z));set(x,Y,z,0);give(o,1)}   // eine Leuchtkugel am Fuß wird dabei eingesammelt
+  if(!free(at(x,Y,z)))return false;
+  if(!air){if(blocked(F.x,Y+1,F.z)){tip('Über dir ist zu wenig Platz. Bau zuerst einen Block über dir ab.');return true}jump()}
   rise=[x,Y,z];return true}
 function riseTick(){
-  if(F.ground||F.wet)F.base=Math.floor(F.y+.01);if(!rise)return;const[x,y,z]=rise;
+  if(F.ground||F.wet){F.base=Math.floor(F.y+.01);if(!rise&&riseNext){const ok=now()-riseNext<900;riseNext=0;if(ok&&tool==='build')buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])}}
+  if(!rise)return;const[x,y,z]=rise;
   if(F.y>=y+1){rise=null;climbing=true;place(x,y,z);climbing=false}else if(F.ground&&F.vy<=0)rise=null}
 
 function fpTick(dt){
