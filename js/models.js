@@ -79,10 +79,22 @@ function flora(m,b,x,y,z){
   for(let i=0;i<5;i++)m.add('lo',c,X+Math.cos(i*1.257)*.12,y+.44,Z+Math.sin(i*1.257)*.12,.1,.05,.1);m.add('lo','#fff1c4',X,y+.47,Z,.075,.06,.075);
 }
 // Uralter Riesenbaum: dicker, bemooster Stamm mit Brettwurzeln, starken Ästen und mächtiger Krone
+// Wurzel: läuft als Grat aus dem Stamm, wird flacher und dünner, folgt dem Boden und taucht am Ende ein. Gibt die Stelle für eine Abzweigung zurück
+function giantRoot(m,x,z,y,dir,L,H0,w0,bend,moss){
+  const n=10,C=[],gr=(X,Z)=>{const h=topOf(Math.floor(X),Math.floor(Z))+1;return Math.abs(h-y)>2?y:h};let g=y,X=x,Z=z,d=dir,fork;
+  for(let r=.1;r<L;r+=.1){const e=dir+bend*r/L/2;if(gr(x+Math.cos(e)*r,z+Math.sin(e)*r)<y){if(r>.75)L=Math.max(.8,r-.12);else moss=false;break}}   // vor einer Geländekante hört sie auf, direkt am Stamm läuft sie hinunter
+
+  for(let i=0;i<=n;i++){const u=i/n,h=H0*(1-u)**2.8+.17*(1-u)-.1*u,w=w0*(.22+.78*(1-u)**1.2),c=Math.cos(d),s=Math.sin(d);
+    if(i)g=Math.max(g-.45,Math.min(g,Math.max(gr(X,Z),gr(X-c*.2,Z-s*.2))));C.push([X,Z,g,h,w,-s,c]);if(i===4)fork=[X,Z,g,d,h];d+=bend/n+.09*Math.sin(i*1.9+dir*7);X+=Math.cos(d)*L/n;Z+=Math.sin(d)*L/n}
+  const skin=(col,R,i0,i1,up)=>{const P=[],T=[],k=R.length;for(let i=i0;i<=i1;i++){const[X,Z,g,h,w,a,b]=C[i],f=up?Math.sin((i-i0)/(i1-i0)*Math.PI):1;for(const[e,v]of R)P.push([X+a*w*e*(up?.25+.75*f:1),g+(v<0?v:h*v)+(up?.05*f-.02:0),Z+b*w*e*(up?.25+.75*f:1)])}
+    for(let i=0;i<i1-i0;i++)for(let j=0;j<k-1;j++){const p=i*k+j;T.push(p,p+1,p+k,p+1,p+k+1,p+k)}
+    const G=new THREE.BufferGeometry;G.setAttribute('position',new THREE.Float32BufferAttribute(P.flat(),3));G.setIndex(T);G.computeVertexNormals();GEO.root=G;m.add('root',col,0,0,0,1)};
+  skin('#664730',[[-1.7,-.4],[-1.15,.22],[-.62,.72],[0,1],[.62,.72],[1.15,.22],[1.7,-.4]],0,n);
+  if(moss)skin('#6f9440',[[-.75,.6],[-.35,.88],[0,1],[.35,.88],[.75,.6]],2,7,true);return fork}
 function giantModel(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,a0=hash(t.z,t.x)*6,q=(i,k=5)=>hash(t.x+i*3,t.z-i,k);
-  m.add('taper','#6b4c34',x,y+h*.42,z,1.12,h*.9,1.12);for(let i=0;i<9;i++){const a=a0+i*.698,L=h*(.5+.3*q(i));m.add('stem',i%2?'#7b5a3e':'#5b402c',x+Math.cos(a)*(.98-.09*L/h),y+L*.5,z+Math.sin(a)*(.98-.09*L/h),.2,L,.2,-Math.sin(a)*.035,Math.cos(a)*.035)}
-  for(let i=0;i<7;i++){const a=a0+i*.898+.3*q(i,6),L=1.5+.9*q(i,7),u=Math.cos(a),v=Math.sin(a);m.add('ball','#6b4c34',x+u*1.05,y+.62,z+v*1.05,.3,1,.3,-v*.5,u*.5);m.add('ball','#5f432e',x+u*(1.1+L*.42),y+.1,z+v*(1.1+L*.42),L*.62,.24,.24,0,-.2,-a);
-    if(i%2)m.add('hum','#6f9440',x+u*1.45,y+.24,z+v*1.45,.5,.16,.27,0,-.3,-a)}
+  m.add('taper','#6b4c34',x,y+h*.42,z,1.12,h*.9,1.12);m.add('cyl','#5b402c',x,y-.7,z,1.06,1.3,1.06);for(let i=0;i<9;i++){const a=a0+i*.698,L=h*(.5+.3*q(i));m.add('stem',i%2?'#7b5a3e':'#5b402c',x+Math.cos(a)*(.98-.09*L/h),y+L*.5-.6,z+Math.sin(a)*(.98-.09*L/h),.2,L+1.2,.2,-Math.sin(a)*.035,Math.cos(a)*.035)}
+  for(let i=0;i<8;i++){const a=a0+i*.785+.35*(q(i,6)-.5),L=1.9+1.3*q(i,7),bd=(q(i,10)-.5)*1.3,e=giantRoot(m,x+Math.cos(a)*.72,z+Math.sin(a)*.72,y,a,L,1.25+.75*q(i,11),.36+.1*q(i,12),bd,i%3!==1);
+    if(i%2===0)giantRoot(m,e[0],e[1],e[2],e[3]+(bd>0?-.75:.75),L*.55,e[4]*.8,.17,-bd*.6,false)}   // manche Wurzeln teilen sich
   for(let i=0;i<8;i++){const a=a0+i*2.4,Y=y+.8+i*.62,R=1.03-.02*i;m.add('ball',i%3?'#6a8f3c':'#86a94c',x+Math.cos(a)*R,Y,z+Math.sin(a)*R,.16+.1*q(i),.34,.42,0,0,-a)}
   for(let i=0;i<5;i++){const a=a0+i*1.257,u=Math.cos(a),v=Math.sin(a);m.add('taper','#6b4c34',x+u*1.5,y+h-2.3+.3*(i%2),z+v*1.5,.27,3.4,.27,v*.95,-u*.95)}
   const C=['#3d7a37','#478640','#529349','#61a252'];m.add('ball',C[1],x,y+h+.4,z,3.1,2.2,3.1);for(let i=0;i<7;i++){const a=a0+i*.898,R=1.75+.45*q(i,8);m.add('ball',C[i%2],x+Math.cos(a)*3,y+h-.55+(i%3)*.4,z+Math.sin(a)*3,R,R*.76,R)}
