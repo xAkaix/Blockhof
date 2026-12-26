@@ -162,7 +162,7 @@ const matAlga=lakeMat(`uniform float uT;attribute vec4 al;attribute vec3 color;v
 // Wasserfall: v = Fallzeit, damit das Wasser nach unten immer schneller wird
 const matFall=lakeMat(`attribute vec3 fa;varying vec3 vP;varying float vS;varying vec3 vF;void main(){vec3 p=position;vF=fa;vS=0.;vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   `varying vec3 vF;float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),f.x),f.y);}
-  void main(){float x=vF.x,v=vF.y,q=v*3.2-uT*2.6;float a=vn(vec2(x*5.+7.,q)),b=vn(vec2(x*12.+a*1.5,q*1.6+3.)),c=vn(vec2(x*2.2,q*.5+9.));
+  void main(){float x=vF.x,v=vF.y,q=v*3.2-uT*1.25;float a=vn(vec2(x*5.+7.,q)),b=vn(vec2(x*12.+a*1.5,q*1.6+3.)),c=vn(vec2(x*2.2,q*.5+9.));
   float s=.45*a+.35*b+.2*c,w=smoothstep(.5,.78,s),e=smoothstep(0.,.22+.2*b*max(v,0.),vF.z);float base=smoothstep(.72,1.,v);
   vec3 C=mix(vec3(.02,.3,.75),vec3(.12,.72,1.),smoothstep(.2,.65,s));C=mix(C,vec3(.86,.98,1.),w*.85+base*.35);C+=vec3(.25,.45,.45)*smoothstep(.74,.95,vn(vec2(x*16.,q*3.)))*.8;
   gl_FragColor=vec4(haze(C),e*clamp(.5+.45*s+.3*w+.2*base,0.,.95)*smoothstep(-1.,-.8,v));}`,{transparent:true,depthWrite:false,side:THREE.DoubleSide});
