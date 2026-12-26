@@ -82,6 +82,12 @@ const sunRow=(x,z)=>SUNF.some(([X,Z,a,c])=>Math.abs(x-X)<=a&&Math.abs(z-Z)<=c&&(
 // Seen und Strände: LAKES = [Mitte x, z, Halbachsen] auf der Sonnenwiese. Die Ufer laufen flach ins Wasser. KEEP = was in älteren Spielständen bleiben muss: 'L0'... ein See, Zahlen einzelne Säulen
 const LAKES=[[36,54,7,4.6],[2.5,-7,4.8,3.9]];let KEEP=new Set;
 const lakeQ=([X,Z,a,c],x,z)=>Math.hypot((x+.5-X)/a,(z+.5-Z)/c)+(noise(x,z,4,141)-.5)*.42;
+// Breiter Sandstrand rund um das Land: bis etwa 13 Felder vom Rand flacher Sand, dahinter steigt das Land sanft an. BEACH = geänderte Säulen
+const BEACH=new Set, rimD=(x,z)=>Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z);
+function carveBeach(){BEACH.clear();const fix=[...RUINS,...HIVES].map(cellOf).filter(q=>rimD(q[0],q[2])<26);
+  for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){const e=rimD(x,z);if(e<5||e>24)continue;const c=col(x,z);if(KEEP.has('b'+c)||KEEP.has('P'+parcel(x,z)))continue;
+    const d=e+hash(x>>1,z>>1)*1.6,w=GB[c]===2?10:11.5+(noise(x,z,13,171)-.5)*6,o=GH[c],sand=d<w,h=Math.min(o,8+Math.max(0,Math.ceil((d-w)*.85)));if(d<7.1||h===o&&(!sand||GS[c]===1)||fix.some(q=>Math.hypot(q[0]-x,q[2]-z)<4.5))continue;
+    for(let y=h+1;y<=o+1;y++)W[idx(x,y,z)]=0;W[idx(x,h,z)]=sand?B.sand:GB[c]===3?B.sand:GB[c]===2&&h>13?B.snow:B.grass;W[idx(x,h-1,z)]=sand||GB[c]===3?B.sand:B.dirt;GH[c]=h;if(sand)GS[c]=1;BEACH.add(c)}}
 const inLake=(x,z,q=1.25)=>LAKES.some((l,i)=>!KEEP.has('L'+i)&&lakeQ(l,x,z)<q);
 function carveLakes(){
   const cut=(x,z,h)=>{const c=col(x,z),o=GH[c];if(h>=o&&!(h===8&&o>8))return;for(let y=h+1;y<=o+1;y++){const i=idx(x,y,z);W[i]=y<=WATER?B.water:0}if(h<8){W[idx(x,h,z)]=B.sand;W[idx(x,h-1,z)]=B.sand;GS[c]=1}else W[idx(x,h,z)]=B.grass;GH[c]=h};
@@ -141,7 +147,7 @@ function generate(){
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
-  carveLakes();
+  carveLakes();carveBeach();
   SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();

@@ -57,7 +57,7 @@ const newChunk=()=>{const a=new THREE.Mesh(new THREE.BufferGeometry,mat),w=new T
 const magicOld=new Set, deepOn=()=>fp&&F.y<7;   // Höhlenpflanzen leuchten selbst, deshalb nur neu bauen, wenn sich unten etwas ändert
 const dirty=new Set(), cropMesh=new THREE.Mesh(new THREE.BufferGeometry,matP); cropMesh.castShadow=true; scene.add(cropMesh); let cropKey_='x';
 let homesOld=true,penV=0;
-function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(y<3){const m=caveAt(x,z);if(m&&(y<CAVE&&(W[I]===B.water||b===B.water)||m.falls.some(f=>Math.hypot(f.x-x,f.z-z)<4)))m.lakeOld=true}if(y<=WATER&&y>=0&&(W[I]===B.water||b===B.water))wetChanged(x,z);if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;if(y<SPLIT)magicOld.add(parcel(x,z));for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
+function set(x,y,z,b){if(!inW(x,z)||y<=-DEEP||y>=H)return;homesOld=true;penV++;CHG=CHG?[Math.min(CHG[0],x),Math.min(CHG[1],z),Math.max(CHG[2],x),Math.max(CHG[3],z)]:[x,z,x,z];const I=idx(x,y,z);if(y<3){const m=caveAt(x,z);if(m&&(y<CAVE&&(W[I]===B.water||b===B.water)||m.falls.some(f=>Math.hypot(f.x-x,f.z-z)<4)))m.lakeOld=true}if(y<=WATER&&y>=0&&(W[I]===B.water||b===B.water))wetChanged(x,z);if(y>5&&y<11&&rimD(x,z)<16)wetDirty.add((x>>4)+','+(z>>4));if(isOrb(W[I]))ORBS.delete(I);if(isOrb(b))ORBS.add(I);W[I]=b;if(y<SPLIT)magicOld.add(parcel(x,z));for(const[a,c]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}
 function remesh(){
   if(CHG){relight(p=>chunks.has(p)&&dirty.add(p));cropKey_='x'}halos();
   for(const p of dirty){farOld.add(p);const c=chunks.get(p);if(!c)continue;lightParcel(p);c.open=shaftIn(p);if(magicOld.delete(p))c.deep=false;const mk=!c.deep&&(c.open||deepOn());if(mk)c.deep=true;meshParcel(p,mk).forEach((g,i)=>{if(!g)return;c[i].geometry.dispose();c[i].geometry=g})}dirty.clear()}
@@ -457,7 +457,11 @@ function tick(t){
 }
 function fit(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.near=fp?.05:1;cam.fov=fp?Math.min(86,Math.max(62,2*Math.atan(Math.tan(.52)/cam.aspect)*180/Math.PI)):38;cam.updateProjectionMatrix()}
 // Flache Ufer und neue Seen kamen später dazu. Wo in einem älteren Spielstand schon gebaut wurde, bleibt alles, wie es war
-function keepOld(raw){if(S.lakes)return;S.lakes=1;if(!raw?.v)return;const k=new Set,mine=(x,z)=>!old(x,z)&&owned(x,z);
+function keepOld(raw){
+  if(S.lakes!==2&&raw?.v){const k=new Set(S.keep||[]);for(const p of S.land)k.add('P'+p);   // Strand: nicht auf gekauftem Land und nicht, wo etwas gebaut oder gegraben wurde
+    for(let j=0;j<S.diff.length;j+=2){const[x,y,z]=cellOf(S.diff[j]);if(y>=3&&rimD(x,z)<27)for(let a=-2;a<3;a++)for(let c=-2;c<3;c++)if(inW(x+a,z+c))k.add('b'+col(x+a,z+c))}
+    for(const q of S.sap||[])if(rimD(q.x,q.z)<27)k.add('b'+col(q.x,q.z));S.keep=[...k]}
+  const had=S.lakes;S.lakes=2;if(had||!raw?.v)return;const k=new Set(S.keep||[]),mine=(x,z)=>!old(x,z)&&owned(x,z);
   LAKES.forEach(([X,Z,a,c],i)=>{for(let z=Math.floor(Z-c*2);z<=Z+c*2;z++)for(let x=Math.floor(X-a*2);x<=X+a*2;x++)if(mine(x,z)&&lakeQ(LAKES[i],x,z)<1.6)k.add('L'+i)});
   for(let j=0;j<S.diff.length;j+=2){const[x,y,z]=cellOf(S.diff[j]);if(y<3)continue;LAKES.forEach((l,i)=>{if(!old(x,z)&&lakeQ(l,x,z)<1.9)k.add('L'+i)});if(old(x,z)){if(Math.hypot(x-28.5,z-27.5)<4)k.add('T0');if(Math.hypot(x-40,z-20)/1.5<3.8)k.add('T1')}
     if(Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)<10)for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)if(inW(x+a,z+c))k.add(col(x+a,z+c))}
@@ -469,7 +473,7 @@ function start(d){
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
   if(!S.sunf){S.sunf=1;if(raw?.v)for(const[i,o]of SUNOLD)if(W[i]===B.sun){const[x,y,z]=cellOf(i);if(owned(x,z)||nearBuilt(x,y,z,2,3))W[i]=o}}   // Sonnenblumenfelder kamen später dazu: nicht auf gekauftes Land und nicht in Häuser
   if(S.rew[45]===1){S.rew[45]=2;S.inv.scare=(S.inv.scare||0)+1}   // früher gab es dafür Sonnenblumen
-  if(!S.trees)S.trees=startTrees().filter(t=>!inSunF(t.x,t.z,1));S.trees=S.trees.filter(t=>old(t.x,t.z)||!inLake(t.x,t.z,1.35));S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
+  if(!S.trees)S.trees=startTrees().filter(t=>!inSunF(t.x,t.z,1));S.trees=S.trees.filter(t=>(old(t.x,t.z)||!inLake(t.x,t.z,1.35))&&!(BEACH.has(col(t.x,t.z))&&(t.y!==GH[col(t.x,t.z)]+1||GS[col(t.x,t.z)]===1)));S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
   if(S.pos&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
   setView(true);if(S.pos){F.yaw=S.pos[3];checkBelow()}

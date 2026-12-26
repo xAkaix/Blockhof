@@ -14,6 +14,10 @@ vec2 wave(vec2 p,vec2 d,float k,float w,float a){return d*(a*cos(dot(d,p)*k-uT*w
 void main(){
   vec2 p=vP.xz;float dist=length(cameraPosition-vP),D=vA.x,S=vA.y,sea=vA.z;
   vec2 fl=vec2(.22,.09)*uT,w=p+1.6*vec2(vn(p*.21+uT*.05),vn(p.yx*.21+9.-uT*.04));   // Strömung
+  if(D<-.5){ // Ausläufer: Wasser läuft den Sand hinauf und zurück, der Sand bleibt nass
+    float ph=uT*.66+vn(p*.13)*9.,reach=.95+.75*sin(ph)+.3*vn(p*1.4+uT*.1),wet=1.-smoothstep(1.7,2.15,S+.3*vn(p*1.4)),in_=smoothstep(0.,.05,reach-S),m=vn(p*5.+fl*2.)*.55+vn(p*11.-fl*3.)*.45;
+    float edge=in_*smoothstep(.32,.0,reach-S),lace=in_*smoothstep(.52,.74,m)*.6;float fo=clamp(edge*(.6+.6*m)+lace,0.,1.);
+    vec3 c=mix(vec3(.36,.27,.17)*uLit,mix(vec3(.42,.86,.86),uHor,.35)*uLit,in_*.8);c=mix(c,vec3(.98,1.,1.)*uLit,fo);float a=max(wet*.3,max(in_*.42,fo*.95)),h=smoothstep(uFar.x,uFar.y,vZ);if(a<.01)discard;gl_FragColor=vec4(mix(c,uFog,h),a);return;}
   float fine=1./(1.+dist*dist*.004);
   vec2 g=wave(w,vec2(.86,.51),1.15,1.25,.050)+wave(w,vec2(-.35,.94),1.9,1.6,.042)+wave(w,vec2(.97,-.24),2.9,2.1,.034*fine)+wave(w,vec2(.42,-.91),.55,.8,.055*sea)+wave(w,vec2(.6,.8),4.6,2.7,.028*fine);
   vec2 q=p*2.3+fl*2.3,r=p*5.1-fl.yx*3.2;float a0=vn(q),b0=vn(r);
@@ -23,8 +27,8 @@ void main(){
   vec3 n=normalize(vec3(-g.x,1.,-g.y)),V=(cameraPosition-vP)/dist,R=reflect(-V,n);R.y=abs(R.y);
   float fr=.025+.975*pow(1.-max(dot(n,V),0.),5.);
   vec3 sky=mix(uHor,uTop,smoothstep(.02,.62,R.y));
-  float thick=1.-exp(-D*mix(.5,.3,sea));
-  vec3 body=mix(mix(vec3(.34,.70,.55),vec3(.24,.80,.84),sea),mix(vec3(.04,.33,.36),vec3(.01,.29,.52),sea),thick)*uLit;
+  float thick=1.-exp(-D*mix(.5,.25,sea));
+  vec3 body=mix(mix(vec3(.34,.70,.55),vec3(.16,.84,.88),sea),mix(vec3(.04,.33,.36),vec3(.01,.33,.62),sea),thick)*uLit;
   body*=.92+.55*dot(g,vec2(.7,.5));
   // Lichtnetz am Grund
   vec2 c=p*1.25;float k=abs(vn(c+fl*1.6)-vn(c*1.07-fl.yx*2.+4.)),net=smoothstep(.13,.0,k)*exp(-D*.75)*fine;body+=net*.5*uSunC;
@@ -34,7 +38,9 @@ void main(){
   float s=max(dot(R,uSun),0.);col+=uSunC*(pow(s,260.)*2.2+pow(s,28.)*.16);al=max(al,min(1.,pow(s,260.)*2.));
   // Schaum: ein schmaler Saum am Ufer, am Meer laufen Wellen auf den Strand
   float m=vn(p*3.1+fl*3.)*.6+vn(p*7.3-fl*4.)*.4,f=smoothstep(.3+.07*sin(uT*.9+p.x*.6+p.y*.4),.04,S)*smoothstep(.36,.62,m+.12)*mix(.35,.8,sea);
-  float u=fract(uT*.105+vn(p*.13)*1.4),l=abs(S-1.9*(1.-u));f+=sea*step(S,2.2)*smoothstep(.2,.02,l)*smoothstep(.3,.6,m)*smoothstep(0.,.25,u)*.85;
+  if(sea>.5&&S<5.6)for(int i=0;i<2;i++){ // Brandung: Wellenkämme laufen auf den Strand zu, dahinter bleibt Schaum zurück
+    float u=fract(uT*.085+vn(p*.09)*1.1+float(i)*.5),x=5.2*(1.-u)-S,k=smoothstep(.05,.4,u)*(.55+.45*vn(p*.45+float(i)*7.)); // x>0: vor der Welle
+    float crest=smoothstep(.05,-.03,x)*smoothstep(-.5-.5*u,-.05,x),trail=step(x,0.)*exp(x*1.1)*smoothstep(.5,.72,m)*.75;f+=k*(crest*smoothstep(.1,.42,m)*1.35+trail);col*=1.-.14*k*smoothstep(.5,.0,abs(x-.28));}
   f+=ring*.16;f=clamp(f,0.,1.);col=mix(col,(uLit*.85+.12*uSunC)*vec3(.98,1.,1.),f);al=max(al,f*.9);
   float h=smoothstep(uFar.x,uFar.y,vZ);gl_FragColor=vec4(mix(col,uFog,h),max(al,h));}`});
 // 16 Felder zu 52 × 52 Zellen und das Meer ringsum: So muss beim Bauen im Wasser nur ein kleines Stück neu berechnet werden
@@ -43,16 +49,19 @@ const wetReg=new Set([...Array(17).keys()]);let wripN=0;const wetDirty=new Set;
 function wripple(x,z,s){WU.uRip.value[wripN++%WRIP].set(x,z,WU.uT.value,s)}
 function wetChanged(x,z){for(const a of[-1,0,1])for(const c of[-1,0,1]){wetDirty.add(((x+a)>>4)+','+((z+c)>>4));const X=x+a*3,Z=z+c*3;if(inW(X,Z))wetReg.add(((X+OFF)/WREG|0)+4*((Z+OFF)/WREG|0))}}
 function buildWater(k){wetReg.delete(k);
-  const p=[],w=[],ix=[],X0=-OFF+(k%4)*WREG,Z0=-OFF+(k>>2)*WREG,w_=WREG+8,D=new Float32Array(w_*w_);if(k<16)for(let z=0;z<w_;z++)for(let x=0;x<w_;x++)D[z*w_+x]=wetD(X0-4+x,Z0-4+z);
-  const d=(x,z)=>D[(z-Z0+4)*w_+x-X0+4],cor=(x,z)=>(d(x,z)+d(x-1,z)+d(x,z-1)+d(x-1,z-1))/4,V=(x,z,a,b,c)=>{p.push(x,WTOP,z);w.push(a,b,c)};
+  const p=[],w=[],ix=[],X0=-OFF+(k%4)*WREG,Z0=-OFF+(k>>2)*WREG,w_=WREG+16,D=new Float32Array(w_*w_);if(k<16)for(let z=0;z<w_;z++)for(let x=0;x<w_;x++)D[z*w_+x]=wetD(X0-8+x,Z0-8+z);
+  const d=(x,z)=>D[(z-Z0+8)*w_+x-X0+8],cor=(x,z)=>(d(x,z)+d(x-1,z)+d(x,z-1)+d(x-1,z-1))/4,V=(x,z,a,b,c)=>{p.push(x,WTOP,z);w.push(a,b,c)};
   const quad=(b,n)=>{for(let c=0;c<n;c++)for(let a=0;a<n;a++){const q=b+c*(n+1)+a;ix.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2)}};
-  if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(!d(x,z))continue;let near=false;for(let c=-2;c<3&&!near;c++)for(let a=-2;a<3;a++)if(!d(x+a,z+c)){near=true;break}
-    const n=near?2:1,b=p.length/3,s=+isSea(x,z),q=[cor(x,z),cor(x+1,z),cor(x,z+1),cor(x+1,z+1)];
-    for(let c=0;c<=n;c++)for(let a=0;a<=n;a++){const u=a/n,v=c/n;let e=2.5;if(near)for(let C=-3;C<4;C++)for(let A=-3;A<4;A++)if(!d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));V(x+u,z+v,(q[0]*(1-u)+q[1]*u)*(1-v)+(q[2]*(1-u)+q[3]*u)*v,e,s)}
+  if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(!d(x,z))continue;const s=+isSea(x,z),K=s?6:2;let near=false;for(let c=-K;c<=K&&!near;c++)for(let a=-K;a<=K;a++)if(!d(x+a,z+c)){near=true;break}
+    const n=near?2:1,b=p.length/3,K1=s?7:3,q=[cor(x,z),cor(x+1,z),cor(x,z+1),cor(x+1,z+1)];
+    for(let c=0;c<=n;c++)for(let a=0;a<=n;a++){const u=a/n,v=c/n;let e=s?6:2.5;if(near)for(let C=-K1;C<=K1;C++)for(let A=-K1;A<=K1;A++)if(!d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));V(x+u,z+v,(q[0]*(1-u)+q[1]*u)*(1-v)+(q[2]*(1-u)+q[3]*u)*v,e,s)}
     quad(b,n)}
+  // Auslaufende Wellen auf dem Sand: wa.x = -1, wa.y = Abstand vom Wasser
+  if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(rimD(x,z)>9||d(x,z)||topOf(x,z)!==WATER||at(x,WATER,z)!==B.sand)continue;let hit=false;for(let c=-2;c<3;c++)for(let a=-2;a<3;a++)if(d(x+a,z+c))hit=true;if(!hit)continue;const b=p.length/3;
+    for(let c=0;c<3;c++)for(let a=0;a<3;a++){const u=a/2,v=c/2;let e=3;for(let C=-3;C<4;C++)for(let A=-3;A<4;A++)if(d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));p.push(x+u,WATER+1.018,z+v);w.push(-1,e,1)}quad(b,2)}
   // Meer rund um die Karte: innen feiner, draußen bis zum Horizont
-  if(k===16){const L=-OFF,R=N-OFF,f=(x,z)=>x<=L||z<=L||x>=R||z>=R?WTOP-seaY(x,z):3;for(let z=L-48;z<R+48;z+=4)for(let x=L-48;x<R+48;x+=4){if(x>=L&&x<R&&z>=L&&z<R)continue;const b=p.length/3;for(const[a,c]of[[0,0],[4,0],[0,4],[4,4]])V(x+a,z+c,f(x+a,z+c),2.5,1);quad(b,1)}
-  const o=[L-460,L-48,R+48,R+460];for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(i===1&&j===1)continue;const b=p.length/3;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])V(o[i+a],o[j+c],14,2.5,1);quad(b,1)}}
+  if(k===16){const L=-OFF,R=N-OFF,f=(x,z)=>x<=L||z<=L||x>=R||z>=R?WTOP-seaY(x,z):3;for(let z=L-48;z<R+48;z+=4)for(let x=L-48;x<R+48;x+=4){if(x>=L&&x<R&&z>=L&&z<R)continue;const b=p.length/3;for(const[a,c]of[[0,0],[4,0],[0,4],[4,4]])V(x+a,z+c,f(x+a,z+c),6,1);quad(b,1)}
+  const o=[L-460,L-48,R+48,R+460];for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(i===1&&j===1)continue;const b=p.length/3;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])V(o[i+a],o[j+c],14,6,1);quad(b,1)}}
   const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('wa',new THREE.Float32BufferAttribute(w,3));g.setIndex(ix);const m=wasser.children[k];m.geometry.dispose();m.geometry=g;m.visible=ix.length>0}
 
 /* ---------- Was im und am Wasser wächst ---------- */
@@ -70,13 +79,20 @@ GEO.pad=(()=>{const n=13,p=[0,0,0],m=[0,1,0],i=[];for(let k=0;k<=n;k++){const a=
 const wetCh=new Map;   // 'a,c' -> {o:[Netze], pads:[[x,z,r]]}, auch draußen im Meer
 function lily(m,o,x,z,r,v){m.ph=x*3+z;m.bob(.018,()=>{m.add('pad',['#4f9a48','#5fae52','#438b46'][v*3|0],x,WTOP+.025,z,r,.5,r,0,0,v*6.3);
   if(v>.72){const c=v>.86?['#f58fb4','#ffc2d8']:['#f4ecf0','#ffffff'],y=WTOP+.1;for(let q=0;q<2;q++)for(let i=0;i<7;i++){const a=i*.898+q*.45,d=(q?.07:.13)*1.25;m.add('lo',c[q],x+Math.cos(a)*d,y+q*.045,z+Math.sin(a)*d,.042,.028+.014*q,.11,-.5-.35*q,0,1.5708-a)}m.add('lo','#ffcf4a',x,y+.07,z,.04,.035,.04)}});o.pads.push([x,z,r])}
+// Muscheln: 0 Jakobsmuschel mit Rippen, 1 Schneckenhaus, 2 offene Herzmuschel
+GEO.fan=(()=>{const n=14,p=[0,.1,-.62],i=[],P=[[...p]];for(let k=0;k<=n;k++){const a=-1.25+2.5*k/n,q=k%2,R=.9+.07*q;P.push([Math.sin(a)*R*.55,.42+(q?.09:0),-.62+Math.cos(a)*R*.85]);P.push([Math.sin(a)*R,.02+(q?.06:0),-.62+Math.cos(a)*R*1.6])}for(let k=0;k<n;k++){const b=1+k*2;i.push([0,b,b+2],[b,b+1,b+3],[b,b+3,b+2])}return flat2(P,i)})();
+function shell(s,x,y,z,r,q){const A=r*40,k=.18+.12*q,t=(r*97|0)%5,c=['#f6b7a6','#fff0dc','#f3a07a','#e9c2e0','#ffd9a8'][(q*31|0)%5];
+  if(t<3){s.add('fan',c,x,y+.005,z,k,k*.62,k,0,0,A);s.add('lo','#fff6ea',x-Math.sin(A)*k*.62,y+.02,z-Math.cos(A)*k*.62,k*.3,k*.16,k*.14,0,0,A)}
+  else if(t<4){const u=Math.cos(A),v=Math.sin(A);for(let i=0;i<6;i++){const e=i/5;s.add('lo',i%2?'#d99a6a':'#f7e3c6',x+u*(e*k*1.5-k*.6),y+k*.42*(1-e*.75),z+v*(e*k*1.5-k*.6),k*.52*(1-e*.82),k*.5*(1-e*.82),k*.52*(1-e*.82))}s.add('lo','#f4a58e',x-u*k*.75,y+k*.25,z-v*k*.75,k*.3,k*.2,k*.36,0,0,-A)}
+  else{for(const e of[-1,1])s.add('fan',c,x+Math.cos(A)*e*k*.2,y+.02,z-Math.sin(A)*e*k*.2,k*.9,k*.6,k*.9,0,e*.35,A+e*.9);s.add('lo','#fffdf6',x,y+k*.32,z,k*.17)}}
+const beachAt=(x,z)=>inW(x,z)&&rimD(x,z)<16&&GS[col(x,z)]===1&&(y=>y>=WATER&&y<=WATER+1&&W[idx(x,y,z)]===B.sand)(topOf(x,z));
 function wetBuild(a,c){
   const X=a*16,Z=c*16,m=new Pond,s=new Plain,o={o:[],pads:[]},out=!inW(X,Z);
   if(out){ // Meeresgrund: sanfte Dünen aus Sand, nach draußen immer tiefer
     const b=s.p.length/3,e=.6;for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){const x=X+i*2,z=Z+j*2,y=seaY(x,z),n=new THREE.Vector3(seaY(x-e,z)-seaY(x+e,z),2*e,seaY(x,z-e)-seaY(x,z+e)).normalize(),l=.86+.14*noise(x,z,5,152)-.012*(WTOP-y);s.p.push(x,y,z);s.n.push(n.x,n.y,n.z);s.c.push(.93*l,.84*l,.64*l);s.u.push(0,0);s.lit.push(1,0,0,0);s.rn.push(0)}
     for(let j=0;j<8;j++)for(let i=0;i<8;i++){const q=b+j*9+i;s.i.push(q,q+9,q+1,q+1,q+9,q+10)}}
   for(let z=Z;z<Z+16;z++)for(let x=X;x<X+16;x++){const D=wetD(x,z);if(!D)continue;const r=hash(x,z,153),r2=hash(z,x,154),r3=hash(x,z,155),px=x+.2+.6*r2,pz=z+.2+.6*r3,ph=r*20,sea=isSea(x,z),y=WTOP-D,edge=!out&&[[1,0],[-1,0],[0,1],[0,-1]].find(([A,C])=>!wetD(x+A,z+C));
-    const rock=(R,cs,n=3)=>{for(let i=0;i<n;i++){const q=hash(x+i*7,z,156),A=i*2.1+r*6,k=R*(i?.35+.35*q:1);s.add('lo',cs[i%cs.length],px+(i?Math.cos(A)*R*.95:0),y+k*.28,pz+(i?Math.sin(A)*R*.95:0),k*(.9+.3*q),k*(.62+.3*r3),k*(.85+.3*r2),q*.4,.3*r2,A)}};
+    const shal=sea&&D<2.4;const rock=(R,cs,n=3)=>{for(let i=0;i<n;i++){const q=hash(x+i*7,z,156),A=i*2.1+r*6,k=R*(i?.35+.35*q:1);s.add('lo',cs[i%cs.length],px+(i?Math.cos(A)*R*.95:0),y+k*.28,pz+(i?Math.sin(A)*R*.95:0),k*(.9+.3*q),k*(.62+.3*r3),k*(.85+.3*r2),q*.4,.3*r2,A)}};
     if(!sea){ // Süßwasser: Schilf und Kiesel am Rand, Algen am Grund, Seerosen
       const g=noise(x,z,4,157);
       if(edge&&r<.2+g*.35){const n=3+(r2*4|0);for(let i=0;i<n;i++){const A=i*2.4+r*9,h=D+.55+.75*hash(i,x,z),u=x+.5+edge[0]*.3+Math.cos(A)*.2,v=z+.5+edge[1]*.3+Math.sin(A)*.2;m.blade(['#5a9a3e','#74b04a','#8bbf55'][i%3],u,y,v,h,.035,A,.07,ph+i,.1);
@@ -86,13 +102,18 @@ function wetBuild(a,c){
       if(D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<.72){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
     else{ // Meer: Felsen, Seegraswiesen, Tang, Korallen, Seesterne und Muscheln
       const g=noise(x,z,7,160),big=hash(x*3,z*5,161);
-      if(big<(out?.022:.03)){rock((out?.55+.75*r2:.4+.4*r2)*(D>4?1.35:1),['#7f868c','#94938c','#6d7a76'],4);if(D<9)for(let i=0;i<3;i++)m.blade('#4c8f4a',px+Math.cos(i*2.1)*.5,y+.3,pz+Math.sin(i*2.1)*.5,.5+.3*r,.05,i*2,.14,ph+i,.2)}
-      else if(g>.52&&r<.55&&D<9){const n=3+(r3*4|0),c=['#4f9c56','#79b65a','#3b8a5e'];for(let i=0;i<n;i++){const A=i*2.4+r*9;m.blade(c[i%3],px+Math.cos(A)*.22,y,pz+Math.sin(A)*.22,Math.min(D-.2,.45+.6*hash(x,i,z)),.035,A,.17,ph+i*.3,.15)}}
+      if(big<(shal?.009:.022)){rock((out?.55+.75*r2:.4+.4*r2)*(D>4?1.35:1),['#7f868c','#94938c','#6d7a76'],4);if(D<9)for(let i=0;i<3;i++)m.blade('#4c8f4a',px+Math.cos(i*2.1)*.5,y+.3,pz+Math.sin(i*2.1)*.5,.5+.3*r,.05,i*2,.14,ph+i,.2)}
+      else if(g>.52&&r<(shal?.16:.55)&&D<9){const n=3+(r3*4|0),c=['#4f9c56','#79b65a','#3b8a5e'];for(let i=0;i<n;i++){const A=i*2.4+r*9;m.blade(c[i%3],px+Math.cos(A)*.22,y,pz+Math.sin(A)*.22,Math.min(D-.2,.45+.6*hash(x,i,z)),.035,A,.17,ph+i*.3,.15)}}
       else if(D>2.6&&g<.34&&r<.3){for(let i=0;i<3;i++)m.blade(['#6f7f33','#8c8f3a','#566e35'][i],px+i*.14-.14,y,pz+Math.sin(i*2)*.16,Math.min(D-.35,1.6+3*hash(x,i,z)),.085,i*1.3+r*6,.5,ph+i*.5,.05)}
       else if(D>1.4&&D<8&&r<.035){const c=['#ff7f6a','#ff9fc0','#ffb347','#b98cf0'][r2*4|0];for(let i=0;i<6;i++){const A=i*1.05+r2*5,L=.3+.3*hash(i,x,z);s.add('taper',c,px+Math.cos(A)*.14,y+L*.5,pz+Math.sin(A)*.14,.05,L,.05,Math.sin(A)*.45,-Math.cos(A)*.45);s.add('lo','#fff1ea',px+Math.cos(A)*(.14+L*.2),y+L*.98,pz+Math.sin(A)*(.14+L*.2),.05)}}
       else if(r>.985)for(let i=0;i<5;i++){const A=i*1.2566+r2*6;s.add('lo',r3<.5?'#f08a4a':'#e8606a',px+Math.cos(A)*.1,y+.04,pz+Math.sin(A)*.1,.11,.035,.045,0,0,-A)}
-      else if(r>.965){s.add('lo','#fbeedd',px,y+.03,pz,.09,.04,.075,0,0,r2*6);s.add('lo','#eab9a4',px+.02,y+.045,pz,.055,.035,.045,0,0,r2*6)}
-      else if(r>.93)rock(.12+.14*r2,['#a7a49a','#8c9296'],2)}}
+      else if(r>.93)shell(s,px,y+.01,pz,r2,r3);
+      else if(r>.9)rock(.12+.14*r2,['#a7a49a','#8c9296'],2)}}
+  // Strandgut im Sand: Muscheln, ab und zu ein Seestern oder ein Stück Treibholz
+  if(!out)for(let z=Z;z<Z+16;z++)for(let x=X;x<X+16;x++){if(!beachAt(x,z))continue;const r=hash(x,z,172);if(r>.13)continue;const y=topOf(x,z)+1,r2=hash(z,x,173),r3=hash(x,z,174),px=x+.2+.6*r2,pz=z+.2+.6*r3;if(at(x,y,z)||wetD(x,z))continue;
+    if(r<.085)shell(s,px,y,pz,r2,r3);else if(r<.1)for(let i=0;i<5;i++){const A=i*1.2566+r2*6;s.add('lo',r3<.5?'#f08a4a':'#e8606a',px+Math.cos(A)*.085,y+.025,pz+Math.sin(A)*.085,.1,.032,.04,0,0,-A)}
+    else if(r<.112){const A=r2*6.3,L=.7+.6*r3;s.add('taper','#b9a48a',px,y+.06,pz,.075,L,.075,1.5708,A);s.add('taper','#a8947b',px+Math.cos(A*2)*.1,y+.12,pz+Math.sin(A*2)*.1,.035,L*.35,.035,.9,A+.8)}
+    else s.add('lo','#a7a49a',px,y+.04,pz,.12,.07,.1,0,0,r2*6)}
   for(const[g,mt]of[[s,matP],[m,matSway]])if(g.p.length){const q=new THREE.Mesh(g.geo(),mt);q.receiveShadow=mt===matP;scene.add(q);o.o.push(q)}
   return o}
 let wetT=0;
@@ -159,6 +180,43 @@ function frogTick(dt,t,near){
       if(a.t>a.w&&d>3.2){const s=frogS.filter(s=>Math.hypot(s[0]-a.x,s[2]-a.z)<1.7&&!frogUsed(a,s)).sort((p,q)=>Math.hypot(p[0]-a.x,p[2]-a.z)-Math.hypot(q[0]-a.x,q[2]-a.z))[0];if(s){a.next=!!s[3];frogHop(a,s[0],s[1],s[2],false);wripple(a.x,a.z,.8)}}}
     m.position.set(a.x,y,a.z);m.rotation.set(rx,a.yaw,0);m.L.position.z=-leg*.09;m.L.rotation.x=leg*.55;m.L.scale.set(1,1,1+leg*.9);const q=.95+.3*hash(i,7);m.scale.set(q*sq,q*(2-sq),q)})}
 
+/* ---------- Krebse am Strand und im flachen Meer ---------- */
+const crabs=[],CRABN=7;let crabT=0,crabS=[];
+function newCrab(k){const[c,d]=[['#e2532f','#ff9a6b'],['#d9713a','#ffc08a'],['#c8443f','#ff8f7a']][k%3],b=new Plain,L=[new Plain,new Plain],C=[new Plain,new Plain];
+  b.add('ball',c,0,.1,0,.17,.075,.115);b.add('ball',d,0,.075,.015,.15,.055,.1);for(const[x,z]of[[-.07,-.02],[.06,-.04],[0,.04]])b.add('lo',d,x,.168-Math.abs(x)*.12,z,.02,.01,.02);
+  for(const e of[-1,1]){b.add('cyl',c,e*.05,.19,.085,.011,.07,.011);b.add('lo','#ffffff',e*.05,.235,.088,.027);b.add('lo','#1a1512',e*.05,.24,.108,.015);
+    const l=L[e<0?0:1];for(let i=0;i<4;i++){const z=-.085+i*.05,o=i%2*.02;l.add('cyl',c,e*(.2+o),.1,z,.014,.13,.014,0,e*1.15);l.add('taper',d,e*(.285+o),.05,z-.01+i*.007,.013,.12,.013,0,e*.42)}
+    const q=C[e<0?0:1];q.add('cyl',c,e*.035,0,.05,.022,.12,.022,1.2,-e*.5);q.add('ball',c,e*.075,.03,.13,.052,.04,.07);q.add('cone',c,e*.05,.045,.215,.027,.1,.022,1.45,0);q.add('cone',d,e*.1,.03,.2,.018,.08,.018,1.45,e*.25)}
+  const M=o=>{const m=new THREE.Mesh(o.geo(),matP);m.castShadow=true;return m},g=grp(M(b),...L.map(M),...C.map(M));g.L=g.children.slice(1,3);g.C=g.children.slice(3);g.C.forEach((m,i)=>m.position.set(i?.13:-.13,.1,.07));g.rotation.order='YXZ';g.visible=false;scene.add(g);return{m:g,on:false,x:0,y:0,z:0,yaw:0,dir:1,t:0,w:0,go:0,up:0,i:Math.random()*9,z0:.8+.45*hash(k,9)}}
+// Boden unter dem Krebs: Strand oder flacher Meeresgrund, sonst null
+function crabY(x,z){const X=Math.floor(x),Z=Math.floor(z);if(!inW(X,Z))return seaY(x,z)>4.4?seaY(x,z):null;if(beachAt(X,Z)&&!at(X,topOf(X,Z)+1,Z))return topOf(X,Z)+1;const D=isSea(X,Z)?wetD(X,Z):0;return D&&D<3?WTOP-D:null}
+function crabTick(dt,near){
+  const sea=near&&Math.max(-rimD(F.x,F.z),0)<9&&rimD(F.x,F.z)<30;if(!crabs.length){if(!sea)return;for(let i=0;i<CRABN;i++)crabs.push(newCrab(i))}
+  for(const a of crabs){const m=a.m;let d=Math.hypot(a.x-F.x,a.z-F.z);if(a.on&&(!sea||d>22))a.on=m.visible=false;
+    if(!a.on){if(!sea||Math.random()>.06)continue;for(let n=0;n<8;n++){const w=Math.random()*6.3,r=(a.new?7:3)+Math.random()*9,x=F.x+Math.sin(w)*r,z=F.z+Math.cos(w)*r,y=crabY(x,z);if(y==null||y<WATER&&Math.random()<.6)continue;Object.assign(a,{x,y,z,on:true,new:true,yaw:Math.random()*6.3,go:0,w:Math.random()*2,t:0});m.visible=true;break}if(!a.on)continue;d=99}
+    a.i+=dt;a.t+=dt;const fear=d<2.6&&Math.abs(F.y-a.y)<3;
+    if(fear&&!a.run){a.run=true;a.up=1;a.w=.35;a.go=0;a.t=0;a.yaw=Math.atan2(F.x-a.x,F.z-a.z)}if(d>5)a.run=false;   // erst droht er mit den Scheren, dann flitzt er weg
+    if(a.t>a.w){a.t=0;if(a.go&&!a.run){a.go=0;a.w=1+Math.random()*3.5;a.up=Math.random()<.35?1:0}else{a.go=a.run?2.3:.55+Math.random()*.4;a.w=a.run?.9:.7+Math.random()*1.6;a.up=0;
+        const s=Math.cos(a.yaw)*(a.x-F.x)-Math.sin(a.yaw)*(a.z-F.z);if(a.run){a.yaw=Math.atan2(F.x-a.x,F.z-a.z)+1.5708+(Math.random()-.5)*.7;a.dir=1}else{a.yaw+=(Math.random()-.5)*1.6;a.dir=Math.random()<.5?-1:1}}}
+    if(a.go){const x=a.x+Math.cos(a.yaw)*a.dir*a.go*dt,z=a.z-Math.sin(a.yaw)*a.dir*a.go*dt,y=crabY(x,z);if(y!=null&&Math.abs(y-a.y)<1.6){a.x=x;a.z=z;if(Math.abs(y-a.y)>.3&&y<WTOP!==a.y<WTOP)wripple(x,z,.5);a.g=y}else{a.dir*=-1;a.yaw+=.5}}else a.g=crabY(a.x,a.z);
+    if(a.g==null){a.on=m.visible=false;continue}a.y+=(a.g-a.y)*Math.min(1,dt*12);
+    const s=a.i*(a.go?14+a.go*5:0),q=a.go?1:0;m.L.forEach((l,i)=>{l.rotation.z=Math.sin(s+i*3.14)*.16*q;l.rotation.y=Math.cos(s+i*3.14)*.2*q});a.u=(a.u||0)+((a.up?1:0)-(a.u||0))*Math.min(1,dt*9);m.C.forEach((c,i)=>{c.rotation.x=-a.u*1.1+Math.sin(a.i*(a.u>.5?8:1.8)+i*2)*.09;c.rotation.y=(i?1:-1)*(.12+a.u*.35)});
+    m.position.set(a.x,a.y+Math.abs(Math.sin(s))*.012*q,a.z);m.rotation.set(0,a.yaw,0);m.scale.setScalar(a.z0*1.15)}}
+
+/* ---------- Quallen: schweben im tieferen Meer und leuchten nachts ein wenig ---------- */
+const jellies=[],JELN=8,JELC=[['#ff9fd0','#ffd6ec'],['#a9a0ff','#dcd6ff'],['#7fd8ff','#d2f3ff'],['#ffb894','#ffe4d2']];
+const jelBell=(()=>{const n=20,p=[],i=[],P=[[.0,1],[.38,.93],[.7,.72],[.92,.4],[1,.06],[.94,-.12]];P.forEach(([r,y],j)=>{for(let k=0;k<=n;k++){const a=k/n*6.2832,w=j===5?Math.abs(Math.sin(a*5))*.16:0;p.push(Math.cos(a)*r,y-w,Math.sin(a)*r);if(j&&k){const b=j*(n+1)+k;i.push(b-n-2,b-1,b,b-n-2,b,b-n-1)}}});const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(i);g.computeVertexNormals();return g})();
+function newJelly(k){const[c,d]=JELC[k%4],mt=(c,o)=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.25,transparent:true,opacity:o,side:THREE.DoubleSide}),b=new THREE.Mesh(jelBell,mt(c,.62)),n=new THREE.Mesh(jelBell,mt(d,.85)),t=new Pond;n.scale.set(.55,.6,.55);n.position.y=.12;
+  for(let i=0;i<10;i++){const a=i*.628;t.blade(i%2?c:d,Math.cos(a)*.78,0,Math.sin(a)*.78,-1.9-.9*hash(i,k),.035,a,.3,i*.7+k,.02)}for(let i=0;i<4;i++){const a=i*1.571+.4;t.blade(d,Math.cos(a)*.22,.1,Math.sin(a)*.22,-1.5-.3*hash(k,i),.13,a+.8,.2,i+k,.05)}
+  const T_=new THREE.Mesh(t.geo(),matSway),g=grp(T_,n,b);b.renderOrder=-2;n.renderOrder=-3;g.b=b;g.n=n;g.T=T_;g.visible=false;scene.add(g);return{m:g,on:false,x:0,y:0,z:0,i:Math.random()*9,yaw:Math.random()*6,z0:.2+.16*hash(k,11)}}
+function jellyTick(dt,near){const sea=near&&rimD(F.x,F.z)<22;if(!jellies.length){if(!sea)return;for(let i=0;i<JELN;i++)jellies.push(newJelly(i))}
+  jellies.forEach((a,k)=>{const m=a.m;if(a.on&&(!sea||Math.hypot(a.x-F.x,a.z-F.z)>27))a.on=m.visible=false;
+    if(!a.on){if(!sea||Math.random()>.08)return;for(let n=0;n<8;n++){const w=Math.random()*6.3,r=4+Math.random()*16,x=F.x+Math.sin(w)*r,z=F.z+Math.cos(w)*r,D=wetF(x,z);if(D<2.3||!isSea(Math.floor(x),Math.floor(z)))continue;Object.assign(a,{x,z,y:WTOP-.4-Math.random()*Math.min(1.1,D-1.7),on:true});m.visible=true;break}if(!a.on)return}
+    a.i+=dt;const p=(a.i*.42)%1,s=p<.32?Math.sin(p/.32*Math.PI):0,v=p<.45?.34:.06;   // zusammenziehen, dann gleiten
+    a.yaw+=Math.sin(a.i*.21+k)*dt*.3;const x=a.x+Math.sin(a.yaw)*v*dt*.8+.05*dt,z=a.z+Math.cos(a.yaw)*v*dt*.8,D=wetF(x,z);if(D>1.9&&isSea(Math.floor(x),Math.floor(z))){a.x=x;a.z=z}else a.yaw+=dt*2;
+    a.y+=((p<.45?.2:-.13)+Math.sin(a.i*.13+k)*.05)*dt;a.y=Math.min(WTOP-.42,Math.max(WTOP-Math.max(1,Math.min(1.9,wetF(a.x,a.z)-.95)),a.y));
+    m.position.set(a.x,a.y,a.z);m.rotation.set(Math.cos(a.yaw)*.22,a.yaw*.3,-Math.sin(a.yaw)*.22);const q=a.z0;m.scale.setScalar(q);m.b.scale.set(1-.24*s,1+.22*s,1-.24*s);m.T.scale.set(1-.2*s,1+.06*s,1-.2*s);m.b.material.emissiveIntensity=m.n.material.emissiveIntensity=.42+.4*(1-sky.day)})}
+
 const diveC=new THREE.Color('#2a8fb0');let wwT=0,seaTold=false;
 function waterTick(dt,t){
   WU.uT.value+=dt;if(WU.uT.value>4000){WU.uT.value=0;WU.uRip.value.forEach(v=>v.z=-99)}
@@ -166,7 +224,7 @@ function waterTick(dt,t){
   // Kopf unter Wasser: blau und trüb
   if(fp&&!deep&&F.eye<WTOP&&wetF(F.x,F.z)>.5){scene.fog.color.copy(diveC).multiplyScalar(.25+.75*sky.day);scene.fog.near=.5;scene.fog.far=20;scene.background.copy(scene.fog.color);skyG.visible=false}
   WU.uSun.value.copy(sky.dir);WU.uSunC.value.copy(sun.color).multiplyScalar(Math.min(1,sun.intensity*1.6));WU.uTop.value.copy(skyU.top.value);WU.uHor.value.copy(skyU.hor.value);WU.uLit.value.copy(colB).multiplyScalar(1-.3*sm(.3,1,sky.cloud));WU.uFog.value.copy(scene.fog.color);WU.uFar.value.set(scene.fog.near,scene.fog.far);WU.uRain.value=sky.wet;
-  const near=fp&&!deep&&!deco;wfTick(dt,near);frogTick(dt,t,near);
+  const near=fp&&!deep&&!deco;wfTick(dt,near);frogTick(dt,t,near);crabTick(dt,near);jellyTick(dt,near);
   if(near&&F.wet&&(wwT-=dt)<0){const go=Math.hypot(stick.x,stick.y)>.1||keys.size;wwT=go?.34:1.6;wripple(F.x,F.z,go?1:.5)}
   if(sky.wet>.2&&near&&Math.random()<dt*9){const x=F.x+(Math.random()-.5)*12,z=F.z+(Math.random()-.5)*12;if(wetF(x,z))wripple(x,z,.4)}
   if(!seaTold&&Math.max(-OFF-F.x,F.x-N+OFF,-OFF-F.z,F.z-N+OFF)>SEAW-1){seaTold=true;tip('Weiter draußen ist das Meer noch unerforscht.')}}
