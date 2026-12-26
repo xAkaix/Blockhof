@@ -70,6 +70,7 @@ const CRAFT = [
   {c:'Werkzeug',t:'pick',v:3,n:'Eisenspitzhacke',i:{plank:6,iron:6},l:8,w:1,d:'Baut alles blitzschnell ab'},
   {c:'Werkzeug',t:'rope',v:1,n:'Seil',i:{fibre:5},l:1,w:1,d:'Zum Tiere fangen. Hanffasern gibt es von Vogelhanf im Wald.'},
   {c:'Werkzeug',t:'shears',v:1,n:'Schere',i:{iron:2,plank:1},l:4,w:1,d:'Zum Scheren, wenn die Wolle deiner Schafe dick genug ist'},
+  {c:'Werkzeug',t:'helm',v:1,n:'Grubenhelm',i:{iron:4,glass:2,coal:2},l:6,w:1,d:'Die Lampe macht unter der Erde und nachts Licht um dich herum'},
   {c:'Werkzeug',t:'dshovel',v:1,n:'Diamantschaufel',i:{diamond:3,iron:2,plank:4},l:15,w:1,d:'Löst Bienenstöcke vom Baum. Diamanten gibt es nur tief unter der Erde.'},
   {c:'Blöcke',o:'gate',q:1,i:{plank:4},l:1,w:1} ];
 

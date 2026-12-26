@@ -93,7 +93,7 @@ const got=g=>S.book[g[0]]||0, done_=g=>got(g)<3&&goalV(g)>=g[4][got(g)], ready=g
 /* ---------- Belohnungen für gesammelte Sterne ---------- */
 const HATS={straw:'Strohhut',wreath:'Blumenkranz',chef:'Kochmütze',miner:'Grubenhelm',crown:'Krone',wizard:'Zauberhut',gold:'Goldener Strohhut'};
 const REWARDS=[ {s:5,hat:'wreath'}, {s:12,o:'gnome',n:2}, {s:20,hat:'chef'}, {s:30,can:1,ic:'can2',t:'Goldene Gießkanne',d:'Gießt 3 × 3 Felder auf einmal und spart 50 % der Zeit'},
-  {s:45,o:'sun',n:6}, {s:60,hat:'miner'}, {s:80,o:'goldhen',n:1}, {s:105,hat:'crown'}, {s:135,hat:'wizard'}, {s:STARMAX,hat:'gold',c:5000} ];
+  {s:45,o:'sun',n:6}, {s:60,o:'lampK',n:12}, {s:80,o:'goldhen',n:1}, {s:105,hat:'crown'}, {s:135,hat:'wizard'}, {s:STARMAX,hat:'gold',c:5000} ];
 const rewN=r=>r.hat?HATS[r.hat]:r.o?`${r.n>1?r.n+' × ':''}${ITEMS[r.o].n}`:r.t, rewI=r=>r.hat?'hat_'+r.hat:r.o||r.ic;
 const rewReady=()=>REWARDS.filter(r=>!S.rew[r.s]&&starN()>=r.s);
 
@@ -208,9 +208,10 @@ function bookSheet(){
   if(bTab==='proj')h=`<p>Sammle Material und gib es nach und nach ab. Am Ende bekommst du das Bauwerk für deinen Hof.</p>`+PROJ.map(p=>{
     const o=S.proj[p.k]||{s:0,g:{}},st=p.st[o.s],lock=p.l>S.lvl;
     return`<div class="order proj ${lock?'lock':''}"><div class="rh">${img(p.k)}<div><b>${ITEMS[p.k].n}</b><small>${p.d}</small></div></div>${lock?lockTag(p.l):st?`<small><b>Etappe ${o.s+1} von 3: ${st[0]}</b></small><div class="need">${Object.entries(st[1]).map(([k,n])=>`<span class="${(o.g[k]||0)>=n?'':'no'}">${img(k)}${o.g[k]||0}/${n}</span>`).join('')}</div>${btn('give',p.k,'Material abgeben',!Object.entries(st[1]).some(([k,n])=>have(k)&&(o.g[k]||0)<n),'big')}`:`<small><b>${have(p.k)?'Fertig! Stell es mit „Bauen“ auf.':'Fertig und aufgestellt.'}</b></small>`}</div>`}).join('');
-  if(bTab==='rew')h=`<p>Du hast ${S_} von ${STARMAX} Sternen. Für viele Sterne gibt es Dinge, die man sonst nirgends bekommt.</p>`
-    +(REWARDS.some(r=>r.hat&&S.rew[r.s])?`<div class="row">${img('hat_straw')}<div><b>Strohhut</b><small>Dein erster Hut</small></div>${btn('hat','straw',(S.hat||'straw')==='straw'?'Trägst du':'Aufsetzen',(S.hat||'straw')==='straw','alt')}</div>`:'')
-    +REWARDS.map(r=>{const has=S.rew[r.s],ok=S_>=r.s,on=S.hat===r.hat;return`<div class="row ${ok?'':'lock'}">${img(rewI(r))}<div><b>${rewN(r)}</b><small>${has?r.o?'Gibt es jetzt auch im Laden':r.hat?'Hut für deine Figur':r.d:`${r.d||(r.hat?'Hut für deine Figur':'Besondere Deko')}${r.c?`, dazu ${nf(r.c)} Münzen`:''}. Bei ${r.s} Sternen`}</small></div>${!ok?'':!has?btn('rew',r.s,'Holen'):r.hat?btn('hat',r.hat,on?'Trägst du':'Aufsetzen',on,'alt'):''}</div>`}).join('')
+  if(bTab==='rew')h=`<p>Du hast ${S_} von ${STARMAX} Sternen. Für viele Sterne gibt es ganz besondere Dinge.</p>`
+    +(REWARDS.some(r=>r.hat&&S.rew[r.s])||S.tools.helm?`<div class="row">${img('hat_straw')}<div><b>Strohhut</b><small>Dein erster Hut</small></div>${btn('hat','straw',(S.hat||'straw')==='straw'?'Trägst du':'Aufsetzen',(S.hat||'straw')==='straw','alt')}</div>`:'')
+    +(S.tools.helm?`<div class="row">${img('helm')}<div><b>Grubenhelm</b><small>Macht Licht im Dunkeln</small></div>${btn('hat','miner',S.hat==='miner'?'Trägst du':'Aufsetzen',S.hat==='miner','alt')}</div>`:'')
+    +REWARDS.map(r=>{const has=S.rew[r.s],ok=S_>=r.s,on=S.hat===r.hat;return`<div class="row ${ok?'':'lock'}">${img(rewI(r))}<div><b>${rewN(r)}</b><small>${has?r.o?SHOP.some(q=>q.r===r.s)?'Gibt es jetzt auch im Laden':'Schon abgeholt':r.hat?'Hut für deine Figur':r.d:`${r.d||(r.hat?'Hut für deine Figur':'Besondere Deko')}${r.c?`, dazu ${nf(r.c)} Münzen`:''}. Bei ${r.s} Sternen`}</small></div>${!ok?'':!has?btn('rew',r.s,'Holen'):r.hat?btn('hat',r.hat,on?'Trägst du':'Aufsetzen',on,'alt'):''}</div>`}).join('')
     +(S.master.cape?`<div class="row">${img('cape')}<div><b>Königsmantel</b><small>Für die größten Bauern der Welt</small></div>${btn('cape','',S.master.cape===1?'Ablegen':'Anziehen',0,'alt')}</div>`:'')
     +`<h3>Ab Level 25</h3><p>Die besten Belohnungen gibt es für Meisteraufgaben, zum Beispiel einen Hofhund oder eine goldene Axt. Du findest sie unter „Kapitel“.</p>`;
   const dot={tag:dayReady().length||(S.day.l.every(q=>q.c)&&!S.day.x)||(qn()&&qp()>=qn().n),kap:GOALS.some(ready)||MASTER.some(mReady),rew:rewReady().length};
@@ -224,7 +225,7 @@ function bookAct(d,v){
   if(d==='all'){let c=0,x=0;for(const g of GOALS)while(ready(g)){const p=PAY(g,got(g));S.book[g[0]]=got(g)+1;c+=p[0];x+=p[1]}return gain(c,x)}
   if(d==='day'){const q=S.day.l[v];if(!q||q.c||dayV(q)<q.n)return;q.c=1;stat('tag');return gain(...dayPay())}
   if(d==='bonus'){if(S.day.x||!S.day.l.every(q=>q.c))return;S.day.x=1;const[k,n]=[['crystal',2],['lampK',3],['roseY',4],['iron',5],['glass',16],['roseP',4]][Math.random()*6|0],c=100+20*S.lvl;give(k,n);gain(c,0);return tip(`Tagesbonus: ${c} Münzen und ${n} × ${ITEMS[k].n}`)}
-  if(d==='rew'){const r=REWARDS.find(r=>r.s==v);if(!r||S.rew[v]||starN()<r.s)return;S.rew[v]=1;if(r.o)give(r.o,r.n);if(r.can){S.tools.can=2;if(!S.stats['tool:can'])stat('tool:can')}if(r.hat){S.hat=r.hat;setHat()}gain(r.c||0,0);snd('level');return tip(`${rewN(r)}: gehört jetzt dir!`)}
+  if(d==='rew'){const r=REWARDS.find(r=>r.s==v);if(!r||S.rew[v]||starN()<r.s)return;S.rew[v]=r.s===60?2:1;if(r.o)give(r.o,r.n);if(r.can){S.tools.can=2;if(!S.stats['tool:can'])stat('tool:can')}if(r.hat){S.hat=r.hat;setHat()}gain(r.c||0,0);snd('level');return tip(`${rewN(r)}: gehört jetzt dir!`)}
   if(d==='master'){const m=MASTER.find(m=>m.k===v);if(!m||!mReady(m))return;S.master[v]=1;if(m.give)give(...m.give);setHat();while(S.orders.length<orderMax())S.orders.push(newOrder());gain(...mPay(m));snd('level');return tip(`${m.rn}: gehört jetzt dir!`)}
   if(d==='cape'){S.master.cape=S.master.cape===1?2:1;setHat();save();return bookSheet()}
   if(d==='hat'){S.hat=v;setHat();save();return bookSheet()}
@@ -242,7 +243,7 @@ const HAT={
   wizard:()=>[cyl('#5a4a9e',0,1.48,0,.52,.045,.52),cone('#6f5cc0',0,1.86,-.03,.34,.8,.34,-.08),cyl('#ffcf4a',0,1.54,0,.335,.07,.335),ball('#ffe07a',0,2.27,-.06,.06),...[[.15,1.75,.2],[-.13,1.92,.13],[.02,1.66,.3]].map(([x,y,z])=>ball('#ffe07a',x,y,z,.045))],
   gold:()=>[cyl('#ffcf3a',0,1.47,0,.56,.055,.56),ball('#ffe27a',0,1.5,0,.33,.27,.33),cyl('#ffffff',0,1.54,0,.337,.07,.337),ball('#fff4b8',.2,1.62,.2,.05),ball('#e8485a',0,1.55,.33,.06)] };
 const strawHat=me.head.children.slice(-3);let hatG=null;
-function setHat(){if(hatG)me.head.remove(hatG);hatG=null;const h=HAT[S.hat];strawHat.forEach(o=>o.visible=!h);if(h)me.head.add(hatG=grp(...h()));
+function setHat(){if(hatG)me.head.remove(hatG);hatG=null;const h=HAT[S.hat];strawHat.forEach(o=>o.visible=!h);if(h)me.head.add(hatG=grp(...h()));if(S.hat==='miner'){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:halo.material.map,color:'#ffe9b0',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));o.scale.setScalar(1.5);o.position.set(0,1.58,.45);hatG.add(o);hatG.shine=o}
   if(S.master.cape===1&&!cape){cape=grp(ball('#b8324a',0,.6,-.27,.4,.5,.12,.12),ball('#cc4560',-.14,.58,-.33,.09,.42,.07,.12),ball('#cc4560',.14,.58,-.33,.09,.42,.07,.12),cyl('#ffcf4a',0,.2,-.33,.34,.06,.12),ball('#ffffff',0,1,-.1,.33,.09,.24),ball('#ffcf4a',0,.96,.2,.07,.07,.04));for(const e of[-1,1])cape.add(ball('#ffffff',e*.24,.97,.05,.1,.08,.14),ball('#4a3226',e*.27,1.03,.1,.02));me.add(cape)}
   if(cape)cape.visible=S.master.cape===1}
 let cape=null;
