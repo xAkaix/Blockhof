@@ -237,7 +237,7 @@ function dropOrbs(x,y,z){for(const b in ORB){const d=ORB[b],X=x-d[0],Y=y-d[1],Z=
 function flowerPick1(x,y,z){const b=at(x,y,z),i=idx(x,y,z);set(x,y,z,0);delete S.pl[i];
   if(b===B.hemp){give('fibre',1+(Math.random()*3|0),[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);stat('hanf');if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}
   if(b===B.tuft){const n=Math.random();give('seed',n<.55?1:n<.9?2:3,[x+.5,y+.9,z+.5]);burst(x,y,z,b,5);if(!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);return}   // wilder Weizen
-  const f=Object.keys(ITEMS).find(k=>ITEMS[k].b===b);give(f,1,[x+.5,y+.5,z+.5]);if(BASE[i]===b)stat('pick');else S.stats['get:'+f]--;   // selbst Gepflanztes zählt nicht als Fund
+  const f=Object.keys(ITEMS).find(k=>ITEMS[k].b===b);give(f,1,[x+.5,y+.5,z+.5]);if(b===B.sun&&BASE[i]===b&&!owned(x,z))S.regrow.push([x,y,z,0,now()+600000]);if(BASE[i]===b)stat('pick');else S.stats['get:'+f]--;   // selbst Gepflanztes zählt nicht als Fund
   if(b===B.roseK&&ROSES.includes(i)&&!S.stats['fund:'+i]){S.stats['fund:'+i]=1;addXP(25);snd('level');tip('Eine Schwarze Rose! Ganz selten, pass gut auf sie auf.')}}
 // Setzlinge je gefälltem Baum: 30 % keiner, 35 % einer, 20 % zwei, 11 % drei, 4 % vier
 function saplingDrop(){const r=Math.random();return r<.3?0:r<.65?1:r<.85?2:r<.96?3:4}
@@ -461,7 +461,8 @@ function start(d){
   S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;if(raw?.v>3&&raw.v<9)deeper();S.v=9;if(S.rew[60]===1)S.tools.helm=1;if(S.tools.helm&&S.lamp==null)S.lamp=LAMPT;   // den Grubenhelm gab es früher für 60 Sterne; v 2 bis 8: zwei neue Aufgaben eingeschoben
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];if(v7)hiveMove(S.diff);S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
-  if(!S.trees)S.trees=startTrees();S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
+  if(!S.sunf){S.sunf=1;if(raw?.v)for(const[i,o]of SUNOLD)if(W[i]===B.sun){const[x,y,z]=cellOf(i);if(owned(x,z)||nearBuilt(x,y,z,2,3))W[i]=o}}   // Sonnenblumenfelder kamen später dazu: nicht auf gekauftes Land und nicht in Häuser
+  if(!S.trees)S.trees=startTrees().filter(t=>!inSunF(t.x,t.z,1));S.trees.forEach(growTree);hiveTrees();while(S.orders.length<orderMax())S.orders.push(newOrder());
   if(S.pos&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
   setView(true);if(S.pos){F.yaw=S.pos[3];checkBelow()}

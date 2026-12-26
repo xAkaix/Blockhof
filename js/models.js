@@ -5,6 +5,13 @@ const house=l=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(l.map(p=>new T
 GEO.box=new THREE.BoxGeometry(1,1,1);
 GEO.barn=house([[-2.15,0],[2.15,0],[2.15,2.55],[1.5,3.85],[0,4.6],[-1.5,3.85],[-2.15,2.55]]);
 GEO.coop=house([[-1.15,.45],[1.15,.45],[1.15,1.75],[0,2.65],[-1.15,1.75]]);
+// Sonnenblume aus wenigen Flächen, damit ganze Felder flüssig bleiben: Blattkranz, gewölbte Mitte, Laubblatt, Stiel
+const flat2=(P,T)=>{const p=[],n=[],i=[],k=P.length,a=new THREE.Vector3,b=new THREE.Vector3,c=new THREE.Vector3,N=P.map(()=>new THREE.Vector3);for(const[u,v,w]of T){a.set(...P[u]);b.set(...P[v]).sub(a);c.set(...P[w]).sub(a);b.cross(c);for(const q of[u,v,w])N[q].add(b)}
+  for(const s of[1,-1])P.forEach((q,j)=>{p.push(...q);n.push(...N[j].normalize().toArray().map(v=>v*s))});for(const[u,v,w]of T)i.push(u,v,w,u+k,w+k,v+k);const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setIndex(i);return g};
+GEO.sunP=(()=>{const P=[],T=[],n=14;for(let i=0;i<n;i++){const a=i/n*6.2832,w=.21,o=P.length,at=(r,d,z)=>P.push([Math.cos(a+d)*r,Math.sin(a+d)*r,z]);at(.38,-w,0);at(.38,w,0);at(.74,w*.95,.05);at(1,0,-.04);at(.74,-w*.95,.05);T.push([o,o+4,o+1],[o+1,o+4,o+2],[o+4,o+3,o+2])}const g=flat2(P,T),q=g.attributes.normal;for(let i=0;i<q.count;i++)q.setXYZ(i,0,.8,i<q.count/2?.6:-.6);return g})();   // Normalen nach oben: die Blütenblätter leuchten, als schiene die Sonne hindurch
+GEO.sunD=new THREE.SphereGeometry(1,12,3,0,6.2832,0,1.5708).rotateX(1.5708);
+GEO.leaf=flat2([[0,0,0],[.3,.1,.42],[.3,.1,-.42],[.45,.02,0],[.75,.02,.26],[.75,.02,-.26],[1,-.14,0]],[[0,1,3],[0,3,2],[1,4,3],[3,5,2],[4,6,3],[3,6,5]]);
+GEO.stem=new THREE.CylinderGeometry(.8,1,1,6,1,true);
 const _c=new THREE.Color,_m=new THREE.Matrix4,_q=new THREE.Quaternion,_e=new THREE.Euler,_v=new THREE.Vector3,_s=new THREE.Vector3,_p=new THREE.Vector3;
 class Plain extends Mesh_ {
   // Form k, Farbe, Mitte, Größe, Drehung; Unterseiten werden etwas dunkler gemalt
@@ -54,9 +61,10 @@ function flora(m,b,x,y,z){
     for(let i=0;i<5;i++){const a=i*1.257+r*6;m.add('lo',c1,X+Math.cos(a)*.1,h,Z+Math.sin(a)*.1,.105,.085,.105)}
     for(let i=0;i<3;i++){const a=i*2.094+r*9;m.add('lo',c2,X+Math.cos(a)*.05,h+.055,Z+Math.sin(a)*.05,.08,.085,.08)}
     m.add('lo',c3,X,h+.11,Z,.055,.06,.055);m.glow=gl;m.sky=sk;return}
-  if(b===B.sun){   // Sonnenblume, fast mannshoch
-    m.add('cyl','#5fa646',X,y+.62,Z,.035,1.24,.035);for(const[s,h]of[[0,.35],[2.6,.55],[4.4,.78]])m.add('lo','#6db84a',X+Math.cos(r*6+s)*.17,y+h,Z+Math.sin(r*6+s)*.17,.17,.03,.1,0,.3,-(r*6+s));
-    for(let i=0;i<12;i++){const a=i*.524;m.add('lo',i%2?'#ffcb3d':'#ffb21f',X+Math.cos(a)*.21,y+1.3+Math.sin(a)*.21,Z+.05,.12,.055,.03,0,a)}m.add('ball','#7a4a28',X,y+1.3,Z+.06,.15,.15,.06);m.add('ball','#95602f',X,y+1.3,Z+.1,.09,.09,.04);return}
+  if(b===B.sun){   // Sonnenblume, mannshoch: zwei Kränze Blütenblätter, dunkle Mitte, große Blätter am Stiel. Alle schauen zur Sonne
+    const h=1.42+hash(x,z,8)*.42,R=.37+hash(z,x,8)*.09,ry=(r-.5)*.7,rx=.16+hash(x,z,9)*.2,sx=Math.sin(ry)*Math.cos(rx),sz=Math.cos(ry),A=(d,c,k,s,q,rz=0)=>m.add(k,c,X+sx*d,y+h-Math.sin(rx)*d,Z+sz*d,s,s,q,rx,rz,ry);
+    m.add('stem','#5a9a3e',X,y+h*.5,Z,.04,h,.04);for(let i=0;i<5;i++)m.add('leaf',i%2?'#5fa646':'#70b84e',X,y+.26+i*(h-.6)*.2,Z,.54-i*.05,.46,.52-i*.045,0,0,r*6+i*2.4);
+    A(.03,'#5a9a3e','sunD',-R*.55,-.1);A(.07,'#ffb021','sunP',R*1.06,R);A(.1,'#ffd43c','sunP',R*.94,R,.224);A(.1,'#5b3618','sunD',R*.47,.07);A(.135,'#80522a','sunD',R*.27,.05);return}
   if(b===B.shroom){for(const[a,c,q]of[[0,0,1],[.2,.12,.6]]){m.add('taper','#f6ead2',X+a,y+.13*q,Z+c,.06*q,.28*q,.06*q);m.add('ball','#e0604c',X+a,y+.27*q,Z+c,.17*q,.12*q,.17*q);for(let i=0;i<3;i++)m.add('lo','#fff6e2',X+a+Math.cos(i*2.1)*.09*q,y+.36*q,Z+c+Math.sin(i*2.1)*.09*q,.03*q)}return}
   const c=b===B.flower?'#ee5a4a':b===B.flowerY?'#ffcb3d':'#4f86e8';m.add('cyl','#6db84a',X,y+.2,Z,.025,.42,.025);m.add('lo','#7cc257',X+.1,y+.1,Z,.12,.03,.06,0,.4);
   for(let i=0;i<5;i++)m.add('lo',c,X+Math.cos(i*1.257)*.12,y+.44,Z+Math.sin(i*1.257)*.12,.1,.05,.1);m.add('lo','#fff1c4',X,y+.47,Z,.075,.06,.075);

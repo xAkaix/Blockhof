@@ -72,6 +72,10 @@ function plant(b,x,z,h,sand){
   if(b===4)return r<.24?FLOWERS[hash(x,z,31)*7|0]:r<.32?B.tuft:0;
   if(b===6)return r<.07?B.shroom:r<.14?B.tuft:0; if(b===1||b===8)return r<.02?B.shroom:r<.03?B.flowerB:r<.13?B.tuft:0;
   return r<.018?B.flower:r<.036?B.flowerY:r<.054?B.flowerB:r<.08?R:r<.1?B.tuft:0}
+// Sonnenblumenfelder auf der Sonnenwiese: [Mitte x, z, halbe Breite, halbe Tiefe]. Reihen mit schmalen Wegen dazwischen. SUNOLD: was vorher an der Stelle wuchs
+const SUNF=[[17,-10,9,5],[62,26,6,8],[58,41,6,5],[5,59,8,5],[-10,51,4,4]], SUNOLD=new Map;
+const inSunF=(x,z,q=0)=>SUNF.some(([X,Z,a,c])=>((x-X)/(a+q))**2+((z-Z)/(c+q))**2+(q?0:hash(x,z,61)*.25)<=1);
+const sunRow=(x,z)=>SUNF.some(([X,Z,a,c])=>Math.abs(x-X)<=a&&Math.abs(z-Z)<=c&&((z-Z)%4+4)%4!==2);
 let ROSES=[], RUINS=[], CHESTS=[], HIVES=[], CAVES=[];const CAVE=2-DEEP, CAVER=new Map, HTREE=new Map;   // CAVER: Höhle -> Radius, HTREE: wilder Stock -> sein Baum
 // Diamanten verstecken: im Fels, ringsum zugedeckt. n Stellen je Höhle, immer genau einen Block hinter Wand oder Boden
 const SIX=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
@@ -125,6 +129,8 @@ function generate(){
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
+  SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
+    const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();
 }
 const WOOD=[[.05,5],[.3,3],[.07,4],[0,9],[.045,5],[.06,5],[.12,4],[.012,6],[.17,4]];
@@ -298,7 +304,7 @@ function raycast(o,d,crop,skip){
         const c=ORB[b],v=[x+.5+c[0]*.28-O[0],y+.5+c[1]*.28-O[1],z+.5+c[2]*.28-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<.3)return{x,y,z,b,f:c.map(q=>-q),t:k}}
       else if((!b||HANG.has(b))&&y<H-4&&(tool==='hand'||tool==='mine')&&HANG.size){let k=0;while(k<4&&!at(x,y+k,z))k++;const e=at(x,y+k,z);   // Hängepflanze: rund um ihre Achse treffen
         if(HANG.has(e)){const q=D[0]*D[0]+D[2]*D[2],a=x+.5-O[0],c=z+.5-O[2],u=q>1e-6?(a*D[0]+c*D[2])/q:(y+k+.5-O[1])/D[1],Y=O[1]+D[1]*u;if(u>0&&Math.hypot(O[0]+D[0]*u-x-.5,O[2]+D[2]*u-z-.5)<.28&&Y<y+k+1&&Y>y+k+1-hangLen(x,y+k,z)-.1)return{x,y:y+k,z,b:e,f:[0,-1,0],t:u}}}
-      else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp?.5:MAGF.has(b)?.4:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
+      else if(BLOOM(b)&&(tool==='hand'||tool==='mine')){const v=[x+.3+hash(x,z,3)*.4-O[0],y+(b===B.sun?1.1:b===B.hemp?.55:.38)-O[1],z+.3+hash(z,x,4)*.4-O[2]],k=v[0]*D[0]+v[1]*D[1]+v[2]*D[2];if(Math.hypot(v[0]-D[0]*k,v[1]-D[1]*k,v[2]-D[2]*k)<(b===B.hemp||b===B.sun?.5:MAGF.has(b)?.4:.32))return{x,y:y-1,z,b:at(x,y-1,z),f:[0,1,0],t:k}}
       else if(b&&!free(b)&&!(skip&&wild(b))){const f=[0,0,0];f[ax]=-st[ax];return{x,y,z,b,f,t}}
       const u=see(x,y-1,z),up=upper(x,y,z); if(up&&see(x,y-up,z))return{x,y:y-up,z,b:at(x,y-up,z),f:[0,1,0],t,over:1};
       if((u===B.farm&&crop(idx(x,y-1,z))))return{x,y:y-1,z,b:u,f:[0,1,0],t,over:1};
