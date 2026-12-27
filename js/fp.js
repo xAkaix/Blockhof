@@ -107,7 +107,7 @@ function fpRest(dt,q){
   arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);
 }
 function fpAim(){const c=Math.cos(F.pitch);cam.position.set(F.x,F.eye+Math.sin(F.bob*2)*.03,F.z);cam.lookAt(F.x-Math.sin(F.yaw)*c,cam.position.y+Math.sin(F.pitch),F.z-Math.cos(F.yaw)*c);cam.updateMatrixWorld()}
-function fpAct(px,py){if(BF.in)return;if(tool==='hand'&&(affeTap(px,py)||fahrTap(px,py)||liaTap(px,py)))return;if(LK.o)return;if(ballNow())return throwBall(px,py);
+function fpAct(px,py){if(BF.in)return;if(tool==='build'&&sel.build==='banane'&&have('banane')&&!LK.o)return bananTap(px,py);if(tool==='hand'&&(affeTap(px,py)||fahrTap(px,py)||liaTap(px,py)))return;if(LK.o)return;if(ballNow())return throwBall(px,py);
   if(tool==='hand'||tool==='weapon'){const mob=mobAt(px,py);if(mob)return hitMob(mob)}else if(tool==='mine'){const mob=mobAt(px,py);if(mob?.gift&&mob.w<.5)return wakeGift(mob)}
   // Unter der Erde im Sprung: Der Block kommt immer unter die Füße, egal wohin man tippt
   if(tool==='build'&&below&&!F.ground&&!F.wet&&buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])){F.swing=.01;return}

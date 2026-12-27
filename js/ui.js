@@ -16,7 +16,7 @@ $('#lvl').onclick=()=>skillSheet();$('#coins').onclick=()=>shopSheet();
 const TOOLS=[['hand','hand','Hand'],['mine','pick','Abbauen'],['build','hammer','Bauen'],['weapon','sword','Waffen']], onTool=k=>tool===k||k==='build'&&tool==='field';
 function hotbar(){
   const h=$('#hot'),sc=h.scrollLeft;let l=[];
-  if(tool==='build'){l=Object.keys(ITEMS).filter(k=>ITEMS[k].b&&have(k)>0);if(deco)l.sort((a,b)=>FURN.has(ITEMS[b].b)-FURN.has(ITEMS[a].b));if(l.length&&!l.includes(sel.build)&&!have(sel.build))sel.build=l[0]}
+  if(tool==='build'){l=Object.keys(ITEMS).filter(k=>ITEMS[k].b&&have(k)>0);const b0=l[0];if(fp&&!deco&&have('banane'))l.unshift('banane');else if(sel.build==='banane')sel.build=b0||'plank';if(deco)l.sort((a,b)=>FURN.has(ITEMS[b].b)-FURN.has(ITEMS[a].b));if(l.length&&!l.includes(sel.build)&&!have(sel.build))sel.build=b0||l[0]}
   if(tool==='field')l=['hoe',...(have('seed')||sel.field==='seed'?['seed']:[]),...Object.keys(CROPS).filter(k=>CROPS[k].l<=S.lvl),'sapling'];
   if(tool==='weapon'){weaponNow();l=[...Object.keys(WEAPON),'snowb'].filter(k=>have(k)>0)}
   const html=l.map(k=>`<button data-h="${k}" class="${sel[tool]===k?'on':''}" aria-label="${ITEMS[k]?.n||'Hacke'}">${img(k)}${k==='hoe'?'':`<small>${have(k)}</small>`}${WEAPON[k]?`<s><i style="width:${wearOf(k)/WEAPON[k].uses*100}%"></i></s>`:''}</button>`).join('')||(tool==='build'?'<p>Noch keine Blöcke. Fälle Bäume und stelle Bretter her.</p>':tool==='weapon'?'<p>Du hast noch keine Waffen. Du machst sie an der Werkbank.</p>':'');
@@ -26,7 +26,7 @@ function tools(){if(!fp&&!birdOk())setView(true);eyeShow();if(onTool('build'))ey
 $('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(onTool(b.dataset.t))return;tool=b.dataset.t;tools();toolTip()};
 function toolTip(){
   if(tool!=='weapon'&&!S.stats['seen:'+tool]){S.stats['seen:'+tool]=1;tip({hand:'Antippen: Bäume fällen, ernten, Tiere füttern',mine:'Antippen, um Blöcke abzubauen',build:'Antippen setzt einen Block.',field:'Auf Gras tippen sät. Halten und ziehen sät eine ganze Reihe.'}[tool])}}
-$('#hot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.h;if(k==='make')return handSheet();if(k==='undo')return undoLast(),hotbar();if(k==='field'||k==='blocks'){tool=k==='field'?'field':'build';tools();return toolTip()}sel[tool]=k;hotbar();if(ITEMS[k])tip(ITEMS[k].n)};
+$('#hot').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.h;if(k==='make')return handSheet();if(k==='undo')return undoLast(),hotbar();if(k==='field'||k==='blocks'){tool=k==='field'?'field':'build';tools();return toolTip()}sel[tool]=k;hotbar();if(k==='banane'&&!S.stats.banhand){S.stats.banhand=1;return tip('Du hältst eine Banane. Tippe den Affen an oder leg sie auf den Boden.')}if(ITEMS[k])tip(ITEMS[k].n)};
 function ui(){
   $('#side').innerHTML=[['tasks','book','Aufgaben'],['orders','list','Aufträge'],['homes','house','Häuser'],['store','box','Lager'],['shop','shop','Laden']].map(([a,i,n])=>`<button data-a="${a}">${img(i)}${n}</button>`).join('')+`<button class="s" data-a="turn" aria-label="Kamera drehen">${img('turn')}</button><button class="k" data-a="map" aria-label="Karte">${img('map')}<em>Karte</em></button><button class="s" data-a="menu" aria-label="Menü">${img('gear')}</button>`;
   tools();hud();$('#eye').innerHTML=img('eye');$('#jump').innerHTML=img('jump');

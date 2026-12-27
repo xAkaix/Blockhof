@@ -272,7 +272,7 @@ function finish1(j){
 }
 const occupied=(x,y,z)=>S.sap.some(s=>s.x===x&&s.y===y&&s.z===z)||(at(x,y-1,z)===B.farm&&S.crops[idx(x,y-1,z)]);
 function place(x,y,z,quiet,face){
-  const k=sel.build;let b=ITEMS[k]?.b;
+  const k=sel.build;let b=ITEMS[k]?.b;if(k==='banane')return false;
   if(isOrb(b)){const hue=ORBC[b];   // an der angetippten Fläche festmachen, sonst an der nächsten freien: Boden, Decke, Wand
     const ok=o=>{const d=ORB[o],s=at(x+d[0],y+d[1],z+d[2]);return !free(s)&&!isOrb(s)},l=Object.keys(ORB).map(Number).filter(o=>ORBC[o]===hue);
     const want=face&&l.find(o=>ORB[o].every((q,i)=>q===-face[i]||(!q&&!face[i])));b=want&&ok(want)?want:l.find(ok);
