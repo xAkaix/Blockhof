@@ -21,13 +21,15 @@ function kirschWorld(){KIC.clear();const frei=f=>{for(let z=50;z<124;z++)for(let
       else if(d<1)h=5;else if(d<1.95)h=6;else h=Math.min(h,7+(d-1.95)*.62);if(d<1.95&&!fels.has(c))wasser.add(c)}
     nh.set(c,Math.round(h))}
   const H_=c=>nh.get(c)??GH[c];for(let n=0;n<10;n++){let ch=false;for(const[c,h]of nh){if(fels.has(c)||wasser.has(c))continue;let k=h;for(const d of[1,-1,N,-N])if(!fels.has(c+d))k=Math.min(k,Math.max(7,H_(c+d)+1));if(k<h){nh.set(c,k);ch=true}}if(!ch)break}
+  // festes Ufer vor beiden Brückenenden, damit die ersten Bretter aufliegen
+  if(pagOn)for(let z=BRK-2;z<=BRK+2;z++)for(const x of[-42,-41,-40,-39,-38,-29,-28,-27,-26]){const c=col(x,z);if(nh.has(c)&&(Math.abs(z-BRK)<2||x<-38||x>-29)){nh.set(c,9);wasser.delete(c)}}
   for(const[c,h]of nh){const x=c%N-OFF,z=(c/N|0)-OFF,o=GH[c],u0=W[idx(x,o+1,z)],fl=FLORA.has(u0)?u0:0,f=fels.has(c),na=pagOn&&(recht(x,z,-58,72,-46,84)<1||Math.abs(z-BRK)<3&&x>-48&&x<-26),bq=bamOn?bamQ(x,z):9;
     if(h!==o||f){for(let y=Math.min(o,h)-4;y<=Math.max(o,h)+1;y++){if(y<3)continue;const i=idx(x,y,z),v=W[i];if(y>h){W[i]=y<=WATER?B.water:0;continue}
         W[i]=f&&y>9?(y===h&&hash(x,z,617)<.6&&Math.abs(x+.5-KFALL[0])>2.1?B.grass:B.stone):y===h?(h<7?B.sand:B.grass):y>h-3?(h<7?B.sand:B.dirt):v&&v!==B.dirt&&v!==B.grass&&v!==B.water&&!FLORA.has(v)?v:B.stone}
       GH[c]=h;GS[c]=h<7?1:0;KIC.add(c)}
     // Blumen wachsen in Gruppen, dazwischen bleibt Wiese; im Bambuswald steht Rohr an Rohr
     const i=idx(x,h+1,z);if(h<7||f)continue;if(fl||!W[i])W[i]=0;if(W[i]||na||W[idx(x,h,z)]!==B.grass)continue;const r=hash(x,z,619);if(bq<1&&(bq<.5||r<.75)&&hash(z,x,620)<.6&&Math.abs(x-BAMB[0]-3.5*Math.sin(z*.45))>1.1)W[i]=B.bamb;else if(fl&&bq>1&&noise(x,z,7,621)+r*.25>.56)W[i]=fl}
-  if(pagOn){pagodeBau();for(let x=-38;x<=-29;x++)for(let z=BRK-1;z<=BRK+1;z++){const y=brueckY(x);W[idx(x,y,z)]=B.rotw;for(let k=1;k<4;k++)W[idx(x,y+k,z)]=0}
+  if(pagOn){pagodeBau();for(let x=-38;x<=-29;x++)for(let z=BRK-1;z<=BRK+1;z++){const y=brueckY(x);W[idx(x,y,z)]=B.rotw;if(x<-36||x>-31)for(let k=GH[col(x,z)]+1;k<y;k++)W[idx(x,k,z)]=B.cobble;for(let k=1;k<4;k++)W[idx(x,y+k,z)]=0}
     for(const x of TORE)for(const z of[BRK-3,BRK+3])for(let k=1;k<7;k++)W[idx(x,GH[col(x,z)]+k,z)]=B.knoch}
   if(bachOn)for(const x of TRITT){const z=Math.round(bachL.reduce((b,q)=>Math.abs(q[0]-x-.5)<Math.abs(b[0]-x-.5)?q:b)[1]-.5);for(let k=-3;k<4;k++)if((k&1)===0&&x===-13&&GH[col(x,z+k)]<7&&!kiKeep(x,z+k))for(let y=GH[col(x,z+k)]+1;y<8;y++)W[idx(x,y,z+k)]=B.stone}}
 function pagodeBau(){const[X,Z]=PAG,g=9,f=(r,y0,y1,v)=>{for(let x=X-r;x<=X+r;x++)for(let z=Z-r;z<=Z+r;z++)for(let y=y0;y<=y1;y++){const q=v(x-X,z-Z,y);if(q!=null)W[idx(x,y,z)]=q}};
