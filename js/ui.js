@@ -53,7 +53,7 @@ const bulk=r=>r.c==='Blöcke'||r.c==='Licht';
 function atBench(r=3){const Y=Math.round(fp?F.y:pos.y),X=Math.floor(pos.x),Z=Math.floor(pos.z);for(let y=Math.max(1-DEEP,Y-2);y<=Y+2&&y<H;y++)for(let z=Z-r-1;z<=Z+r+1;z++)for(let x=X-r-1;x<=X+r+1;x++)if(inW(x,z)&&at(x,y,z)===B.bench&&Math.hypot(x+.5-pos.x,z+.5-pos.z)<=r+.5)return true;return false}
 // Zur Werkbank laufen; sobald die Figur dort ist, geht sie auf
 let benchGo=false;
-function useBench(x,z){if(atBench()&&(fp||Math.hypot(x+.5-pos.x,z+.5-pos.z)<=3.5))return craftSheet();if(fp)return tip('Geh näher an die Werkbank heran.');job=null;jobs.length=0;closeSheet();goto(x,z);benchGo=true}
+function useBench(x,z){if(atBench()&&(fp||Math.hypot(x+.5-pos.x,z+.5-pos.z)<=3.5))return craftSheet();if(fp)return tip('Geh näher an die Werkbank heran.');job=null;jobs.length=0;closeSheet();goto(x,z,1);benchGo=true}
 function benchTick(){if(!benchGo)return;if(!$('#shade').hidden||fp)return benchGo=false;const still=!pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.25;if(still||atBench(1)){benchGo=false;if(atBench())craftSheet()}}
 // Alles gibt es nur an der Werkbank. Bretter und die Werkbank selbst gehen überall, unter „Bauen“ (hand)
 const handSheet=()=>craftSheet(true);

@@ -38,10 +38,13 @@ const clouds=grp();{const m=new THREE.MeshBasicMaterial({color:'#fff',fog:false}
 function birdOk(){return!!deco||tool==='build'||tool==='field'||tool==='mine'}
 const builtBy=h=>{const i=idx(h.x,h.y,h.z);return W[i]!==BASE[i]&&!wild(h.b)&&!S.crops[i]};
 function eyeShow(){const e=$('#eye');e.hidden=!!deco||fp&&(below||tool!=='build'&&tool!=='field');if(e.hidden)$('#eyehint').hidden=true}
+function freiPlatz(Y){let best=null;for(let r=0;r<6&&!best;r++)for(let a=-r;a<=r&&!best;a++)for(let c=-r;c<=r&&!best;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=Math.floor(pos.x)+a+.5,z=Math.floor(pos.z)+c+.5,y=standY(x,z,Y);if(y!=null&&!blocked(x,y,z))best=[x,y,z]}return best}
+// Wurde der Figur beim Bauen von oben ein Block auf den Platz gesetzt, rückt sie unbemerkt daneben oder darauf
+function raus(){if(fp||deco)return;const Y=Math.round(pos.gy??pos.y);if(!blocked(pos.x,Y,pos.z))return;const b=freiPlatz(Y);if(!b)return;pos.path=null;pos.x=pos.tx=b[0];pos.z=pos.tz=b[2];pos.y=pos.gy=b[1];pos.lx=null}
 function setView(on){
   if(on===fp||BF.in)return;if(LK.o)liaAus();if(BT.in)bootAus();if(SCH.in)schAus();if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
   if(on){ // freien Platz in der Nähe suchen
-    let best=null;for(let r=0;r<6&&!best;r++)for(let a=-r;a<=r&&!best;a++)for(let c=-r;c<=r&&!best;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=Math.floor(pos.x)+a+.5,z=Math.floor(pos.z)+c+.5,y=standY(x,z,Math.round(pos.y));if(y!=null&&!blocked(x,y,z))best=[x,y,z]}
+    let best=freiPlatz(Math.round(pos.y));
     if(!best){let y=9;while(y<H&&blocked(pos.x,y,pos.z))y++;best=[pos.x,y,pos.z]}
     [F.x,F.y,F.z]=best;F.eye=F.y+1.5;F.vy=0;F.base=Math.floor(F.y+.01);rise=null;F.yaw=C.yaw;F.pitch=-.15;
   }else{C.x=F.x;C.z=F.z;C.y=9;C.yaw=F.yaw;pos.path=null;pos.x=pos.tx=F.x;pos.z=pos.tz=F.z;pos.lx=null;offRoof();C.x=pos.x;C.z=pos.z;if(OPEN!=null){markDoor(OPEN);OPEN=null}}

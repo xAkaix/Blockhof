@@ -108,7 +108,7 @@ function openChest(h){
     // Bei einem Levelaufstieg erst danach zeigen, was in der Truhe lag
     const show=()=>{if(!$('#shade').hidden)return setTimeout(show,250);sheet(dj?'Ein Dschungelschatz!':'Seltene Schatztruhe!',`<p>${dj?'Seit Ewigkeiten hat hier niemand hineingeschaut. Darin lag:':`In der ganzen Welt gibt es nur ${TRUH().length} davon. Darin lag:`}</p><div class="got"><div>${img('coin')}${m} Münzen</div>${l.map(([k,n])=>`<div>${img(k)}${n} ${ITEMS[k].n}</div>`).join('')}</div>${btn('ok','','Einpacken',0,'big')}`,()=>closeSheet(),null)};show();save()};
   if(fp){if(Math.hypot(h.x+.5-F.x,h.z+.5-F.z)>3.2)return tip('Eine Schatztruhe! Geh näher heran.');return go()}
-  if(Math.hypot(h.x+.5-pos.x,h.z+.5-pos.z)<3)return go(); goto(h.x,h.z);tip('Eine Schatztruhe! Tippe sie noch einmal an, wenn du da bist.')}
+  if(Math.hypot(h.x+.5-pos.x,h.z+.5-pos.z)<3)return go(); goto(h.x,h.z,1);tip('Eine Schatztruhe! Tippe sie noch einmal an, wenn du da bist.')}
 // Gefällte Bäume in der Wildnis wachsen nach zehn Minuten nach, aber nie auf eigenem Land und auch nicht so nah, dass die Krone hineinragt
 const nearOwn=(x,z)=>{for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(owned(x+a,z+c))return true;return false};
 // Steht etwas Gebautes in der Nähe? Dann wächst dort nichts nach, sonst stünde plötzlich ein Baum im Haus

@@ -121,7 +121,7 @@ $('#sky').onclick=()=>{const x=Math.floor(fp?F.x:pos.x),z=Math.floor(fp?F.z:pos.
 let bedGo=null,nap=null;const NAP=5200,napBox=document.createElement('div');napBox.id='nap';napBox.hidden=true;napBox.innerHTML='<i></i><b>Z</b><b>z</b><b>z</b>';$('#tip').after(napBox);
 const isNight=()=>S.t%DAYLEN>=LIGHT, atBed=b=>Math.hypot(b[0]+.5-pos.x,b[2]+.5-pos.z)<=2.3&&Math.abs(b[1]-(fp?F.y:pos.y))<2;
 function useBed(x,y,z){const b=[x,y,z];
-  if(!isNight()){if(!fp)goto(x,z);return tip('Schlafen kannst du erst, wenn die Sonne untergegangen ist.')}
+  if(!isNight()){if(!fp)goto(x,z,1);return tip('Schlafen kannst du erst, wenn die Sonne untergegangen ist.')}
   if(atBed(b))return sleep(b);if(fp)return tip('Geh näher an das Bett heran.');job=null;jobs.length=0;goto(x,z);bedGo=b}
 function bedTick(){if(!bedGo)return;if(fp||deco||!$('#shade').hidden)return bedGo=null;const b=bedGo;if(!pos.path&&Math.hypot(pos.tx-pos.x,pos.tz-pos.z)<.25||Math.hypot(b[0]+.5-pos.x,b[2]+.5-pos.z)<1.2){bedGo=null;if(atBed(b)&&at(...b)===B.bed2&&isNight())sleep(b)}}
 function sleep(b){if(nap)return;job=null;jobs.length=0;pos.path=null;pos.tx=pos.x;pos.tz=pos.z;stick.id=null;stick.x=stick.y=0;stickDraw();keys.clear();$('#tip').classList.remove('on');

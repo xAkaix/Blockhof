@@ -267,7 +267,7 @@ function dogModel(){const f='#d99a5c',w='#fff3df',d='#8a5534',g=grp(ball(f,0,.46
   g.T=limb(0,.55,-.33,ball(f,0,.12,-.05,.05,.17,.055,-.4),ball(w,0,.25,-.1,.045,.06,.045));g.L=[[-.1,.16],[.1,.16],[-.1,-.22],[.1,-.22]].map(([x,z])=>limb(x,.32,z,cyl(f,0,-.12,0,.055,.26,.055),ball(w,0,-.27,.03,.065,.05,.085)));g.add(g.T,...g.L);return g}
 function petTick(dt,t){
   if(!S.master.pet)return;if(!pet.m){pet.m=dogModel();scene.add(pet.m);pet.x=1e4}
-  const m=pet.m,dx=pos.x-pet.x,dz=pos.z-pet.z,d=Math.hypot(dx,dz);let run=0;m.visible=!deco;
+  const m=pet.m,dx=pos.x-pet.x,dz=pos.z-pet.z,d=Math.hypot(dx,dz);let run=0;m.visible=!deco&&(fp||meDa);
   if(d>12){for(const[a,c]of[[-1.3,0],[1.3,0],[0,1.3],[0,-1.3],[0,0]]){const y=standY(pos.x+a,pos.z+c,Math.round(pos.y));if(y!=null){pet.x=pos.x+a;pet.z=pos.z+c;pet.y=pet.gy=y;break}}if(Math.hypot(pos.x-pet.x,pos.z-pet.z)>12)m.visible=false}
   else if(d>(pet.go?1.5:2.4)){pet.go=1;run=Math.min(d-1.3,dt*Math.min(12,3+d*1.8));const x=pet.x+dx/d*run,z=pet.z+dz/d*run,y=standY(x,z,Math.round(pet.y));if(y!=null){pet.gy=y;pet.x=x;pet.z=z}else if(d>4&&Math.abs(pos.y-pet.y)<4){const q=standY(pos.x,pos.z,Math.round(pos.y));if(q!=null){pet.x=pos.x;pet.z=pos.z;pet.y=pet.gy=q}}pet.yaw=Math.atan2(dx,dz)}else pet.go=0;
   pet.y+=((pet.gy??pet.y)-pet.y)*Math.min(1,dt*12);const w=run?Math.sin(t*.02)*.7:0;m.L.forEach((l,i)=>l.rotation.x=(i===0||i===3?w:-w));m.T.rotation.z=Math.sin(t*.012)*.5;m.position.set(pet.x,pet.y+Math.abs(w)*.07,pet.z);let q=pet.yaw-m.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));m.rotation.y+=q*Math.min(1,dt*9)}

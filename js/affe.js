@@ -63,7 +63,8 @@ let banH=null;function bananHand(){const an=fp&&tool==='build'&&sel.build==='ban
   held.visible=false;banH.visible=true;banH.m.material.color.setScalar(held.userData.li??1);banH.position.set(0,.02,-.1);banH.scale.setScalar(1.05);banH.rotation.set(.1,.45,.5)}
 let affBm=null;function affM(){if(!affBm){const p=new Plain;schlauch(p,[[-.13,.075,0,.014,.014],[-.08,.03,0,.034,.034],[0,.012,0,.04,.04],[.08,.03,0,.034,.034],[.135,.08,0,.012,.012]],u=>u<.1||u>.92?'#6b5a2a':'#ffd43a',9,3);affBm=teil(p);scene.add(affBm)}return affBm}
 function affGeh(a,x,z,v,dt,nah){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);if(d<nah){a.pose='sitz';return 0}const w0=Math.atan2(dx,dz);for(const o of[0,.6,-.6,1.2,-1.2]){const w=w0+o,X=a.x+Math.sin(w)*v*dt,Z=a.z+Math.cos(w)*v*dt,y=wtY(X+Math.sin(w)*.2,Z+Math.cos(w)*.2,a.y),y0=wtY(X,Z,a.y);if(y==null||y0==null)continue;a.x=X;a.z=Z;a.y+=(y0-a.y)*Math.min(1,dt*12);affDreh(a,w,dt,9);a.pose='geh';return v}a.pose='sitz';return -1}
-function affeTick(dt,t){bananHand();const s=S.affe,freund=s?.st===4;if(!freund&&!(fp&&!below&&!deco&&F.z>JZ0)){if(AFF){AFF.on=AFF.m.visible=false;affHerz(AFF,false)}if(affBan&&F.z<JZ0){affBan.m.visible=false;affBan=null}return}
+function affeTick(dt,t){affeTick1(dt,t);if(!fp&&!meDa&&AFF&&S.affe?.st===4&&S.affe.wo!==2)AFF.m.visible=false}   // von oben beim Bauen nicht im Weg
+function affeTick1(dt,t){bananHand();const s=S.affe,freund=s?.st===4;if(!freund&&!(fp&&!below&&!deco&&F.z>JZ0)){if(AFF){AFF.on=AFF.m.visible=false;affHerz(AFF,false)}if(affBan&&F.z<JZ0){affBan.m.visible=false;affBan=null}return}
   if(!AFF){AFF=affeNeu(2);AFF.w=0}const a=AFF;affV+=(Math.hypot(F.sx,F.sz)*(F.ground?1:.6)-affV)*Math.min(1,dt*6);if(affP&&Math.hypot(affP[0]-F.x,affP[1]-F.z)<.002)affV*=1-Math.min(1,dt*8);affP=[F.x,F.z];
   if(freund)return affFreund(a,s,dt,t);
   if(a.on&&Math.hypot(a.x-F.x,a.z-F.z)>34){a.on=false;affBan&&(affBan.m.visible=false,affBan=null)}

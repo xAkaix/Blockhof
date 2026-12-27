@@ -301,7 +301,7 @@ function place(x,y,z,quiet,face){
   if(TALL.has(b))set(x,y+1,z,0);
   S.inv[k]--;set(x,y,z,b);if(b===B.door)set(x,y+1,z,B.doorTop);undo.push([x,y,z,b,k]);if(undo.length>60)undo.shift();
   const i=idx(x,y,z);if(MAKE[k])S.st[i]={type:k,q:[]};if(BLOOM(b)&&BASE[i]===b)S.pl[i]=1;
-  if(S.st[i])syncDecor();stat('place:'+k);if(ORBC[b]){stat('place:lamp');stat('place:color')}stat('built');snd('place');goto(x,z);hotbar();
+  if(S.st[i])syncDecor();stat('place:'+k);if(ORBC[b]){stat('place:lamp');stat('place:color')}stat('built');snd('place');goto(x,z);raus();hotbar();
   const r=!FLORA.has(b)&&addRooms(x,y,z);if(r&&!S.rooms.includes(r.key)){S.rooms.push(r.key);floaty('star','Haus!',[x+.5,y+1.5,z+.5]);if(S.rooms.length<=5)addXP(10);stat('house');tip('Ein richtiges Haus! Tippe auf die Tür, um es einzurichten.');snd('coin')}
   return true;
 }
@@ -322,7 +322,7 @@ function findBig(x,y,z,b,old){
 function buildBig(x,y,z,b,k){
   for(const[a,c]of floorOf(x,z,b,k))for(let h=0;h<SIZE[b][2];h++){if(BLOOM(at(a,y+h,c)))flowerPick(a,y+h,c);set(a,y+h,c,h||a!==x||c!==z?B.part:b)}
   S.big[idx(x,y,z)]=k;readParts();syncGlass();const[c,s]=TURN[k];
-  if(!fp&&PARTS.has(idx(Math.floor(pos.x),y,Math.floor(pos.z)))){pos.path=null;pos.x=pos.tx=x+.5-1.2*s;pos.z=pos.tz=z+.5+1.2*c}else goto(x,z)}
+  if(!fp&&PARTS.has(idx(Math.floor(pos.x),y,Math.floor(pos.z)))){pos.path=null;pos.x=pos.tx=x+.5-1.2*s;pos.z=pos.tz=z+.5+1.2*c}else{goto(x,z);raus()}}
 // Baut nur, wenn danach kein Tier sein Gehege verliert
 function tryBig(x,y,z,b,k,old){
   findPens();const l=animals.filter(a=>a.r&&!a.r.l&&a.pen),P0=[pos.x,pos.z,pos.tx,pos.tz];if(old!=null)set(...cellOf(old),0);
@@ -351,7 +351,8 @@ function field(h,quiet){
   if(!have(k))return quiet||tip(`Kein Saatgut: ${ITEMS[k].n}. Im Laden gibt es Nachschub.`);
   S.inv[k]--;const q=scareNear(x,y,z)?.8:1;S.crops[i]=k==='seed'?{c:'wheat',e:now()+dur('wheat')*q,s:1}:{c:k,e:now()+dur(k)*q};stat('sow');snd('place');goto(x,z);hotbar();
 }
-function goto(x,z){if(fp){F.swing=.01;return}const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(!visit&&owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
+// Von oben wird aus der Ferne gebaut: Die Figur bleibt stehen und ist ausgeblendet. Nur zu Tür, Werkbank und Ähnlichem läuft sie hin (geh)
+function goto(x,z,geh){if(fp){F.swing=.01;return}if(!geh)return;const g=bigCol(x,z);if(g){const c=cellOf(+g);if(gap({x,y:c[1],z})<=MINE){pos.path=null;pos.tx=pos.x;pos.tz=pos.z;pos.lx=x+.5;pos.lz=z+.5;return}}if(!(!visit&&owned(x,z)&&owned(pos.x,pos.z)&&Math.hypot(x-pos.x,z-pos.z)<4)&&travel(x,z,1.6)!==2)return;pos.path=null;pos.tx=x+.5+(pos.x>x+.5?.9:-.9);pos.tz=z+.5+(pos.z>z+.5?.6:-.6);pos.lx=x+.5;pos.lz=z+.5}
 function act(p){       // einzelnes Antippen
   benchGo=false;bedGo=null;stopHunt();if(!p)return; if(p.a)return tapAnimal(p.a);
   const h=p.h;
@@ -437,6 +438,7 @@ function floaty(k,t,p){const[x,y]=project(p),s=document.createElement('span');s.
 
 /* ---------- Schleife ---------- */
 let last=0,slow=0,hit=0;
+let meDa=false;   // ist die Figur gerade zu sehen (nur von oben)?
 function tick(t){
   requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000);last=t;
   if(fp)fpTick(dt);
@@ -447,10 +449,9 @@ function tick(t){
   if(walk){const s=Math.min(d,dt*(S.master.boots?11.5:8));pos.x+=dx/d*s;pos.z+=dz/d*s;if(pos.follow&&!g){C.x+=dx/d*s;C.z+=dz/d*s}const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;me.rotation.y=Math.atan2(dx,dz)}
   else if(pos.lx!=null)me.rotation.y=Math.atan2(pos.lx-pos.x,pos.lz-pos.z);
   {const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;else if(at(Math.floor(pos.x),WATER,Math.floor(pos.z))===B.water&&free(at(Math.floor(pos.x),WATER+1,Math.floor(pos.z)))&&pos.y<11)pos.gy=7.25} pos.y+=((pos.gy??9)-pos.y)*Math.min(1,dt*14);
-  const w=walk?Math.sin(t*.016)*.8:0;me.visible=!deco&&!fp;me.lL.rotation.x=w;me.lR.rotation.x=-w;me.aL.rotation.x=-w;me.position.set(pos.x,pos.y+Math.abs(w)*.09,pos.z);me.rotation.z=w*.09;me.head.position.y=Math.sin(t*.003)*.012;napTick();
+  const w=walk?Math.sin(t*.016)*.8:0;me.visible=meDa=!deco&&!fp&&(walk||!!pos.path||led().length>0);me.lL.rotation.x=w;me.lR.rotation.x=-w;me.aL.rotation.x=-w;me.position.set(pos.x,pos.y+Math.abs(w)*.09,pos.z);me.rotation.z=w*.09;me.head.position.y=Math.sin(t*.003)*.012;napTick();
   if(!fp&&!deco&&!walk&&checkBelow()){setView(true);tip('Du bist unter der Erde. Hier siehst du alles vom Gang aus.')}
   const bar=$('#bar');
-  if(job&&!walk&&!fp&&gap(job)>MINE)goto(job.x,job.z); else
   for(const o of me.aR.children.slice(2))o.visible=tool!=='hand';   // Werkzeug nur zeigen, wenn eins gewählt ist
   if(job&&!walk){job.p+=dt;swing+=dt*11;me.aR.rotation.x=-1.1+Math.sin(swing)*.8;hit-=dt;if(hit<=0){hit=.3;burst(job.x,job.y,job.z,job.b,3);snd(job.tree?'chop':'dig')}
     jobBox.visible=true;ring(job);const[x,y]=project([job.x+.5,job.y+1.6,job.z+.5]);bar.hidden=false;bar.style.left=x+'px';bar.style.top=y+'px';bar.firstChild.style.width=Math.min(100,job.p/job.T*100)+'%';
