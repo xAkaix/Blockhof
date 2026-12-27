@@ -51,7 +51,7 @@ function setView(on){
   arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',!on);eyeShow();fit();stickDraw();
 }
 const markDoor=i=>{const[x,,z]=cellOf(i);dirty.add(parcel(x,z))};
-function jump(){if(BF.in)return fahrAus();if(LK.o)return liaAus();if(BT.in)return bootAus();if(SCH.in)return schAus();if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
+function jump(){if(BF.in)return fahrAus();if(LK.o)return liaAus();if(BT.in)return bootAus();if(SCH.in)return schAus();if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false;F.still=0}}
 
 // Sich nach oben bauen: springen und den Block unter die Füße setzen. Tippt man zu früh, wartet der Block, bis man hoch genug ist.
 // Im engen Schacht zählt auch ein Tipp an die Wand. Tippt man schon vor dem Landen wieder, geht es nach dem Landen weiter.
@@ -69,6 +69,14 @@ function riseTick(){
   if(!rise)return;const[x,y,z]=rise;
   if(F.y>=y+1){rise=null;place(x,y,z)}else if(F.ground&&F.vy<=0)rise=null}
 
+// Beim Schwimmen liegt man tiefer im Wasser, und die Arme ziehen wie beim Brustschwimmen. Gibt die Augenhöhe über F.y zurück
+const STILL=3, SZUG=[[0,.09,-.3,-1.02],[.28,.1,-.29,-1.08],[.6,.6,-.33,-.78],[.82,.26,-.44,-.56],[1,.09,-.3,-1.02]], SW={h:1.5,v:0,p:0,g:null};
+function schwimmen(dt,q){const an=F.deep&&!F.ground;SW.h+=((an?.92:1.5)-SW.h)*Math.min(1,dt*5);const zieht=an&&q>.1&&!(F.swing>0);SW.v+=((zieht?1:0)-SW.v)*Math.min(1,dt*(zieht?6:9));if(zieht)SW.p=(SW.p+dt*.62)%1;return SW.h}
+function schwArme(){const an=fp&&SW.v>.04&&!BF.in&&!LK.o&&!BT.in&&!SCH.in;arm.visible=fp&&!(an&&SW.v>.35);if(!an){if(SW.g)SW.g.visible=false;return}
+  if(!SW.g){SW.g=new THREE.Group;SW.m=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,fog:false});for(const e of[-1,1]){const p=new Plain,hf=()=>'#ffd0a3';schlauch(p,[[0,0,0,.018,.012],[0,.003,.035,.05,.022],[0,.004,.1,.064,.03],[0,0,.17,.056,.032],[0,0,.225,.04,.034],[0,0,.34,.046,.044],[0,0,.6,.064,.062],[0,0,1.3,.08,.08]],hf,14,3);schlauch(p,[[-e*.045,0,.16,.02,.018],[-e*.078,.002,.115,.019,.017],[-e*.088,.002,.07,.015,.014],[-e*.088,.002,.05,.004,.004]],hf,10,3);const m=new THREE.Mesh(p.geo(),SW.m);m.renderOrder=11;m.userData.e=e;if(e<0)m.onBeforeRender=r=>r.clearDepth();SW.g.add(m)}SW.g.userData.tool=1;cam.add(SW.g)}
+  let i=0;while(SZUG[i+1][0]<SW.p)i++;const A=SZUG[i],Z=SZUG[i+1],u=sm(0,1,(SW.p-A[0])/(Z[0]-A[0])),k=n=>A[n]+(Z[n]-A[n])*u,hh=Math.tan(cam.fov*Math.PI/360);SW.g.visible=true;SW.g.scale.setScalar(hh/.64);SW.m.color.setScalar(held.userData.li??1);
+  for(const m of SW.g.children){const e=m.userData.e;m.position.set(e*k(1),k(2)-(1-SW.v)*.5,k(3));V.set(e*.42,-.62,.1).sub(m.position).normalize();m.quaternion.setFromUnitVectors(SZ_,V)}}
+const SZ_=new THREE.Vector3(0,0,1);
 function fpTick(dt){
   // Bewegung
   let mx=stick.x+(keys.has('d')||keys.has('ArrowRight'))-(keys.has('a')||keys.has('ArrowLeft')), mz=stick.y+(keys.has('s')||keys.has('ArrowDown'))-(keys.has('w')||keys.has('ArrowUp'));
@@ -87,14 +95,18 @@ function fpTick(dt){
   // An der Oberfläche treibt man ruhig auf einer Höhe, statt ständig ein- und aufzutauchen
   const wy_=Math.floor(F.y+.4),top_=F.wet&&F.vy>-.5&&F.vy<2.7&&at(Math.floor(F.x),wy_+1,Math.floor(F.z))!==B.water?(wy_+.58-F.y)*6:9;
   F.vy=top_<2.6?Math.max(-.6,top_<1.2?top_:Math.min(top_,F.vy+7*dt)):F.wet?F.vy<0?Math.min(.6,F.vy+32*dt):Math.min(F.vy+7*dt,Math.max(F.vy-20*dt,F.y>0&&F.y<WTOP-1.7?2.6:1.2)):Math.max(-18,F.vy-21*dt);
+  // Schwimmen: Wer im tiefen Wasser länger als 3 Sekunden stillhält, geht unter. Sobald man sich bewegt, geht es wieder nach oben
+  const X_=Math.floor(F.x),Z_=Math.floor(F.z);F.deep=F.wet&&(at(X_,wy_-1,Z_)===B.water||at(X_,wy_+1,Z_)===B.water);
+  if(!F.deep||q>.1)F.still=0;else if($('#shade').hidden)F.still=(F.still||0)+dt;const sinkt=F.still>STILL;
+  F.vs=sinkt?Math.max(-1,(F.vs||0)-1.1*dt):0;if(sinkt){F.vy=F.vs;if(!S.stats.sinkt){S.stats.sinkt=1;tip('Du gehst unter! Beweg dich, dann kommst du wieder hoch.')}}
   let ny=F.y+F.vy*dt;F.ground=false;
   if(blocked(F.x,ny,F.z)){if(F.vy<=0){ny=Math.floor(ny+.01)+1;if(blocked(F.x,ny,F.z))ny=F.y;F.ground=true}else ny=F.y;F.vy=0}
-  else if(!F.wet&&F.vy<=0&&F.vy>-1&&blocked(F.x,ny-.02,F.z)){ny=Math.floor(ny-.01)+1;F.ground=true;F.vy=0}   // knapp über dem Boden heißt: steht
+  else if((!F.wet||sinkt)&&F.vy<=0&&F.vy>-1&&blocked(F.x,ny-.02,F.z)){ny=Math.floor(ny-.01)+1;F.ground=true;F.vy=0}   // knapp über dem Boden heißt: steht
   F.y=Math.max(1-DEEP,ny);if(blocked(F.x,F.y,F.z)){let y=Math.ceil(F.y);while(y<H&&blocked(F.x,y,F.z))y++;F.y=y}
   riseTick();
   // Der Blick folgt der Schneedecke, auch beim Hinuntergehen; nur im Sprung nicht
   if(F.ground||F.wet)F.hop=false;else if(F.vy>0)F.hop=true;
-  const sy_=F.hop||F.wet?null:snowY(F.x,F.z),on_=sy_!=null&&Math.abs(sy_-F.y)<2.6;F.eye+=((on_?Math.max(F.y-1,Math.min(F.y+.6,sy_)):F.y)+1.5-F.eye)*Math.min(1,dt*(on_?11:F.ground?14:40));
+  const sy_=F.hop||F.wet?null:snowY(F.x,F.z),on_=sy_!=null&&Math.abs(sy_-F.y)<2.6;F.eye+=((on_?Math.max(F.y-1,Math.min(F.y+.6,sy_)):F.y)+schwimmen(dt,q)-F.eye)*Math.min(1,dt*(on_?11:F.ground?14:40));
   if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);fpRest(dt,q)}
 function fpRest(dt,q){
   Object.assign(pos,{x:F.x,z:F.z,tx:F.x,tz:F.z,y:F.y,gy:F.y});C.x=F.x;C.z=F.z;
@@ -107,9 +119,9 @@ function fpRest(dt,q){
   if(job)F.swing=Math.max(F.swing,.01);if(F.swing>0){F.swing+=dt*4;if(F.swing>1)F.swing=job?.01:0}
   if(q&&F.ground)F.bob+=dt*9;const k=tool==='build'?(have(sel.build)?sel.build:null):tool==='mine'?(S.tools.pick?'pick':null):tool==='field'?(S.tools.hoe?(sel.field==='hoe'?'hoe':sel.field):null):ballNow()?'snowb':null;   // mit der Hand bleibt die Hand leer
   const[dl,...gl_]=lightAt(Math.floor(F.x),Math.floor(F.eye),Math.floor(F.z)),li=Math.min(1,dl+Math.max(...gl_)*.8);held.userData.li=li;arm.children.forEach(o=>o!==held&&o.material&&o.material.color.set('#ffd0a3').multiplyScalar(li));held.visible=!!k;if(k){held.material=heldMat(k);held.material.color.setScalar(isOrb(ITEMS[k]?.b)?1:li)}const w=Math.sin(F.swing*Math.PI),hh=Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect;
-  arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);
+  arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);schwArme();
 }
-function fpAim(){const c=Math.cos(F.pitch);cam.position.set(F.x,F.eye+Math.sin(F.bob*2)*.03,F.z);cam.lookAt(F.x-Math.sin(F.yaw)*c,cam.position.y+Math.sin(F.pitch),F.z-Math.cos(F.yaw)*c);cam.updateMatrixWorld()}
+function fpAim(){const c=Math.cos(F.pitch);cam.position.set(F.x,F.eye+Math.sin(F.bob*2)*.03+SW.v*.035*Math.sin(SW.p*6.283),F.z);cam.lookAt(F.x-Math.sin(F.yaw)*c,cam.position.y+Math.sin(F.pitch),F.z-Math.cos(F.yaw)*c);cam.updateMatrixWorld()}
 function fpAct(px,py){if(BF.in)return;if(tool==='build'&&sel.build==='banane'&&have('banane')&&!LK.o)return bananTap(px,py);if(tool==='hand'&&(affeTap(px,py)||fahrTap(px,py)||liaTap(px,py)))return;if(LK.o)return;if(ballNow())return throwBall(px,py);
   if(tool==='hand'||tool==='weapon'){const mob=mobAt(px,py);if(mob)return hitMob(mob)}else if(tool==='mine'){const mob=mobAt(px,py);if(mob?.gift&&mob.w<.5)return wakeGift(mob)}
   // Unter der Erde im Sprung: Der Block kommt immer unter die Füße, egal wohin man tippt
