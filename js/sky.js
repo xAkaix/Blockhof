@@ -75,7 +75,7 @@ function skyTick(dt,t){
   // Wetter dort, wo man gerade ist, weich überblendet; in Höhlen und im Haus gibt es keinen Sandsturm
   const X=Math.floor(fp?F.x:C.x),Z=Math.floor(fp?F.z:C.z),r=inW(X,Z)?bio(X,Z):0,{lv}=weather(r),k=KIND_(r,lv),q=Math.min(1,dt/4),to=(n,v)=>sky[n]+=(v-sky[n])*q,inside=fp&&(below||topOf(X,Z)>F.y+1)?.15:1,st=lv===3?1:.5;
   to('cloud',[.1,.55,.8,1][lv]);to('wet',k==='rain'?st:0);to('sand',k==='sand'?st*inside:0);to('snow',k==='snow'?st*inside:0);to('fog',k==='fog'?inside:0);
-  bergMood(dt,X,Z);wuestMood(dt,X,Z);kiMood(dt,X,Z);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
+  bergMood(dt,X,Z);wuestMood(dt,X,Z);kiMood(dt,X,Z);seMood(dt,X,Z);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
   // Sonne und Mond ziehen von Osten über Süden nach Westen
   const y=s*(light?.92:.72),d=sky.dir.set(Math.cos(p*Math.PI),y,.6).normalize();
   sun.color.copy(light?SKC.sun:SKC.moon);if(light)sun.color.lerp(SKC.low,sm(.55,.05,s)*.85);

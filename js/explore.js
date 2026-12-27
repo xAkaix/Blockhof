@@ -19,6 +19,7 @@ function farParcel(p){
   if(bogOn&&p===parcel(...BOGEN))for(let i=0;i<=16;i++){const a=i/16*Math.PI;m.add('lo',i%2?'#b8643c':'#c4744a',BOGEN[0]+Math.cos(a)*7.4,8+Math.sin(a)*8.9,BOGEN[1]+.5,1.75,1.75,1.5+1.2*(1-Math.sin(a)))}
   return m.geo()}
 function farTree(m,t){const x=t.x+.5,z=t.z+.5,b=old(t.x,t.z)?0:bio(t.x,t.z),r=hash(t.x,t.z,5),T_=t.y+t.h;m.add('blade','#9c6b45',x,t.y+t.h*.5,z,.3,t.h+1,.3);
+  if(b===5&&treeKind(t)===9)return weideFern(m,t);
   if(b===3){for(let i=0;i<5;i++)m.add('blade','#5f9a45',x+Math.cos(i*1.257)*.9,T_+.9,z+Math.sin(i*1.257)*.9,.35,2.1,.35,Math.sin(i*1.257)*1.2,-Math.cos(i*1.257)*1.2);return}
   if(b===6)return m.add('lo',['#e0604c','#c98ac0','#e8953f'][r*3|0],x,T_+.6,z,2.2,1.1,2.2);
   if(t.h>9){m.add('blade','#5f432e',x,t.y+t.h*.5,z,1.3,t.h+2,1.3);return m.add('lo','#478640',x,T_+.6,z,4.3,2.7,4.3)}
@@ -112,7 +113,7 @@ const nearOwn=(x,z)=>{for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(owned(x+a,z+c
 function nearBuilt(x,y,z,r,h){for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(inW(x+a,z+c))for(let k=-1;k<=h&&y+k<H;k++){const i=idx(x+a,y+k,z+c),b=W[i];if(b&&b!==BASE[i]&&!wild(b)&&!FLORA.has(b))return true}return false}
 function regrow(){for(let i=S.regrow.length;i--;){const[x,y,z,h,e]=S.regrow[i];if(e>now()||Math.hypot(x-pos.x,z-pos.z)<9)continue;S.regrow.splice(i,1);if(nearBuilt(x,y,z,h?3:2,h?h+3:2)){S.regrow.push([x,y,z,h,now()+600000]);continue}
   if(!h){const u=BASE[idx(x,y,z)];if(BERRY[u]){if(at(x,y,z)===BERRY[u])set(x,y,z,u);continue}   // Beeren reifen nach
-    if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.bamb,B.tuft,B.sun,B.cep,B.chant].includes(BASE[idx(x,y,z)])&&[B.grass,B.dirt].includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf, wilder Weizen und Sonnenblumen
+    if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.bamb,B.tuft,B.sun,B.cep,B.chant,B.iris,B.serose].includes(BASE[idx(x,y,z)])&&(BASE[idx(x,y,z)]===B.serose?[B.water]:[B.grass,B.dirt]).includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf, wilder Weizen und Sonnenblumen
   if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow,...bio(x,z)===3?[B.sand]:[]].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<(t.h>9||h>9?5:2)))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
 
 /* ---------- Karte ---------- */

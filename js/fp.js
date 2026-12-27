@@ -39,7 +39,7 @@ function birdOk(){return!!deco||tool==='build'||tool==='field'||tool==='mine'}
 const builtBy=h=>{const i=idx(h.x,h.y,h.z);return W[i]!==BASE[i]&&!wild(h.b)&&!S.crops[i]};
 function eyeShow(){const e=$('#eye');e.hidden=!!deco||fp&&(below||tool!=='build'&&tool!=='field');if(e.hidden)$('#eyehint').hidden=true}
 function setView(on){
-  if(on===fp)return;if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
+  if(on===fp)return;if(BT.in)bootAus();if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
   if(on){ // freien Platz in der Nähe suchen
     let best=null;for(let r=0;r<6&&!best;r++)for(let a=-r;a<=r&&!best;a++)for(let c=-r;c<=r&&!best;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=Math.floor(pos.x)+a+.5,z=Math.floor(pos.z)+c+.5,y=standY(x,z,Math.round(pos.y));if(y!=null&&!blocked(x,y,z))best=[x,y,z]}
     if(!best){let y=9;while(y<H&&blocked(pos.x,y,pos.z))y++;best=[pos.x,y,pos.z]}
@@ -48,7 +48,7 @@ function setView(on){
   arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',!on);eyeShow();fit();stickDraw();
 }
 const markDoor=i=>{const[x,,z]=cellOf(i);dirty.add(parcel(x,z))};
-function jump(){if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
+function jump(){if(BT.in)return bootAus();if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
 
 // Sich nach oben bauen: springen und den Block unter die Füße setzen. Tippt man zu früh, wartet der Block, bis man hoch genug ist.
 // Im engen Schacht zählt auch ein Tipp an die Wand. Tippt man schon vor dem Landen wieder, geht es nach dem Landen weiter.
@@ -70,6 +70,7 @@ function fpTick(dt){
   // Bewegung
   let mx=stick.x+(keys.has('d')||keys.has('ArrowRight'))-(keys.has('a')||keys.has('ArrowLeft')), mz=stick.y+(keys.has('s')||keys.has('ArrowDown'))-(keys.has('w')||keys.has('ArrowUp'));
   if(!$('#shade').hidden)mx=mz=0;const q=Math.hypot(mx,mz);if(q>1){mx/=q;mz/=q}
+  if(BT.in){bootRudern(dt,mx,mz);clouds.position.set(F.x-24,0,F.z-24);return fpRest(dt,0)}
   F.wet=at(Math.floor(F.x),Math.floor(F.y+.4),Math.floor(F.z))===B.water;
   const sp=(F.wet?3.4:4.4)*(S.master.boots?1.4:1)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
   // Auf Eis rutscht man: Die Geschwindigkeit ändert sich nur langsam
@@ -89,7 +90,8 @@ function fpTick(dt){
   // Der Blick folgt der Schneedecke, auch beim Hinuntergehen; nur im Sprung nicht
   if(F.ground||F.wet)F.hop=false;else if(F.vy>0)F.hop=true;
   const sy_=F.hop||F.wet?null:snowY(F.x,F.z),on_=sy_!=null&&Math.abs(sy_-F.y)<2.6;F.eye+=((on_?Math.max(F.y-1,Math.min(F.y+.6,sy_)):F.y)+1.5-F.eye)*Math.min(1,dt*(on_?11:F.ground?14:40));
-  if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);
+  if(F.ground)checkBelow();clouds.position.set(F.x-24,0,F.z-24);fpRest(dt,q)}
+function fpRest(dt,q){
   Object.assign(pos,{x:F.x,z:F.z,tx:F.x,tz:F.z,y:F.y,gy:F.y});C.x=F.x;C.z=F.z;
   if(job&&gap(job)>MINE){job=null;jobs.length=0;tip('Zu weit weg, Abbauen abgebrochen.')}
   while(!job&&jobs.length&&gap(jobs[0])>MINE)jobs.shift();
@@ -107,6 +109,7 @@ function fpAct(px,py){if(ballNow())return throwBall(px,py);
   if(tool==='hand'||tool==='weapon'){const mob=mobAt(px,py);if(mob)return hitMob(mob)}else if(tool==='mine'){const mob=mobAt(px,py);if(mob?.gift&&mob.w<.5)return wakeGift(mob)}
   // Unter der Erde im Sprung: Der Block kommt immer unter die Füße, egal wohin man tippt
   if(tool==='build'&&below&&!F.ground&&!F.wet&&buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])){F.swing=.01;return}
+  if(bootTap(px,py))return;if(tool==='build'&&seePlant(px,py)){F.swing=.01;return}
   const p=pick(px,py);F.swing=.01;if(!p)return;const d=p.a?Math.hypot(p.a.x-F.x,p.a.z-F.z):p.h.t;if(d>REACH){if(tool==='hand'&&p.h&&!wild(p.h.b))return;return tip('Zu weit weg. Geh näher heran.')}
   if(p.h&&(tool==='mine'||tool==='hand'&&(wild(p.h.b)||at(p.h.x,p.h.y+1,p.h.z)===B.hemp))&&mineGap(p.h)>MINE)return tip('Zu weit weg. Geh bis auf 2 Blöcke heran.');act(p)}
 

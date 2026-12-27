@@ -29,11 +29,11 @@ class Plain extends Mesh_ {
 }
 const GREEN=['#6fb84e','#7cc257','#62ad4a','#8acb5d'];
 // Baumart: 0 Laubbaum, 1 Tanne, 2 Birke, 3 Apfelbaum, 4 Riesenpilz
-function treeKind(t){if(t.h>9)return 5;const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===3?7:bi===2?hash(t.x,t.z,8)<.13?6:1:bi===4?8:bi===8?0:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
+function treeKind(t){if(t.h>9)return 5;const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===3?7:bi===2?hash(t.x,t.z,8)<.13?6:1:bi===4?8:bi===5?t.h>6||r<.5?9:r<.78?2:0:bi===8?0:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
 const hangable=t=>![1,4,5,6,7].includes(treeKind(t));   // an Tannen und Pilzen ist am Stamm kein Platz
 function treeModel(m,t){
   const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=treeKind(t),a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===1?['#4d8f3f','#569a45','#478539','#61a24b']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
-  if(kind===5)return giantModel(m,t);if(kind===6)return eisBaum(m,t);if(kind===7)return palmeModel(m,t);if(kind===8)return kirschModel(m,t);
+  if(kind===5)return giantModel(m,t);if(kind===6)return eisBaum(m,t);if(kind===7)return palmeModel(m,t);if(kind===8)return kirschModel(m,t);if(kind===9)return weideModel(m,t);
   if(kind===4){ // Riesenpilz
     const c=['#e0604c','#c98ac0','#e8953f'][r*3|0],T=y+h+.3;m.add('taper','#f6ead2',x,y+h*.5,z,.42,h+.6,.42);m.add('ball','#ead9ba',x,T-.1,z,1.7,.35,1.7);m.add('ball',c,x,T+.35,z,2.2,1.15,2.2);
     for(let i=0;i<7;i++){const a=a0+i*.9,q=i%2?1.55:.8;m.add('lo','#fff6e2',x+Math.cos(a)*q,T+.35+1.15*Math.sqrt(Math.max(0,1-(q/2.2)**2)),z+Math.sin(a)*q,.26,.1,.26)}return}
@@ -53,6 +53,7 @@ function treeModel(m,t){
 }
 function flora(m,b,x,y,z){
   if(b===B.bamb)return;   // Bambus zeichnet kirsch.js, damit er im Wind schwanken kann
+  if(b===B.iris||b===B.serose)return seePflanze(m,b,x,y,z);
   if(b>=B.blueb&&b<=B.chant)return waldPlant(m,b,x,y,z);
   if(MAGF.has(b))return magicPlant(m,b,x,y,z);
   const r=hash(x,z,3),X=x+.3+r*.4,Z=z+.3+hash(z,x,4)*.4;

@@ -5,9 +5,9 @@ function wetD(x,z){if(!inW(x,z))return Math.max(.6,WTOP-seaY(x+.5,z+.5));if(W[id
 const wetF=(x,z)=>wetD(Math.floor(x),Math.floor(z));
 
 /* ---------- Die Wasserfläche ---------- */
-const WU={uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color},uTop:{value:new THREE.Color},uHor:{value:new THREE.Color},uLit:{value:new THREE.Color},uFog:{value:new THREE.Color},uFar:{value:new THREE.Vector2},uRain:{value:0},uRip:{value:[...Array(WRIP)].map(()=>new THREE.Vector4(0,0,-99,0))}};
+const WU={uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color},uTop:{value:new THREE.Color},uHor:{value:new THREE.Color},uLit:{value:new THREE.Color},uFog:{value:new THREE.Color},uFar:{value:new THREE.Vector2},uRain:{value:0},uSee:{value:new THREE.Vector4(0,0,1,1)},uSp:{value:null},uSpM:{value:new THREE.Matrix4},uSpA:{value:0},uRip:{value:[...Array(WRIP)].map(()=>new THREE.Vector4(0,0,-99,0))}};
 const matWasser=new THREE.ShaderMaterial({uniforms:WU,transparent:true,side:THREE.DoubleSide,vertexShader:`attribute vec3 wa;attribute vec3 ba;varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;void main(){vP=position;vA=wa;vB=ba;vec4 m=viewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`precision highp float;uniform float uT,uRain;uniform vec3 uSun,uSunC,uTop,uHor,uLit,uFog;uniform vec2 uFar;uniform vec4 uRip[${WRIP}];varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;
+fragmentShader:`precision highp float;uniform float uT,uRain;uniform vec3 uSun,uSunC,uTop,uHor,uLit,uFog;uniform vec2 uFar;uniform vec4 uRip[${WRIP}],uSee;uniform sampler2D uSp;uniform mat4 uSpM;uniform float uSpA;varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;
 float rnd(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),f.x),f.y);}
 vec2 wave(vec2 p,vec2 d,float k,float w,float a){return d*(a*cos(dot(d,p)*k-uT*w));}
@@ -22,18 +22,20 @@ void main(){
   vec2 g=wave(w,vec2(.86,.51),1.15,1.25,.050)+wave(w,vec2(-.35,.94),1.9,1.6,.042)+wave(w,vec2(.97,-.24),2.9,2.1,.034*fine)+wave(w,vec2(.42,-.91),.55,.8,.055*sea)+wave(w,vec2(.6,.8),4.6,2.7,.028*fine);
   vec2 q=p*2.3+fl*2.3,r=p*5.1-fl.yx*3.2;float a0=vn(q),b0=vn(r);
   g+=fine*(vec2(vn(q+vec2(.35,0.))-a0,vn(q+vec2(0.,.35))-a0)*.34+vec2(vn(r+vec2(.35,0.))-b0,vn(r+vec2(0.,.35))-b0)*(.2+.5*uRain));
-  g*=mix(.62,1.15,sea)*mix(1.,.45,smoothstep(25.,100.,dist));float ring=0.;
+  g*=mix(.62,1.15,sea)*mix(1.,.45,smoothstep(25.,100.,dist));float ring=0.,calm=(1.-smoothstep(.5,1.,length((p-uSee.xy)/uSee.zw)))*(1.-.75*uRain);g*=1.-.9*calm;   // in der Mitte des Spiegelsees ist es fast windstill
+
   for(int i=0;i<${WRIP};i++){vec4 R=uRip[i];float a=uT-R.z;if(a<0.||a>2.4)continue;vec2 d=p-R.xy;float l=length(d)+.001,e=l-.15-a*.95,h=exp(-e*e*46.)+.6*exp(-(e+.32)*(e+.32)*60.);h*=(1.-a/2.4)*R.w;g+=d/l*h*.55;ring+=h;}
   vec3 n=normalize(vec3(-g.x,1.,-g.y)),V=(cameraPosition-vP)/dist,R=reflect(-V,n);R.y=abs(R.y);
-  float fr=.025+.975*pow(1.-max(dot(n,V),0.),5.);
+  float fr=.025+.975*pow(1.-max(dot(n,V),0.),5.);fr=mix(fr,.12+.88*pow(1.-max(dot(n,V),0.),1.7),calm);
   vec3 sky=mix(uHor,uTop,smoothstep(.02,.62,R.y));
+  if(uSpA>.01){vec4 sc=uSpM*vec4(vP,1.);vec2 su=clamp(sc.xy/sc.w+vec2(g.x,g.y)*.13,.003,.997);sky=mix(sky,texture2D(uSp,su).rgb,uSpA*mix(.65,1.,calm));}
   float thick=1.-exp(-D*mix(.5,.25,sea));
   vec3 body=mix(mix(vec3(.34,.70,.55),vec3(.16,.84,.88),sea),mix(vec3(.04,.33,.36),vec3(.01,.33,.62),sea),thick)*uLit;
   body*=.92+.55*dot(g,vec2(.7,.5));
   // Lichtnetz am Grund
   vec2 c=p*1.25;float k=abs(vn(c+fl*1.6)-vn(c*1.07-fl.yx*2.+4.)),net=smoothstep(.13,.0,k)*exp(-D*.75)*fine;body+=net*.5*uSunC;
-  vec3 col=mix(body,sky,fr*.82);
-  float al=max(max(.1+.9*thick,fr),smoothstep(24.,42.,dist));
+  vec3 col=mix(body,sky,fr*mix(.82,.96,calm));
+  float al=max(max(.1+.9*thick,fr),smoothstep(24.,42.,dist));al=mix(al,max(.12+.7*thick,fr),calm*(1.-smoothstep(18.,40.,dist)));
   // Sonne und Mond glitzern auf den Wellen
   float s=max(dot(R,uSun),0.);col+=uSunC*(pow(s,260.)*2.2+pow(s,28.)*.16);al=max(al,min(1.,pow(s,260.)*2.));
   // Schaum: ein schmaler Saum am Ufer, am Meer laufen Wellen auf den Strand
@@ -101,8 +103,8 @@ function wetBuild(a,c){
       if(edge&&r<(run?.09:.2+g*.35)){const n=3+(r2*4|0);for(let i=0;i<n;i++){const A=i*2.4+r*9,h=D+.55+.75*hash(i,x,z),u=x+.5+edge[0]*.3+Math.cos(A)*.2,v=z+.5+edge[1]*.3+Math.sin(A)*.2;m.blade(['#5a9a3e','#74b04a','#8bbf55'][i%3],u,y,v,h,.035,A,.07,ph+i,.1);
           if(i%3===0){m.bob(0,()=>{m.add('stem','#7d9a48',u+.05,y+h*.5,v,.012,h+.25,.012);m.add('ball','#7a4c2a',u+.05,y+h+.12,v,.036,.12,.036)})}}}
       else if(edge&&r<.75)rock(.13+.12*r2,['#9aa1a8','#b9b4a8','#868d92'],2+(r3*3|0));
-      if(r2<(bachOn&&inKi(x,z)?.16:.62)){const n=3+(r3*4|0),c=['#3f8f4a','#5aa84c','#2f7a52','#7fb346'];for(let i=0;i<n;i++){const A=i*2.4+r*7,h=Math.min(D-.12,(.35+.75*hash(x,i,z))*Math.max(.7,D*.75));m.blade(c[(i+(r*4|0))%4],px+Math.cos(A)*.16,y,pz+Math.sin(A)*.16,h,.04,A,.16*h,ph+i*.4,.12)}}
-      if(!run&&D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<(bachOn&&inKi(x,z)?koiQ(x,z)>.72&&koiQ(x,z)<1.1?.3:0:.72)){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
+      if(r2<(bachOn&&inKi(x,z)?.16:inSe(x,z)&&x>43&&z>79?.2:.62)){const n=3+(r3*4|0),c=['#3f8f4a','#5aa84c','#2f7a52','#7fb346'];for(let i=0;i<n;i++){const A=i*2.4+r*7,h=Math.min(D-.12,(.35+.75*hash(x,i,z))*Math.max(.7,D*.75));m.blade(c[(i+(r*4|0))%4],px+Math.cos(A)*.16,y,pz+Math.sin(A)*.16,h,.04,A,.16*h,ph+i*.4,.12)}}
+      if(!run&&D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<(bachOn&&inKi(x,z)?koiQ(x,z)>.72&&koiQ(x,z)<1.1?.3:0:inSe(x,z)&&x>43&&z>79?seQ(x,z)>.92?.45:0:.72)){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
     else{ // Meer: Felsen, Seegraswiesen, Tang, Korallen, Seesterne und Muscheln
       const g=noise(x,z,7,160),big=hash(x*3,z*5,161);
       if(big<(shal?.009:.022)){rock((out?.55+.75*r2:.4+.4*r2)*(D>4?1.35:1),['#7f868c','#94938c','#6d7a76'],4);if(D<9)for(let i=0;i<3;i++)m.blade('#4c8f4a',px+Math.cos(i*2.1)*.5,y+.3,pz+Math.sin(i*2.1)*.5,.5+.3*r,.05,i*2,.14,ph+i,.2)}
