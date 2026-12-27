@@ -21,9 +21,9 @@ function brookWay(P0,P1){
   for(let n=0;n<2;n++){const o=[l[0]];for(let i=0;i<l.length-1;i++){const[p,q]=[l[i],l[i+1]];o.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75])}o.push(l[l.length-1]);l=o}   // Ecken weich schneiden
   let S_=0;return l.map((p,i)=>{if(i)S_+=Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]);return[p[0],p[1],S_]}).map((p,i,L)=>{const T=L[L.length-1][2];return[...p,Math.max(1.05+.5*noise(p[0],p[1],5,204),3.1-p[2]*.75,4.6-(T-p[2])*.8)]})}
 // Nächste Stelle am Bach: [Strecke, Abstand quer, halbe Breite]
-function brookAt(x,z,BROOK_=z>50&&x>-45&&bachOn&&inKi(Math.floor(x),Math.floor(z))?KBROOK:BROOK){const BROOK=BROOK_;let b=null,bv=81;for(let i=1;i<BROOK.length;i++){const p=BROOK[i-1],q=BROOK[i];if(Math.abs(p[0]-x)>9||Math.abs(p[1]-z)>9)continue;const u=q[0]-p[0],v=q[1]-p[1],L=u*u+v*v||1,t=Math.min(1,Math.max(0,((x-p[0])*u+(z-p[1])*v)/L)),e=x-p[0]-u*t,f=z-p[1]-v*t,d=e*e+f*f;if(d<bv){bv=d;b=[p[2]+(q[2]-p[2])*t,Math.sqrt(d)*(u*f-v*e<0?-1:1),p[3]+(q[3]-p[3])*t]}}return b}
+function brookAt(x,z,BROOK_=x>76&&z>50&&hbOn?HBROOK:z>50&&x>-45&&bachOn&&inKi(Math.floor(x),Math.floor(z))?KBROOK:BROOK){const BROOK=BROOK_;let b=null,bv=81;for(let i=1;i<BROOK.length;i++){const p=BROOK[i-1],q=BROOK[i];if(Math.abs(p[0]-x)>9||Math.abs(p[1]-z)>9)continue;const u=q[0]-p[0],v=q[1]-p[1],L=u*u+v*v||1,t=Math.min(1,Math.max(0,((x-p[0])*u+(z-p[1])*v)/L)),e=x-p[0]-u*t,f=z-p[1]-v*t,d=e*e+f*f;if(d<bv){bv=d;b=[p[2]+(q[2]-p[2])*t,Math.sqrt(d)*(u*f-v*e<0?-1:1),p[3]+(q[3]-p[3])*t]}}return b}
 // Wie stark das Wasser hier fließt: 0 im See, 1 mitten im Bach
-function brookRun(x,z){if(!BROOK.length||x>2||x<-80)return 0;const b=brookAt(x,z);return b&&Math.abs(b[1])<b[2]+1?Math.min(1,Math.max(0,(2.5-b[2])/.8)):0}
+function brookRun(x,z){if(!(hbOn&&x>76&&z>50)&&(!BROOK.length||x>2||x<-80))return 0;const b=brookAt(x,z);return b&&Math.abs(b[1])<b[2]+1?Math.min(1,Math.max(0,(2.5-b[2])/.8)):0}
 function waldWorld(){
   BACH.clear();GIANTS=[];BROOK=brookPath();
   if(BROOK.length)for(let z=-22;z<=74;z++)for(let x=-79;x<0;x++){const c=col(x,z);if(old(x,z)||waldKeep(x,z)||rimD(x,z)<17)continue;const b=brookAt(x+.5,z+.5);if(!b)continue;
@@ -120,17 +120,17 @@ const beams=[...Array(9)].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometr
 const mists=[...Array(9)].map((_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:soft_glow,transparent:true,depthWrite:false,fog:false,opacity:0}));s.visible=false;scene.add(s);return{s,i:i*1.7,x:0,z:0,o:0}});
 const FLYN=60,fliesG=new THREE.BufferGeometry;fliesG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));fliesG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));
 const flies=new THREE.Points(fliesG,new THREE.PointsMaterial({map:soft_glow,size:.5,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));flies.frustumCulled=false;flies.visible=false;scene.add(flies);const flyL=[...Array(FLYN)].map((_,i)=>({x:1e4,y:0,z:0,i:i*2.4,s:.6+Math.random()*.8}));
-const waldAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return inW(x,z)&&!old(x,z)&&GB[col(x,z)]===1};
+const waldAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return inW(x,z)&&!old(x,z)&&(GB[col(x,z)]===1||GB[col(x,z)]===8)};
 const _bx=new THREE.Vector3,_by=new THREE.Vector3,_bz=new THREE.Vector3,_bm=new THREE.Matrix4;
 function waldTick(dt,t){
   const near=!below&&!deco;if((waldT-=dt)<=0){waldT=.12;if(near)waldStream()}for(const l of waldCh.values())for(const o of l)o.visible=!below;
-  const w=waldAir.wood,on=near&&fp&&w>.05,d=sky.dir,lit=on&&!sky.night?w*sm(.12,.35,d.y)*(1-sm(.25,.7,sky.cloud))*(1+.8*waldAir.mist):0;
+  const w=Math.max(waldAir.wood,hwAir.k*(.75+.25*hwAir.gold)),nb=Math.max(waldAir.mist,hwAir.mist),on=near&&fp&&w>.05,d=sky.dir,lit=on&&!sky.night?w*sm(.12,.35,d.y)*(1-sm(.25,.7,sky.cloud))*(1+.8*nb+.7*hwAir.gold):0;
   for(const b of beams){const r=Math.hypot(b.x-F.x,b.z-F.z);
     if(b.o<=0){b.m.visible=false;if(lit<.03||Math.random()>.2)continue;const a=Math.random()*6.3,q=4+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!waldAt(x,z)||beams.some(o=>o!==b&&o.o>0&&Math.hypot(o.x-x,o.z-z)<2.6))continue;b.x=x;b.z=z;b.y=GH[col(Math.floor(x),Math.floor(z))]+.8;b.k=.5+.9*Math.random();b.L=8+Math.random()*3;b.s=6+Math.random()*9;b.o=.001}
     b.s-=dt;b.o+=((r<2.4||r>19||b.s<0?-.02:lit)-b.o)*Math.min(1,dt*1.1);if(b.o<=0){b.o=0;continue}
     _by.copy(d);_bz.set(cam.position.x-b.x,cam.position.y-b.y-3,cam.position.z-b.z);_bx.crossVectors(_by,_bz).normalize();_bz.crossVectors(_bx,_by);b.m.matrixAutoUpdate=false;_bm.makeBasis(_bx.multiplyScalar(b.k),_by.multiplyScalar(b.L),_bz);b.m.matrix.copy(_bm).setPosition(b.x+d.x*b.L*.48,b.y+d.y*b.L*.48,b.z+d.z*b.L*.48);b.m.material.opacity=Math.min(.34,b.o*.3);b.m.material.color.copy(sun.color);b.m.visible=true}
-  const mi=on?waldAir.mist+.35*w*(1-sky.day):0;
-  for(const c of mists){const r=Math.hypot(c.x-F.x,c.z-F.z);if(c.o<=0){c.s.visible=false;if(mi<.05||Math.random()>.1)continue;const a=Math.random()*6.3,q=7+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!waldAt(x,z))continue;c.x=x;c.z=z;c.y=GH[col(Math.floor(x),Math.floor(z))]+1.3;c.o=.001}
+  const mi=on?nb+.35*w*(1-sky.day):0;
+  for(const c of mists){const r=Math.hypot(c.x-F.x,c.z-F.z);if(c.o<=0){c.s.visible=false;if(mi<.05||Math.random()>.1)continue;const a=Math.random()*6.3,q=7+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!waldAt(x,z)||hbOn&&hwAir.k>.3&&sky.night&&hbD(x,z)>5&&Math.random()<.85)continue;c.x=x;c.z=z;c.y=GH[col(Math.floor(x),Math.floor(z))]+1.3;c.o=.001}
     c.x+=dt*.18;c.z+=dt*.09*Math.sin(t*.0002+c.i);c.o+=((r<4||r>24?-.02:mi)-c.o)*Math.min(1,dt*.7);if(c.o<=0){c.o=0;continue}c.s.position.set(c.x,c.y+.15*Math.sin(t*.0004+c.i),c.z);c.s.scale.set(9,2.6,1);c.s.material.opacity=Math.min(.26,c.o*.26);c.s.material.color.copy(scene.fog.color).lerp(colA.set('#ffffff'),.35*sky.day);c.s.visible=true}
   const fl=on&&sky.night&&sky.wet<.2&&waldAt(F.x,F.z);flies.visible=on&&(1-sky.day)>.4&&sky.wet<.2;
   if(flies.visible){const P=fliesG.attributes.position.array,K=fliesG.attributes.color.array;flyL.forEach((f,i)=>{if(Math.hypot(f.x-F.x,f.z-F.z)>17){if(!fl)f.x=1e4;else{const a=Math.random()*6.3,q=2.5+Math.random()*10;f.x=F.x+Math.sin(a)*q;f.z=F.z+Math.cos(a)*q;f.y=waldAt(f.x,f.z)?GH[col(Math.floor(f.x),Math.floor(f.z))]+1.3+Math.random()*1.7:-99}}

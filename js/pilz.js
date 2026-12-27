@@ -39,7 +39,7 @@ function pilzTrees(neu){if(neu)S.trees=S.trees.filter(t=>!(riesOn&&rpD(t.x,t.z)<
 // Dreht ein Profil [Radius, Höhe] um eine senkrechte Achse. weg(r, Winkel) lässt ein Loch, w = Wellen am Rand
 function rund(o,x,y,z,P,f,n=20,weg,w=0){if(!o.p)return;const b=o.p.length/3,m=P.length,C_=new THREE.Color;
   for(let i=0;i<m;i++){const p=P[Math.max(0,i-1)],q=P[Math.min(m-1,i+1)],dr=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dr,dy)||1;for(let j=0;j<n;j++){const a=j/n*6.2832,c=Math.cos(a),d=Math.sin(a),r=P[i][0]*(1+w*Math.sin(a*5+x)*.6+w*Math.sin(a*3+z)*.5);o.p.push(x+c*r,y+P[i][1],z+d*r);const ny=-dr/l;o.n.push(c*dy/l,ny,d*dy/l);C_.set(f(i/(m-1),j,a));const k=.87+.13*ny;o.c.push(C_.r*k,C_.g*k,C_.b*k);o.u.push(0,0);o.lit.push(o.sky,...o.glow.slice(0,3));o.rn.push(o.glow[3]||0)}}
-  for(let i=1;i<m;i++)for(let j=0;j<n;j++){if(weg&&weg((P[i][0]+P[i-1][0])/2,(j+.5)/n*6.2832))continue;const A=b+(i-1)*n+j,B_=b+(i-1)*n+(j+1)%n,C=b+i*n+j,D=b+i*n+(j+1)%n;o.i.push(A,C,B_,B_,C,D)}}
+  for(let i=1;i<m;i++)for(let j=0;j<n;j++){if(weg&&weg((P[i][0]+P[i-1][0])/2,(j+.5)/n*6.2832,i))continue;const A=b+(i-1)*n+j,B_=b+(i-1)*n+(j+1)%n,C=b+i*n+j,D=b+i*n+(j+1)%n;o.i.push(A,C,B_,B_,C,D)}}
 const PZL=[[.12,.42,.32,0],[.15,.31,.5,0],[.33,.2,.5,0]];   // zartes Leuchten der Lamellen: grün, blau, violett
 const pzArt=t=>hash(t.x,t.z,5)*4.999|0;
 function pilzModel(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,r=hash(t.z,t.x,861),a0=r*6.3,k=.9+.25*hash(t.x,t.z,862),art=pzArt(t),T=y+t.h+.1,g=m.glow,L=PZL[hash(t.x,t.z,863)*3|0],leucht=f=>{m.glow=g.map((v,i)=>v+(L[i]||0));f();m.glow=g};if(!m.p){if(art!==3)m.add('ball','#c5281f',x,T+.2,z,...[[2,.85,2],[1.9,1.1,1.9],[2.2,.5,2.2],0,[.9,.5,.9]][art]);return}

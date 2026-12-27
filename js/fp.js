@@ -1,7 +1,7 @@
 // Ich-Perspektive: laufen, springen, umsehen. Regeln und Aktionen bleiben die aus game.js.
 let fp=false; const F={x:24.5,y:9,z:24.5,eye:10.5,vy:0,yaw:0,pitch:-.15,ground:false,sx:0,sz:0,swing:0,bob:0}, REACH=6.5;
 const stick={id:null,x:0,y:0,cx:0,cy:0}, keys=new Set;
-const PASS=new Set([B.gate,B.door,B.doorTop,B.rug,B.pic,B.chair,B.leaves,...Object.keys(ORB).map(Number)]);
+const PASS=new Set([B.gate,B.door,B.doorTop,B.rug,B.pic,B.kranz,B.chair,B.leaves,...Object.keys(ORB).map(Number)]);
 function solid(x,y,z){const b=at(x,y,z);if(!free(b)&&!PASS.has(b))return true;return upper(x,y,z)>0||at(x,y-1,z)===B.fence}
 function blocked(x,y,z){for(let a=Math.floor(x-.28);a<=Math.floor(x+.28);a++)for(let c=Math.floor(z-.28);c<=Math.floor(z+.28);c++)for(let h=Math.floor(y+.01);h<=Math.floor(y+1.65);h++)if(solid(a,h,c))return true;return false}
 // Abstand vom Körper zum Block (bei Bäumen zum Stamm), in Blöcken
