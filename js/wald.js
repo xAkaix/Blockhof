@@ -21,7 +21,7 @@ function brookWay(P0,P1){
   for(let n=0;n<2;n++){const o=[l[0]];for(let i=0;i<l.length-1;i++){const[p,q]=[l[i],l[i+1]];o.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75])}o.push(l[l.length-1]);l=o}   // Ecken weich schneiden
   let S_=0;return l.map((p,i)=>{if(i)S_+=Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]);return[p[0],p[1],S_]}).map((p,i,L)=>{const T=L[L.length-1][2];return[...p,Math.max(1.05+.5*noise(p[0],p[1],5,204),3.1-p[2]*.75,4.6-(T-p[2])*.8)]})}
 // Nächste Stelle am Bach: [Strecke, Abstand quer, halbe Breite]
-function brookAt(x,z){let b=null,bv=81;for(let i=1;i<BROOK.length;i++){const p=BROOK[i-1],q=BROOK[i];if(Math.abs(p[0]-x)>9||Math.abs(p[1]-z)>9)continue;const u=q[0]-p[0],v=q[1]-p[1],L=u*u+v*v||1,t=Math.min(1,Math.max(0,((x-p[0])*u+(z-p[1])*v)/L)),e=x-p[0]-u*t,f=z-p[1]-v*t,d=e*e+f*f;if(d<bv){bv=d;b=[p[2]+(q[2]-p[2])*t,Math.sqrt(d)*(u*f-v*e<0?-1:1),p[3]+(q[3]-p[3])*t]}}return b}
+function brookAt(x,z,BROOK_=z>50&&x>-45&&bachOn&&inKi(Math.floor(x),Math.floor(z))?KBROOK:BROOK){const BROOK=BROOK_;let b=null,bv=81;for(let i=1;i<BROOK.length;i++){const p=BROOK[i-1],q=BROOK[i];if(Math.abs(p[0]-x)>9||Math.abs(p[1]-z)>9)continue;const u=q[0]-p[0],v=q[1]-p[1],L=u*u+v*v||1,t=Math.min(1,Math.max(0,((x-p[0])*u+(z-p[1])*v)/L)),e=x-p[0]-u*t,f=z-p[1]-v*t,d=e*e+f*f;if(d<bv){bv=d;b=[p[2]+(q[2]-p[2])*t,Math.sqrt(d)*(u*f-v*e<0?-1:1),p[3]+(q[3]-p[3])*t]}}return b}
 // Wie stark das Wasser hier fließt: 0 im See, 1 mitten im Bach
 function brookRun(x,z){if(!BROOK.length||x>2||x<-80)return 0;const b=brookAt(x,z);return b&&Math.abs(b[1])<b[2]+1?Math.min(1,Math.max(0,(2.5-b[2])/.8)):0}
 function waldWorld(){

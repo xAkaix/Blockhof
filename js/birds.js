@@ -27,7 +27,7 @@ function newBird(c){
 
 /* ---------- Sitzplätze ---------- */
 // Höhe der Baumkrone an einer Stelle: das Baummodell wird statt gezeichnet nur vermessen
-function crownTop(t,x,z){let top=-1;if(treeKind(t)>5)return -1;
+function crownTop(t,x,z){let top=-1;if(treeKind(t)===6||treeKind(t)===7)return -1;
   treeModel({add(k,_,X,Y,Z,a,b=a,c=a){const u=(x-X)/a,v=(z-Z)/c,d=u*u+v*v;if(d>=1)return this;const h=k==='ball'||k==='lo'?Y+b*Math.sqrt(1-d):k==='cone'?Y+b*(.5-Math.sqrt(d)):k==='fir'?Y+b*(1-Math.sqrt(d))**1.2:-1;if(h>top)top=h;return this}},t);return top}
 const taken=(x,z)=>birds.some(b=>{const q=b.fly?.to||b.on;return q&&Math.hypot(q.x-x,q.z-z)<1.6});
 const shy=(x,z)=>Math.hypot(x-pos.x,z-pos.z)<3;

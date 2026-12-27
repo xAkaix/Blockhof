@@ -101,8 +101,8 @@ function wetBuild(a,c){
       if(edge&&r<(run?.09:.2+g*.35)){const n=3+(r2*4|0);for(let i=0;i<n;i++){const A=i*2.4+r*9,h=D+.55+.75*hash(i,x,z),u=x+.5+edge[0]*.3+Math.cos(A)*.2,v=z+.5+edge[1]*.3+Math.sin(A)*.2;m.blade(['#5a9a3e','#74b04a','#8bbf55'][i%3],u,y,v,h,.035,A,.07,ph+i,.1);
           if(i%3===0){m.bob(0,()=>{m.add('stem','#7d9a48',u+.05,y+h*.5,v,.012,h+.25,.012);m.add('ball','#7a4c2a',u+.05,y+h+.12,v,.036,.12,.036)})}}}
       else if(edge&&r<.75)rock(.13+.12*r2,['#9aa1a8','#b9b4a8','#868d92'],2+(r3*3|0));
-      if(r2<.62){const n=3+(r3*4|0),c=['#3f8f4a','#5aa84c','#2f7a52','#7fb346'];for(let i=0;i<n;i++){const A=i*2.4+r*7,h=Math.min(D-.12,(.35+.75*hash(x,i,z))*Math.max(.7,D*.75));m.blade(c[(i+(r*4|0))%4],px+Math.cos(A)*.16,y,pz+Math.sin(A)*.16,h,.04,A,.16*h,ph+i*.4,.12)}}
-      if(!run&&D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<.72){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
+      if(r2<(bachOn&&inKi(x,z)?.16:.62)){const n=3+(r3*4|0),c=['#3f8f4a','#5aa84c','#2f7a52','#7fb346'];for(let i=0;i<n;i++){const A=i*2.4+r*7,h=Math.min(D-.12,(.35+.75*hash(x,i,z))*Math.max(.7,D*.75));m.blade(c[(i+(r*4|0))%4],px+Math.cos(A)*.16,y,pz+Math.sin(A)*.16,h,.04,A,.16*h,ph+i*.4,.12)}}
+      if(!run&&D>.5&&!(edge&&r<.4)&&noise(x,z,5,158)>.4&&hash(z,x,159)<(bachOn&&inKi(x,z)?koiQ(x,z)>.72&&koiQ(x,z)<1.1?.3:0:.72)){const R=.3+.16*r;lily(m,o,x+.5,z+.5,R,r3);if(r2>.35)lily(m,o,x+.5+Math.cos(ph)*(R+.18),z+.5+Math.sin(ph)*(R+.18),R*.6,r2*.7)}}
     else{ // Meer: Felsen, Seegraswiesen, Tang, Korallen, Seesterne und Muscheln
       const g=noise(x,z,7,160),big=hash(x*3,z*5,161);
       if(big<(shal?.009:.022)){rock((out?.55+.75*r2:.4+.4*r2)*(D>4?1.35:1),['#7f868c','#94938c','#6d7a76'],4);if(D<9)for(let i=0;i<3;i++)m.blade('#4c8f4a',px+Math.cos(i*2.1)*.5,y+.3,pz+Math.sin(i*2.1)*.5,.5+.3*r,.05,i*2,.14,ph+i,.2)}

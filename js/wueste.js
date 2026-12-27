@@ -63,14 +63,14 @@ function wuestTrees(neu){const mine=t=>inWu(t.x,t.z)&&!wuKeep(t.x,t.z);if(neu&&o
 
 /* ---------- Dattelpalmen ---------- */
 GEO.palm=(()=>{const P=[],k=[],n=11,q=(a,b,c)=>{for(const o of[[a,b,c],[a,c,b]])for(const v of o){k.push(P.length/3);P.push(...v)}},M=u=>[0,.42*Math.sin(u*2.35)-.52*u*u,u];for(let i=0;i<n;i++){const u=i/n,v=(i+.85)/n,A=M(u),D=M(v),w=.3*Math.sin(.35+u*2.6);for(const s of[-1,1]){const T_=[s*w,A[1]-.12*w-.05,A[2]+.16];q(A,D,T_)}q([-.012,A[1],A[2]],[.012,A[1],A[2]],D)}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(k);g.computeVertexNormals();const N_=g.attributes.normal;for(let i=0;i<N_.count;i++)if(N_.getY(i)<0)N_.setXYZ(i,-N_.getX(i),-N_.getY(i),-N_.getZ(i));return g})();
-const DATK=t=>t.x+','+t.z, datReif=t=>treeKind(t)===7&&!(S.dat?.[DATK(t)]>now());
+const DATK=t=>t.x+','+t.z, datReif=t=>(treeKind(t)===7||kiReif(t))&&!(S.dat?.[DATK(t)]>now());
 function palmeModel(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,a=hash(t.z,t.x)*6.283,L=.35+.55*hash(t.x,t.z,541),H_=t.h+.9,n=t.h*2+2,at_=u=>[x+Math.cos(a)*L*u*u,y+H_*u,z+Math.sin(a)*L*u*u];
   for(let i=0;i<n;i++){const u=(i+.5)/n,[X,Y,Z]=at_(u),r=.2-.07*u+(i?0:.06);m.add('taper',i%2?'#c79c69':'#b08656',X,Y,Z,r*1.12,H_/n*1.12,r*1.12,-Math.sin(a)*L*u*-.35,-Math.cos(a)*L*u*.35)}
   const[X,Y,Z]=at_(1);m.add('ball','#7c8f45',X,Y,Z,.2,.24,.2);
   for(let i=0;i<13;i++){const w=a+i*2.399,k=i<5?1:0,S_=1.75+.35*hash(i,t.x,t.z);m.add('palm',['#5f9a45','#6fab4d','#528a3e'][i%3],X,Y+.1+(k?.08:0),Z,S_*.95,S_*(k?1.05:.82),S_*(k?.86:1),0,0,w)}
   if(datReif(t))for(let i=0;i<4;i++){const w=a+.6+i*1.57,dx=Math.sin(w),dz=Math.cos(w);m.add('stem','#d8a24a',X+dx*.2,Y-.1,Z+dz*.2,.022,.34,.022,dz*1,-dx*1);for(let j=0;j<11;j++){const u=j/11,v=j*2.4;m.add('lo',j%3?'#a4501f':'#c9702c',X+dx*.36+Math.cos(v)*.09*(1-u*.4),Y-.2-.36*u,Z+dz*.36+Math.sin(v)*.09*(1-u*.4),.05,.07,.05)}}}
 // Datteln pflücken: mit der Hand auf eine Palme mit Früchten tippen. Nach zehn Minuten sind neue reif.
-function datPick(t){if(!datReif(t))return false;(S.dat||(S.dat={}))[DATK(t)]=now()+600000;const n=3+(Math.random()*3|0);mined('Datteln',()=>give('dattel',n,[t.x+.5,t.y+2.2,t.z+.5]));snd('pop');addXP(2);palmNeu(t);return true}
+function datPick(t){if(!datReif(t))return false;(S.dat||(S.dat={}))[DATK(t)]=now()+600000;const n=3+(Math.random()*3|0);const ki=treeKind(t)===8;mined(ki?'Kirschen':'Datteln',()=>give(ki?'kirsch':'dattel',n,[t.x+.5,t.y+2.2,t.z+.5]));snd('pop');addXP(2);palmNeu(t);return true}
 const palmNeu=t=>{for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(t.x+a,t.z+c))dirty.add(parcel(t.x+a,t.z+c))};
 function datTick(){if(S.dat)for(const k in S.dat)if(S.dat[k]<=now()){delete S.dat[k];const t=S.trees.find(t=>DATK(t)===k);if(t)palmNeu(t)}}
 
