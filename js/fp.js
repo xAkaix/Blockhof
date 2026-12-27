@@ -5,7 +5,7 @@ const PASS=new Set([B.gate,B.door,B.doorTop,B.rug,B.pic,B.kranz,B.strauss,B.chai
 function solid(x,y,z){if(y===WATER&&SWTR.has(col(x,z))&&inW(x,z))return true;const b=at(x,y,z);if(!free(b)&&!PASS.has(b))return true;return upper(x,y,z)>0||at(x,y-1,z)===B.fence}
 function blocked(x,y,z){for(let a=Math.floor(x-.28);a<=Math.floor(x+.28);a++)for(let c=Math.floor(z-.28);c<=Math.floor(z+.28);c++)for(let h=Math.floor(y+.01);h<=Math.floor(y+1.65);h++)if(solid(a,h,c))return true;return false}
 // Abstand vom Körper zum Block (bei Bäumen zum Stamm), in Blöcken
-const MINE=2;
+const MINE=3;
 function gap(j){const g=S.big[idx(j.x,j.y,j.z)],b=at(j.x,j.y,j.z);if(g!=null&&SIZE[b])return Math.min(...floorOf(j.x,j.z,b,g).map(([x,z])=>gap1({x,y:j.y,z,tree:{h:SIZE[b][2]}})));return gap1(j)}
 function gap1(j){const o=(a,lo,hi)=>Math.max(lo-a,a-hi,0),dx=o(pos.x,j.x,j.x+1),dz=o(pos.z,j.z,j.z+1);if(!fp)return Math.hypot(dx,dz);const top=j.y+(j.tree?j.tree.h:1);return Math.hypot(dx,dz,Math.max(j.y-(F.y+1.65),F.y-top,0))}
 function mineGap(h){const t=wild(h.b)&&treeAt(h.x,h.y,h.z);return gap(t?{x:t.x,y:t.y,z:t.z,tree:t}:h)}
@@ -113,7 +113,7 @@ function fpAct(px,py){if(BF.in)return;if(tool==='build'&&sel.build==='banane'&&h
   if(tool==='build'&&below&&!F.ground&&!F.wet&&buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])){F.swing=.01;return}
   if(bootTap(px,py)||schTap(px,py))return;if(tool==='build'&&seePlant(px,py)){F.swing=.01;return}
   const p=pick(px,py);F.swing=.01;if(!p)return;const d=p.a?Math.hypot(p.a.x-F.x,p.a.z-F.z):p.h.t;if(d>REACH){if(tool==='hand'&&p.h&&!wild(p.h.b))return;return tip('Zu weit weg. Geh näher heran.')}
-  if(p.h&&(tool==='mine'||tool==='hand'&&(wild(p.h.b)||at(p.h.x,p.h.y+1,p.h.z)===B.hemp))&&mineGap(p.h)>MINE)return tip('Zu weit weg. Geh bis auf 2 Blöcke heran.');act(p)}
+  if(p.h&&(tool==='mine'||tool==='hand'&&(wild(p.h.b)||at(p.h.x,p.h.y+1,p.h.z)===B.hemp))&&mineGap(p.h)>MINE)return tip('Zu weit weg. Geh bis auf 3 Blöcke heran.');act(p)}
 
 /* Finger: links unten Laufkreuz, sonst umsehen; kurzes Tippen handelt */
 const fpp=new Map;let rep=0;
