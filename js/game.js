@@ -1,6 +1,7 @@
 // Spielzustand, Regeln, Kamera, Steuerung
 if(WORLD_V!==10)throw Error('Alte und neue Spieldateien gemischt');   // bricht ab, bevor ein Spielstand verändert wird
-const KEY='blockhof1', $=q=>document.querySelector(q), now=()=>Date.now();
+const PROBE=/[?&]insel\b/.test(location.search), KEY=PROBE?'blockhof-insel':'blockhof1',   // mit ?insel in der Adresse: Probe-Spielstand auf der Dschungelinsel, der eigene Hof bleibt unberührt
+  $=q=>document.querySelector(q), now=()=>Date.now();
 let S, tool='hand', sel={build:'plank',field:'wheat'}, undo=[];
 const fresh=()=>({v:9,hive:{},bq:[],pl:{},seen:[],regrow:[],lvl:1,xp:0,coins:20,inv:{wheat:6,sapling:2},tools:{},skills:{},sp:0,land:[4],crops:{},st:{},sap:[],trees:null,stats:{},quest:0,orders:[],rooms:[],big:{},homes:null,best:{},xf:0,diff:[],book:null,peak:{},day:null,proj:{},rew:{},hat:'',master:{},t:120,mute:false});
 const have=k=>S.inv[k]||0, can=i=>Object.entries(i).every(([k,n])=>have(k)>=n), take=i=>Object.entries(i).forEach(([k,n])=>S.inv[k]-=n), sk=k=>S.skills[k]||0;
@@ -480,7 +481,7 @@ function keepOld(raw){
   S.keep=[...k]}
 function start(d){
   let raw=d?.save;if(!raw)try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}
-  S=Object.assign(fresh(),raw?.v?raw:{});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;if(raw?.v>3&&raw.v<9)deeper();S.v=9;if(S.rew[60]===1)S.tools.helm=1;if(S.tools.helm&&S.lamp==null)S.lamp=LAMPT;   // den Grubenhelm gab es früher für 60 Sterne; v 2 bis 8: zwei neue Aufgaben eingeschoben
+  S=Object.assign(fresh(),raw?.v?raw:{});if(PROBE&&!raw?.v)Object.assign(S,{lvl:30,coins:2000,intro:1,eyed:2,qmin:true,pos:[24.5,9,184.5,Math.PI]}),Object.assign(S.tools,{axe:2,pick:2}),Object.assign(S.inv,{banane:4});if(S.v===1){S.v=2;S.quest+=(S.quest>=8)+(S.quest>=13)}if(S.v===2){S.v=3;S.quest+=S.quest>=10?1:0}if(S.v===3)grow4();if(S.v===4){S.v=5;S.quest+=S.quest>18?4:S.quest>13?2:0}if(S.v===5){S.v=6;S.quest+=S.quest>19?3:0}if(S.v===6){S.v=7;S.quest+=S.quest>22?3:0}const v7=S.v===7;if(raw?.v>3&&raw.v<9)deeper();S.v=9;if(S.rew[60]===1)S.tools.helm=1;if(S.tools.helm&&S.lamp==null)S.lamp=LAMPT;   // den Grubenhelm gab es früher für 60 Sterne; v 2 bis 8: zwei neue Aufgaben eingeschoben
   S.homes=S.homes||S.rooms.map(k=>({s:k,as:null}));keepOld(raw);const wneu=keepWald(raw),bneu=keepBerg(raw),sneu=keepWueste(raw),kneu=keepKirsch(raw),qneu=keepSee(raw),mneu=keepPilz(raw),zneu=keepKristall(raw),hneu=keepHerbst(raw),oneu=keepSonne(raw);KEEP=new Set(S.keep||[]);generate();for(let i=0;i<S.diff.length;i+=2)W[S.diff[i]]=S.diff[i+1];if(v7)hiveMove(S.diff);S.diff=[];for(let i=N*N;i<W.length;i++)if(W[i]===B.hemp){const[x,y,z]=cellOf(i);if(free(at(x,y-1,z)))W[i]=0}if(S.wide){S.trees=(S.trees||startTrees()).concat(startTrees(true));delete S.wide}
   for(let i=0;i<W.length;i++)if(W[i]>=B.lamp&&isOrb(W[i]))ORBS.add(i);else if(KLICHT[W[i]])GLIM.add(i);else if(W[i]===B.stove&&!S.st[i])S.st[i]={type:'stove',q:[]};   // Herde aus älteren Spielständen können jetzt auch kochen
   if(!S.sunf){S.sunf=1;if(raw?.v)for(const[i,o]of SUNOLD)if(W[i]===B.sun){const[x,y,z]=cellOf(i);if(owned(x,z)||nearBuilt(x,y,z,2,3))W[i]=o}}   // Sonnenblumenfelder kamen später dazu: nicht auf gekauftes Land und nicht in Häuser
