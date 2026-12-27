@@ -5,9 +5,9 @@ function wetD(x,z){if(!inW(x,z))return Math.max(.6,WTOP-seaY(x+.5,z+.5));if(W[id
 const wetF=(x,z)=>wetD(Math.floor(x),Math.floor(z));
 
 /* ---------- Die Wasserfläche ---------- */
-const WU={uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color},uTop:{value:new THREE.Color},uHor:{value:new THREE.Color},uLit:{value:new THREE.Color},uFog:{value:new THREE.Color},uFar:{value:new THREE.Vector2},uRain:{value:0},uSee:{value:new THREE.Vector4(0,0,1,1)},uSp:{value:null},uSpM:{value:new THREE.Matrix4},uSpA:{value:0},uRip:{value:[...Array(WRIP)].map(()=>new THREE.Vector4(0,0,-99,0))}};
+const WU={uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color},uTop:{value:new THREE.Color},uHor:{value:new THREE.Color},uLit:{value:new THREE.Color},uFog:{value:new THREE.Color},uFar:{value:new THREE.Vector2},uRain:{value:0},uSee:{value:new THREE.Vector4(0,0,1,1)},uSp:{value:null},uSpM:{value:new THREE.Matrix4},uSpA:{value:0},uMoor:{value:[new THREE.Vector4(0,0,.001,.001),new THREE.Vector4(0,0,.001,.001)]},uRip:{value:[...Array(WRIP)].map(()=>new THREE.Vector4(0,0,-99,0))}};
 const matWasser=new THREE.ShaderMaterial({uniforms:WU,transparent:true,side:THREE.DoubleSide,vertexShader:`attribute vec3 wa;attribute vec3 ba;varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;void main(){vP=position;vA=wa;vB=ba;vec4 m=viewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`precision highp float;uniform float uT,uRain;uniform vec3 uSun,uSunC,uTop,uHor,uLit,uFog;uniform vec2 uFar;uniform vec4 uRip[${WRIP}],uSee;uniform sampler2D uSp;uniform mat4 uSpM;uniform float uSpA;varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;
+fragmentShader:`precision highp float;uniform float uT,uRain;uniform vec3 uSun,uSunC,uTop,uHor,uLit,uFog;uniform vec2 uFar;uniform vec4 uRip[${WRIP}],uSee,uMoor[2];uniform sampler2D uSp;uniform mat4 uSpM;uniform float uSpA;varying vec3 vB;varying vec3 vP;varying vec3 vA;varying float vZ;
 float rnd(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),f.x),f.y);}
 vec2 wave(vec2 p,vec2 d,float k,float w,float a){return d*(a*cos(dot(d,p)*k-uT*w));}
@@ -22,7 +22,7 @@ void main(){
   vec2 g=wave(w,vec2(.86,.51),1.15,1.25,.050)+wave(w,vec2(-.35,.94),1.9,1.6,.042)+wave(w,vec2(.97,-.24),2.9,2.1,.034*fine)+wave(w,vec2(.42,-.91),.55,.8,.055*sea)+wave(w,vec2(.6,.8),4.6,2.7,.028*fine);
   vec2 q=p*2.3+fl*2.3,r=p*5.1-fl.yx*3.2;float a0=vn(q),b0=vn(r);
   g+=fine*(vec2(vn(q+vec2(.35,0.))-a0,vn(q+vec2(0.,.35))-a0)*.34+vec2(vn(r+vec2(.35,0.))-b0,vn(r+vec2(0.,.35))-b0)*(.2+.5*uRain));
-  g*=mix(.62,1.15,sea)*mix(1.,.45,smoothstep(25.,100.,dist));float ring=0.,calm=(1.-smoothstep(.5,1.,length((p-uSee.xy)/uSee.zw)))*(1.-.75*uRain);g*=1.-.9*calm;   // in der Mitte des Spiegelsees ist es fast windstill
+  g*=mix(.62,1.15,sea)*mix(1.,.45,smoothstep(25.,100.,dist));float ring=0.,calm=(1.-smoothstep(.5,1.,length((p-uSee.xy)/uSee.zw)))*(1.-.75*uRain),moor=0.;for(int i=0;i<2;i++)moor=max(moor,1.-smoothstep(1.,1.7,length((p-uMoor[i].xy)/uMoor[i].zw)));calm=max(calm,moor*.8*(1.-.7*uRain));g*=1.-.9*calm;   // in der Mitte des Spiegelsees ist es fast windstill
 
   for(int i=0;i<${WRIP};i++){vec4 R=uRip[i];float a=uT-R.z;if(a<0.||a>2.4)continue;vec2 d=p-R.xy;float l=length(d)+.001,e=l-.15-a*.95,h=exp(-e*e*46.)+.6*exp(-(e+.32)*(e+.32)*60.);h*=(1.-a/2.4)*R.w;g+=d/l*h*.55;ring+=h;}
   vec3 n=normalize(vec3(-g.x,1.,-g.y)),V=(cameraPosition-vP)/dist,R=reflect(-V,n);R.y=abs(R.y);
@@ -30,7 +30,7 @@ void main(){
   vec3 sky=mix(uHor,uTop,smoothstep(.02,.62,R.y));
   if(uSpA>.01){vec4 sc=uSpM*vec4(vP,1.);vec2 su=clamp(sc.xy/sc.w+vec2(g.x,g.y)*.13,.003,.997);sky=mix(sky,texture2D(uSp,su).rgb,uSpA*mix(.65,1.,calm));}
   float thick=1.-exp(-D*mix(.5,.25,sea));
-  vec3 body=mix(mix(vec3(.34,.70,.55),vec3(.16,.84,.88),sea),mix(vec3(.04,.33,.36),vec3(.01,.33,.62),sea),thick)*uLit;
+  vec3 body=mix(mix(vec3(.34,.70,.55),vec3(.16,.84,.88),sea),mix(vec3(.04,.33,.36),vec3(.01,.33,.62),sea),thick)*uLit;body=mix(body,mix(vec3(.20,.17,.08),vec3(.045,.04,.025),thick)*uLit,moor);
   body*=.92+.55*dot(g,vec2(.7,.5));
   // Lichtnetz am Grund
   vec2 c=p*1.25;float k=abs(vn(c+fl*1.6)-vn(c*1.07-fl.yx*2.+4.)),net=smoothstep(.13,.0,k)*exp(-D*.75)*fine;body+=net*.5*uSunC;

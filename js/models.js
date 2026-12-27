@@ -34,9 +34,7 @@ const hangable=t=>![1,4,5,6,7].includes(treeKind(t));   // an Tannen und Pilzen 
 function treeModel(m,t){
   const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=treeKind(t),a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===1?['#4d8f3f','#569a45','#478539','#61a24b']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
   if(kind===5)return giantModel(m,t);if(kind===6)return eisBaum(m,t);if(kind===7)return palmeModel(m,t);if(kind===8)return kirschModel(m,t);if(kind===9)return weideModel(m,t);
-  if(kind===4){ // Riesenpilz
-    const c=['#e0604c','#c98ac0','#e8953f'][r*3|0],T=y+h+.3;m.add('taper','#f6ead2',x,y+h*.5,z,.42,h+.6,.42);m.add('ball','#ead9ba',x,T-.1,z,1.7,.35,1.7);m.add('ball',c,x,T+.35,z,2.2,1.15,2.2);
-    for(let i=0;i<7;i++){const a=a0+i*.9,q=i%2?1.55:.8;m.add('lo','#fff6e2',x+Math.cos(a)*q,T+.35+1.15*Math.sqrt(Math.max(0,1-(q/2.2)**2)),z+Math.sin(a)*q,.26,.1,.26)}return}
+  if(kind===4)return pilzModel(m,t);
   if(kind===1){ // Tanne mit hängenden Zweigen, im Tiefen Wald dunkler und höher
     const w=bi===1,k2=bi===2,H=h+(w?4.4:2.6),n=w?7:6,C=w?['#2f6e48','#387b51','#43895b','#4f9767']:k2?['#2f6357','#386f61','#437d6c','#4d8a77']:['#35794c','#3f8a5a','#4a9664','#59a672'];m.add('taper',w?'#6e4a30':'#94643f',x,y+H*.3,z,.25,H*.62,.25);m.add('hum',w?'#5f4029':'#85583a',x,y-.04,z,.48,.34,.48);
     if(w)for(let i=0;i<4;i++)m.add('stem','#5a3d28',x+Math.cos(a0+i*1.9)*.38,y+.55+i*.17,z+Math.sin(a0+i*1.9)*.38,.028,.6,.028,Math.sin(a0+i*1.9)*1.35,-Math.cos(a0+i*1.9)*1.35);
@@ -53,6 +51,7 @@ function treeModel(m,t){
 }
 function flora(m,b,x,y,z){
   if(b===B.bamb)return;   // Bambus zeichnet kirsch.js, damit er im Wind schwanken kann
+  if(b===B.leuchtp)return leuchtPilz(m,x,y,z);
   if(b===B.iris||b===B.serose)return seePflanze(m,b,x,y,z);
   if(b>=B.blueb&&b<=B.chant)return waldPlant(m,b,x,y,z);
   if(MAGF.has(b))return magicPlant(m,b,x,y,z);
