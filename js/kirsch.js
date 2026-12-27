@@ -59,7 +59,10 @@ GEO.bluete=(()=>{const P=[],K=[],N_=[],n=66,U=new THREE.Vector3,V=new THREE.Vect
 const KIP=[['#ffc4d8','#f39ab8'],['#ffd6e4','#f7aec8'],['#fff0f5','#f8cbdc'],['#f9a8c6','#e582a6']];
 const kiReif=t=>treeKind(t)===8&&hash(t.x,t.z,652)<.5;
 function kirschModel(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,a=hash(t.z,t.x)*6.283,r=hash(t.x,t.z,653),[c,d]=KIP[hash(t.x,t.z,654)*4|0],hang=hash(t.z,t.x,655)<.3,rinde=(u,nx,ny)=>['#5a4038','#6b4d43','#513831'][(u*9+nx*2+9|0)%3],top=y+h-.3,lx=Math.cos(a)*.3,lz=Math.sin(a)*.3;
-  schlauch(m,[[x,y-.1,z,.42,.42],[x,y+.25,z,.27,.27],[x+lx*.15,y+h*.35,z+lz*.15,.21,.21],[x-lx*.2,y+h*.65,z-lz*.2,.18,.18],[x+lx*.3,top,z+lz*.3,.13,.13]],rinde,8,2);for(let i=0;i<4;i++){const w=a+i*1.7;m.add('stem','#5a4038',x+Math.cos(w)*.33,y+.06,z+Math.sin(w)*.33,.07,.5,.07,Math.sin(w)*1.25,-Math.cos(w)*1.25)}
+  schlauch(m,[[x,y-.1,z,.34,.34],[x,y+.25,z,.27,.27],[x+lx*.15,y+h*.35,z+lz*.15,.21,.21],[x-lx*.2,y+h*.65,z-lz*.2,.18,.18],[x+lx*.3,top,z+lz*.3,.13,.13]],rinde,8,2);
+  // Wurzeln wachsen aus dem Stamm, werden dünner und tauchen in den Boden; an Kanten bleiben sie kurz, damit nichts übersteht
+  for(let i=0;i<5;i++){const w=a+i*1.257+.5*(hash(i,t.x,t.z+7)-.5),C=Math.cos(w),D=Math.sin(w),b=(hash(t.z,i,t.x+3)-.5)*.5,fr=q=>solid(Math.floor(x+C*q-D*b),t.y-1,Math.floor(z+D*q+C*b)),L=fr(.95)&&fr(.6)?.8+.35*hash(t.x,i,657):.46,k=.8+.35*hash(i,t.z,657),p=(q,h_,r_,s_=0)=>[x+C*q-D*b*s_,y+h_,z+D*q+C*b*s_,r_*k,r_*k];
+    schlauch(m,[p(.08,.62,.1),p(.2,.3,.125),p(L*.42,.09,.105,.1),p(L*.72,.015,.07,.5),p(L,-.09,.03,1)],rinde,6,2)}
   const S_=[],n=6;for(let i=0;i<n;i++){const w=a+i*6.283/n+.4*hash(i,t.x,t.z),L=1.25+.65*hash(t.x,i,t.z),y0=y+h*(.52+.07*i),up=.55+.8*hash(i,t.z,t.x)+(i%2)*.35,C=Math.cos(w),D=Math.sin(w),e=[x+C*L,Math.max(y+2.1,y0+up),z+D*L];schlauch(m,[[x+C*.05,y0-.12,z+D*.05,.11,.11],[x+C*L*.4,y0+up*.25,z+D*L*.4,.085,.085],[x+C*L*.72-D*.12,y0+up*.8,z+D*L*.72+C*.12,.055,.055],[...e,.02,.02]],rinde,6,2);S_.push([e[0],e[1],e[2],.72],[x+C*L*.62-D*.35,e[1]+.12,z+D*L*.62+C*.35,.66])}
   S_.push([x+lx,top+.75,z+lz,.85],[x-lx*1.6,top+1.15,z-lz*1.6,.7],[x+lz*2,top+.95,z-lx*2,.7]);const Y=y+2.15;
   S_.forEach(([X,Y_,Z,s],i)=>{const q=s*(.9+.25*hash(i,t.x,t.z)),yy=Math.max(Y+q*.5,Y_);m.add('lo',d,X,yy,Z,q*.8,q*.62,q*.8);m.add('bluete',i%3?c:KIP[2][0],X,yy,Z,q*1.12,q*.88,q*1.12,0,0,i)});
