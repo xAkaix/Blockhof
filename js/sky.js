@@ -75,7 +75,7 @@ function skyTick(dt,t){
   // Wetter dort, wo man gerade ist, weich überblendet; in Höhlen und im Haus gibt es keinen Sandsturm
   const X=Math.floor(fp?F.x:C.x),Z=Math.floor(fp?F.z:C.z),r=inW(X,Z)?bio(X,Z):0,{lv}=weather(r),k=KIND_(r,lv),q=Math.min(1,dt/4),to=(n,v)=>sky[n]+=(v-sky[n])*q,inside=fp&&(below||topOf(X,Z)>F.y+1)?.15:1,st=lv===3?1:.5;
   to('cloud',[.1,.55,.8,1][lv]);to('wet',k==='rain'?st:0);to('sand',k==='sand'?st*inside:0);to('snow',k==='snow'?st*inside:0);to('fog',k==='fog'?inside:0);
-  bergMood(dt,X,Z);wuestMood(dt,X,Z);kiMood(dt,X,Z);seMood(dt,X,Z);pzMood(dt,X,Z);krMood(dt,X,Z);const hw=hwMood(dt,X,Z,h);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
+  bergMood(dt,X,Z);wuestMood(dt,X,Z);kiMood(dt,X,Z);seMood(dt,X,Z);pzMood(dt,X,Z);krMood(dt,X,Z);const hw=hwMood(dt,X,Z,h),sw=swMood(dt,X,Z,h);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
   // Sonne und Mond ziehen von Osten über Süden nach Westen
   const y=s*(light?.92:.72),d=sky.dir.set(Math.cos(p*Math.PI),y,.6).normalize();
   sun.color.copy(light?SKC.sun:SKC.moon);if(light)sun.color.lerp(SKC.low,sm(.55,.05,s)*.85);
@@ -88,17 +88,19 @@ function skyTick(dt,t){
   for(const[n,c,m]of[['sand',SKC.sand,.92],['snow',SKC.snow,.6],['fog',SKC.fog,.9]])if(sky[n]>.01){colT.copy(c).multiplyScalar(br);H_.lerp(colT,Math.min(1,sky[n])*m);T_.lerp(colT,Math.min(1,sky[n])*m*.85)}
   if(wa.wood>.01){H_.lerp(colT.set('#a9c4a4').multiplyScalar(br),wa.wood*(1-g)*.42);H_.lerp(colT.set('#e4ebe4').multiplyScalar(br),wa.mist*.6)}
   if(hw.k>.01){H_.lerp(colT.set('#e6c08f').multiplyScalar(br),hw.k*(1-g)*.22+hw.gold*(1-g)*.3);H_.lerp(colT.set('#efe6da').multiplyScalar(br),hw.mist*.6);hemi.color.lerp(colT.set('#ffd9a0'),hw.gold*.3)}
+  if(sw.k>.01){H_.lerp(colT.set('#f2ce93').multiplyScalar(br),sw.gold*(1-g)*.42);H_.lerp(colT.set('#f1ece0').multiplyScalar(br),sw.mist*.5);T_.lerp(colT.set('#f0cfa6').multiplyScalar(br),sw.gold*(1-g)*.16);hemi.color.lerp(colT.set('#ffd596'),sw.gold*.38)}
   skyU.glow.value.copy(light?SKC.low:SKC.moon).multiplyScalar((light?.35+gold*.75:.18)*(1-g)*(1-sky.sand));skyU.dir.value.copy(d);
   scene.fog.color.copy(H_);scene.background.copy(H_);
   // Sicht: Sandsturm deutlich, Schnee, Nebel und Regen ein wenig
   const v=Math.max(sky.sand,sky.fog,sky.snow*.62,sky.wet*.4),D=fp?0:C.d;scene.fog.near=(fp?40:80)*(1-v)+(fp?5:D*.72)*v;scene.fog.far=(fp?125:165)*(1-v)+(fp?52-14*sky.fog:D+38-10*sky.fog)*v;
   if(fp&&wa.wood>.01){scene.fog.near*=1-.6*wa.wood-.3*wa.mist;scene.fog.far*=1-.34*wa.wood-.3*wa.mist}
   if(fp&&hw.k>.01){const n=hw.k*(1-day)*.25;scene.fog.near*=1-.25*hw.k-.4*hw.mist-n;scene.fog.far*=1-.12*hw.k-.4*hw.mist-n}
+  if(fp&&sw.mist>.01){scene.fog.near*=1-.35*sw.mist;scene.fog.far*=1-.3*sw.mist}
   // Sonne, Mond, Sterne
   const vis=(1-sm(.35,.95,cl))*(1-sky.sand),at_=(o,z,a)=>{o.position.copy(d).multiplyScalar(186);o.scale.setScalar(z);o.material.opacity=a;o.visible=a>.01};
   const up=sm(-.02,.06,y);at_(sunDisc,light?17+7*sm(.4,0,s):1,light?up*(.12+.88*vis):0);sunDisc.material.color.copy(SKC.sun).lerp(SKC.low,sm(.45,.03,s)*.9);at_(sunGlow,70+40*gold,light?up*.55*vis:0);sunGlow.material.color.copy(sunDisc.material.color);
   const ph=1+(Math.floor(S.t/DAYLEN)+3)%7,mv=light?0:up*(.1+.9*vis);if(ph!==phase)drawMoon(ph);at_(moon,20,mv);at_(moonGlow,62,mv*.3);moonGlow.material.color.copy(SKC.moon);
-  const so=(1-sm(-.3,.12,e))*vis;starP.visible=so>.01;starP.material.opacity=so*(.92+.08*Math.sin(t*.0021));starP.rotation.y=S.t*.0012;
+  const so=(1-sm(-.3,.12,e))*vis;starP.visible=so>.01;starP.material.opacity=so*(.92+.08*Math.sin(t*.0021));starP.rotation.y=S.t*.0012;starP.material.size=7+1.4*sw.k;milchS.material.opacity=so*sw.k*.75;
   // Dinge ohne eigenes Licht mitfärben
   colB.setRGB(.34,.42,.68).lerp(colA.set('#ffffff'),day);colT.copy(colB).multiplyScalar(1-.18*g);cloudMat.color.set('#ffffff').lerp(SKC.grey,g).multiply(colT).multiplyScalar(.45+.55*day).lerp(SKC.gHor,gold*.4*(1-g)).lerp(H_,Math.max(sky.sand*.9,sky.fog*.6));flockM.material.color.copy(colB).lerp(colA,.25);
   colT.lerp(colA,below?1:.35);armMat.color.copy(armCol).multiply(colT);if(held.material.color)held.material.color.copy(colT);

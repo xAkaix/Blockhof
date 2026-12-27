@@ -29,11 +29,11 @@ class Plain extends Mesh_ {
 }
 const GREEN=['#6fb84e','#7cc257','#62ad4a','#8acb5d'];
 // Baumart: 0 Laubbaum, 1 Tanne, 2 Birke, 3 Apfelbaum, 4 Riesenpilz
-function treeKind(t){if(t.h>9)return 5;const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===3?7:bi===2?hash(t.x,t.z,8)<.13?6:1:bi===4?8:bi===5?t.h>6||r<.5?9:r<.78?2:0:bi===8?11+hwArt(t):bi===7?10:bi===6?4:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
+function treeKind(t){if(t.h>9)return 5;const r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z);return bi===3?7:bi===2?hash(t.x,t.z,8)<.13?6:1:bi===4?8:bi===5?t.h>6||r<.5?9:r<.78?2:0:bi===8?11+hwArt(t):bi===7?10:bi===6?4:bi===0?r<.62?14:r<.8?15:16:bi===1&&r<.75?1:r<.42?0:r<.66?1:r<.84?2:3}
 const hangable=t=>![1,4,5,6,7,10].includes(treeKind(t));   // an Tannen und Pilzen ist am Stamm kein Platz
 function treeModel(m,t){
   const x=t.x+.5,z=t.z+.5,y=t.y,h=t.h,r=hash(t.x,t.z,5),bi=old(t.x,t.z)?0:bio(t.x,t.z),kind=treeKind(t),a0=hash(t.z,t.x)*6,g=(bi===8?['#e8953f','#d9703a','#f0b840','#cf5f3c']:bi===1?['#4d8f3f','#569a45','#478539','#61a24b']:bi===4?['#f7a8c4','#f9bcd2','#f394b6','#fccbdc']:GREEN)[hash(t.x,t.z,9)*4|0];
-  if(kind===5)return giantModel(m,t);if(kind===6)return eisBaum(m,t);if(kind===7)return palmeModel(m,t);if(kind===8)return kirschModel(m,t);if(kind===9)return weideModel(m,t);if(kind===10)return kieferModel(m,t);if(kind>10)return herbstBaum(m,t);
+  if(kind===5)return giantModel(m,t);if(kind===6)return eisBaum(m,t);if(kind===7)return palmeModel(m,t);if(kind===8)return kirschModel(m,t);if(kind===9)return weideModel(m,t);if(kind===10)return kieferModel(m,t);if(kind>13)return sonneBaum(m,t);if(kind>10)return void herbstBaum(m,t);
   if(kind===4)return pilzModel(m,t);
   if(kind===1){ // Tanne mit hängenden Zweigen, im Tiefen Wald dunkler und höher
     const w=bi===1,k2=bi===2,H=h+(w?4.4:2.6),n=w?7:6,C=w?['#2f6e48','#387b51','#43895b','#4f9767']:k2?['#2f6357','#386f61','#437d6c','#4d8a77']:['#35794c','#3f8a5a','#4a9664','#59a672'];m.add('taper',w?'#6e4a30':'#94643f',x,y+H*.3,z,.25,H*.62,.25);m.add('hum',w?'#5f4029':'#85583a',x,y-.04,z,.48,.34,.48);
@@ -66,18 +66,15 @@ function flora(m,b,x,y,z){
       m.add('lo','#b9a852',x0,y+t,z0,.06,.13,.06);m.add('lo','#d8c873',x0,y+t+.11,z0,.038,.08,.038)}return}
   if(b>=B.roseR&&b<=B.roseK){   // Rose: Stiel mit Blättern, außen Blütenblätter, innen eine gedrehte Knospe
     const[c1,c2,c3]=[['#c03230','#df4a45','#f0716b'],['#ec86aa','#f79cbc','#ffc4d6'],['#e6dfd4','#f8f3ea','#ffffff'],['#eeb02c','#ffcb3d','#ffe07a'],['#2a2036','#3d2f50','#6d5296']][b-B.roseR],h=y+.46;
-    m.add('cyl','#4f9a48',X,y+.22,Z,.028,.46,.028);for(const s of[0,2.6])m.add('lo','#5fae52',X+Math.cos(r*6+s)*.11,y+.15+s*.04,Z+Math.sin(r*6+s)*.11,.11,.03,.07,0,.4);
+    m.add('stem','#4f9a48',X,y+.22,Z,.02,.46,.02);for(const s of[0,2.6])m.add('leaf','#4f9a48',X,y+.12+s*.05,Z,.25,.2,.17,0,.45,-r*6-s);
     const gl=m.glow,sk=m.sky;if(b===B.roseK){m.glow=[1.1,.8,1.5];m.sky=Math.max(sk,.6)}
-    for(let i=0;i<5;i++){const a=i*1.257+r*6;m.add('lo',c1,X+Math.cos(a)*.1,h,Z+Math.sin(a)*.1,.105,.085,.105)}
-    for(let i=0;i<3;i++){const a=i*2.094+r*9;m.add('lo',c2,X+Math.cos(a)*.05,h+.055,Z+Math.sin(a)*.05,.08,.085,.08)}
-    m.add('lo',c3,X,h+.11,Z,.055,.06,.055);m.glow=gl;m.sky=sk;return}
-  if(b===B.sun){   // Sonnenblume, mannshoch: zwei Kränze Blütenblätter, dunkle Mitte, große Blätter am Stiel. Alle schauen zur Sonne
-    const h=1.42+hash(x,z,8)*.42,R=.37+hash(z,x,8)*.09,ry=(r-.5)*.7,rx=.16+hash(x,z,9)*.2,sx=Math.sin(ry)*Math.cos(rx),sz=Math.cos(ry),A=(d,c,k,s,q,rz=0)=>m.add(k,c,X+sx*d,y+h-Math.sin(rx)*d,Z+sz*d,s,s,q,rx,rz,ry);
+    rosenBluete(m,c1,c2,c3,X,h,Z,r);m.glow=gl;m.sky=sk;return}
+  if(b===B.sun){   // Sonnenblume, mannshoch: Stiel mit großen Blättern. Der Kopf dreht sich mit der Sonne und kommt aus sonne.js
+    const h=1.42+hash(x,z,8)*.42;
     m.add('stem','#5a9a3e',X,y+h*.5,Z,.04,h,.04);for(let i=0;i<5;i++)m.add('leaf',i%2?'#5fa646':'#70b84e',X,y+.26+i*(h-.6)*.2,Z,.54-i*.05,.46,.52-i*.045,0,0,r*6+i*2.4);
-    A(.03,'#5a9a3e','sunD',-R*.55,-.1);A(.07,'#ffb021','sunP',R*1.06,R);A(.1,'#ffd43c','sunP',R*.94,R,.224);A(.1,'#5b3618','sunD',R*.47,.07);A(.135,'#80522a','sunD',R*.27,.05);return}
+    m.add('ball','#5a9a3e',X,y+h,Z,.07,.07,.07);return}
   if(b===B.shroom){for(const[a,c,q]of[[0,0,1],[.2,.12,.6]]){m.add('taper','#f6ead2',X+a,y+.13*q,Z+c,.06*q,.28*q,.06*q);m.add('ball','#e0604c',X+a,y+.27*q,Z+c,.17*q,.12*q,.17*q);for(let i=0;i<3;i++)m.add('lo','#fff6e2',X+a+Math.cos(i*2.1)*.09*q,y+.36*q,Z+c+Math.sin(i*2.1)*.09*q,.03*q)}return}
-  const c=b===B.flower?'#ee5a4a':b===B.flowerY?'#ffcb3d':'#4f86e8';m.add('cyl','#6db84a',X,y+.2,Z,.025,.42,.025);m.add('lo','#7cc257',X+.1,y+.1,Z,.12,.03,.06,0,.4);
-  for(let i=0;i<5;i++)m.add('lo',c,X+Math.cos(i*1.257)*.12,y+.44,Z+Math.sin(i*1.257)*.12,.1,.05,.1);m.add('lo','#fff1c4',X,y+.47,Z,.075,.06,.075);
+  wiesenBluete(m,b,X,y,Z,r);
 }
 // Uralter Riesenbaum: dicker, bemooster Stamm mit Brettwurzeln, starken Ästen und mächtiger Krone
 // Wurzel: läuft als Grat aus dem Stamm, wird flacher und dünner, folgt dem Boden und taucht am Ende ein. Gibt die Stelle für eine Abzweigung zurück
@@ -149,7 +146,7 @@ function orbModel(m,o,x,y,z){
   m.sky=s;m.glow=g}
 
 // Kaktus, Kristall, Schatztruhe
-function thing(m,b,x,y,z){if(b===B.klar||b===B.knoch)return;if(b===B.cactus&&inWu(x,z)&&BASE[idx(x,y,z)]===b)return kaktus(m,x,y,z);if(b===B.kranz)return kranzModel(m,x,y,z);if(b>=B.zkO&&b<=B.zkG)return zierKuerbis(m,b,x,y,z);if(QART[b])return quarzBlock(m,b,x,y,z);if(KLICHT[b])return eisKristall(m,x,y,z,KART[b]);
+function thing(m,b,x,y,z){if(b===B.klar||b===B.knoch)return;if(b===B.cactus&&inWu(x,z)&&BASE[idx(x,y,z)]===b)return kaktus(m,x,y,z);if(b===B.kranz)return kranzModel(m,x,y,z);if(b===B.strauss)return straussModel(m,b,x,y,z);if(b===B.rock&&SWMA.has(col(x,z))&&BASE[idx(x,y,z)]===b)return altMauer(m,x,y,z);if(b>=B.zkO&&b<=B.zkG)return zierKuerbis(m,b,x,y,z);if(QART[b])return quarzBlock(m,b,x,y,z);if(KLICHT[b])return eisKristall(m,x,y,z,KART[b]);
   const X=x+.5,Z=z+.5,r=hash(x,z,3);
   if(b>=B.rock&&b<=B.stump)return waldThing(m,b,x,y,z);
   if(b===B.cactus){m.add('ball','#5aa865',X,y+.62,Z,.27,.66,.27);m.add('ball','#6cba74',X+.32,y+.62,Z,.13,.28,.13);m.add('ball','#6cba74',X-.3,y+.8,Z,.12,.24,.12);m.add('lo','#5aa865',X+.22,y+.45,Z,.15,.09,.09);m.add('lo','#5aa865',X-.2,y+.64,Z,.15,.09,.09);m.add('lo','#f79cbc',X,y+1.27,Z,.13,.09,.13);

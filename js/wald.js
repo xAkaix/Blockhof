@@ -21,19 +21,20 @@ function brookWay(P0,P1){
   for(let n=0;n<2;n++){const o=[l[0]];for(let i=0;i<l.length-1;i++){const[p,q]=[l[i],l[i+1]];o.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75])}o.push(l[l.length-1]);l=o}   // Ecken weich schneiden
   let S_=0;return l.map((p,i)=>{if(i)S_+=Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]);return[p[0],p[1],S_]}).map((p,i,L)=>{const T=L[L.length-1][2];return[...p,Math.max(1.05+.5*noise(p[0],p[1],5,204),3.1-p[2]*.75,4.6-(T-p[2])*.8)]})}
 // Nächste Stelle am Bach: [Strecke, Abstand quer, halbe Breite]
-function brookAt(x,z,BROOK_=x>76&&z>50&&hbOn?HBROOK:z>50&&x>-45&&bachOn&&inKi(Math.floor(x),Math.floor(z))?KBROOK:BROOK){const BROOK=BROOK_;let b=null,bv=81;for(let i=1;i<BROOK.length;i++){const p=BROOK[i-1],q=BROOK[i];if(Math.abs(p[0]-x)>9||Math.abs(p[1]-z)>9)continue;const u=q[0]-p[0],v=q[1]-p[1],L=u*u+v*v||1,t=Math.min(1,Math.max(0,((x-p[0])*u+(z-p[1])*v)/L)),e=x-p[0]-u*t,f=z-p[1]-v*t,d=e*e+f*f;if(d<bv){bv=d;b=[p[2]+(q[2]-p[2])*t,Math.sqrt(d)*(u*f-v*e<0?-1:1),p[3]+(q[3]-p[3])*t]}}return b}
+const swBach=(x,z)=>swbOn&&x>-7&&x<34&&z>46&&z<57;
+function brookAt(x,z,BROOK_=swBach(x,z)?WBROOK:x>76&&z>50&&hbOn?HBROOK:z>50&&x>-45&&bachOn&&inKi(Math.floor(x),Math.floor(z))?KBROOK:BROOK){const BROOK=BROOK_;let b=null,bv=81;for(let i=1;i<BROOK.length;i++){const p=BROOK[i-1],q=BROOK[i];if(Math.abs(p[0]-x)>9||Math.abs(p[1]-z)>9)continue;const u=q[0]-p[0],v=q[1]-p[1],L=u*u+v*v||1,t=Math.min(1,Math.max(0,((x-p[0])*u+(z-p[1])*v)/L)),e=x-p[0]-u*t,f=z-p[1]-v*t,d=e*e+f*f;if(d<bv){bv=d;b=[p[2]+(q[2]-p[2])*t,Math.sqrt(d)*(u*f-v*e<0?-1:1),p[3]+(q[3]-p[3])*t]}}return b}
 // Wie stark das Wasser hier fließt: 0 im See, 1 mitten im Bach
-function brookRun(x,z){if(!(hbOn&&x>76&&z>50)&&(!BROOK.length||x>2||x<-80))return 0;const b=brookAt(x,z);return b&&Math.abs(b[1])<b[2]+1?Math.min(1,Math.max(0,(2.5-b[2])/.8)):0}
+function brookRun(x,z){if(!swBach(x,z)&&!(hbOn&&x>76&&z>50)&&(!BROOK.length||x>2||x<-80))return 0;const b=brookAt(x,z);return b&&Math.abs(b[1])<b[2]+1?Math.min(1,Math.max(0,(2.5-b[2])/.8)):0}
 function waldWorld(){
   BACH.clear();GIANTS=[];BROOK=brookPath();
-  if(BROOK.length)for(let z=-22;z<=74;z++)for(let x=-79;x<0;x++){const c=col(x,z);if(old(x,z)||waldKeep(x,z)||rimD(x,z)<17)continue;const b=brookAt(x+.5,z+.5);if(!b)continue;
+  if(BROOK.length)for(let z=-22;z<=74;z++)for(let x=-79;x<0;x++){const c=col(x,z);if(old(x,z)||waldKeep(x,z)||rimD(x,z)<17)continue;const b=brookAt(x+.5,z+.5,BROOK);if(!b)continue;
     const q=Math.abs(b[1])-b[2]+(noise(x,z,3,205)-.5)*.7,o=GH[c],h=q<-1.7?5:q<-.1?6:q<.85?7:8+Math.floor((q-.85)*.8);if(h>=o)continue;
     for(let y=h+1;y<=o+2;y++){const i=idx(x,y,z);if(y>o&&!FLORA.has(W[i]))continue;W[i]=y<=WATER?B.water:0}
     W[idx(x,h,z)]=h<8?B.sand:B.grass;W[idx(x,h-1,z)]=h<8?B.sand:B.dirt;GH[c]=h;if(h<8)GS[c]=1;BACH.add(c)}
   const tr=startTrees().filter(t=>t.x<8&&t.x>-80&&t.z>-34&&t.z<82),ru=RUINS.map(cellOf),nt=(x,z,d)=>tr.some(t=>Math.abs(t.x-x)<d&&Math.abs(t.z-z)<d&&Math.hypot(t.x-x,t.z-z)<d),ng=(x,z,d)=>GIANTS.some(g=>Math.hypot(g.x-x,g.z-z)<d);
   const flat=(x,z,r)=>{const h=GH[col(x,z)];for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(!inW(x+a,z+c)||Math.abs(GH[col(x+a,z+c)]-h)>1||GS[col(x+a,z+c)]||waldKeep(x+a,z+c)||GB[col(x+a,z+c)]!==1)return false;return true};
   const cd=[];for(let z=-10;z<62;z++)for(let x=-72;x<-6;x++)if(GB[col(x,z)]===1&&GH[col(x,z)]>7&&GH[col(x,z)]<13&&hash(x,z,206)<.25)cd.push([hash(z,x,207),x,z]);cd.sort((a,b)=>a[0]-b[0]);
-  for(const[,x,z]of cd){if(GIANTS.length>5)break;if(ng(x,z,15)||!flat(x,z,2)||ru.some(r=>Math.hypot(r[0]-x,r[2]-z)<8))continue;const b=brookAt(x+.5,z+.5);if(b&&Math.abs(b[1])<b[2]+4)continue;GIANTS.push({x,y:GH[col(x,z)]+1,z,h:11+(hash(x,z,208)*3|0)})}
+  for(const[,x,z]of cd){if(GIANTS.length>5)break;if(ng(x,z,15)||!flat(x,z,2)||ru.some(r=>Math.hypot(r[0]-x,r[2]-z)<8))continue;const b=brookAt(x+.5,z+.5,BROOK);if(b&&Math.abs(b[1])<b[2]+4)continue;GIANTS.push({x,y:GH[col(x,z)]+1,z,h:11+(hash(x,z,208)*3|0)})}
   // free_: ebener, freier Waldboden
   const free_=(x,z,d)=>{if(!inW(x,z)||old(x,z)||GB[col(x,z)]!==1||GS[col(x,z)]||waldKeep(x,z))return 0;const h=GH[col(x,z)];if(h<8||W[idx(x,h,z)]!==B.grass)return 0;const f=W[idx(x,h+1,z)];return(!f||f===B.tuft||f===B.flowerB)&&!nt(x,z,d)&&!ng(x,z,d+1.4)?h+1:0};
   for(let z=-28;z<78;z++)for(let x=-79;x<4;x++){if(old(x,z)||GB[col(x,z)]!==1)continue;const c=col(x,z),i=idx(x,GH[c]+1,z);if(W[i]===B.tuft&&!waldKeep(x,z)&&hash(x,z,209)<.7)W[i]=0;   // im dunklen Wald wächst kaum wilder Weizen
@@ -118,9 +119,10 @@ function waldMood(dt,X,Z,h){const n=fp&&!below&&inW(X,Z)?[[0,0],[7,0],[-7,0],[0,
 const beamT=skyTex(64,(g,n)=>{const d=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5)/n*2-1,v=(y+.5)/n,a=Math.exp(-u*u*5)*(1-u*u)*sm(0,.35,v)*sm(1,.55,v)*(.75+.25*Math.sin(u*9+1));d.data.set([255,255,255,a*255],(y*n+x)*4)}g.putImageData(d,0,0)});
 const beams=[...Array(9)].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:beamT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));m.visible=false;m.frustumCulled=false;scene.add(m);return{m,x:0,z:0,y:0,o:0,k:0}});
 const mists=[...Array(9)].map((_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:soft_glow,transparent:true,depthWrite:false,fog:false,opacity:0}));s.visible=false;scene.add(s);return{s,i:i*1.7,x:0,z:0,o:0}});
-const FLYN=60,fliesG=new THREE.BufferGeometry;fliesG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));fliesG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));
+const FLYN=95,fliesG=new THREE.BufferGeometry;fliesG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));fliesG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));
 const flies=new THREE.Points(fliesG,new THREE.PointsMaterial({map:soft_glow,size:.5,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));flies.frustumCulled=false;flies.visible=false;scene.add(flies);const flyL=[...Array(FLYN)].map((_,i)=>({x:1e4,y:0,z:0,i:i*2.4,s:.6+Math.random()*.8}));
 const waldAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return inW(x,z)&&!old(x,z)&&(GB[col(x,z)]===1||GB[col(x,z)]===8)};
+const mistAt=(x,z)=>waldAt(x,z)||inSw(Math.floor(x),Math.floor(z));
 const _bx=new THREE.Vector3,_by=new THREE.Vector3,_bz=new THREE.Vector3,_bm=new THREE.Matrix4;
 function waldTick(dt,t){
   const near=!below&&!deco;if((waldT-=dt)<=0){waldT=.12;if(near)waldStream()}for(const l of waldCh.values())for(const o of l)o.visible=!below;
@@ -129,10 +131,10 @@ function waldTick(dt,t){
     if(b.o<=0){b.m.visible=false;if(lit<.03||Math.random()>.2)continue;const a=Math.random()*6.3,q=4+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!waldAt(x,z)||beams.some(o=>o!==b&&o.o>0&&Math.hypot(o.x-x,o.z-z)<2.6))continue;b.x=x;b.z=z;b.y=GH[col(Math.floor(x),Math.floor(z))]+.8;b.k=.5+.9*Math.random();b.L=8+Math.random()*3;b.s=6+Math.random()*9;b.o=.001}
     b.s-=dt;b.o+=((r<2.4||r>19||b.s<0?-.02:lit)-b.o)*Math.min(1,dt*1.1);if(b.o<=0){b.o=0;continue}
     _by.copy(d);_bz.set(cam.position.x-b.x,cam.position.y-b.y-3,cam.position.z-b.z);_bx.crossVectors(_by,_bz).normalize();_bz.crossVectors(_bx,_by);b.m.matrixAutoUpdate=false;_bm.makeBasis(_bx.multiplyScalar(b.k),_by.multiplyScalar(b.L),_bz);b.m.matrix.copy(_bm).setPosition(b.x+d.x*b.L*.48,b.y+d.y*b.L*.48,b.z+d.z*b.L*.48);b.m.material.opacity=Math.min(.34,b.o*.3);b.m.material.color.copy(sun.color);b.m.visible=true}
-  const mi=on?nb+.35*w*(1-sky.day):0;
-  for(const c of mists){const r=Math.hypot(c.x-F.x,c.z-F.z);if(c.o<=0){c.s.visible=false;if(mi<.05||Math.random()>.1)continue;const a=Math.random()*6.3,q=7+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!waldAt(x,z)||hbOn&&hwAir.k>.3&&sky.night&&hbD(x,z)>5&&Math.random()<.85)continue;c.x=x;c.z=z;c.y=GH[col(Math.floor(x),Math.floor(z))]+1.3;c.o=.001}
+  const sv=near&&fp?swAir.k:0,on2=on||sv>.05,mi=on2?Math.max(nb,swAir.mist*.55)+.35*w*(1-sky.day):0;
+  for(const c of mists){const r=Math.hypot(c.x-F.x,c.z-F.z);if(c.o<=0){c.s.visible=false;if(mi<.05||Math.random()>.1)continue;const a=Math.random()*6.3,q=7+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!mistAt(x,z)||hbOn&&hwAir.k>.3&&sky.night&&hbD(x,z)>5&&Math.random()<.85)continue;c.x=x;c.z=z;c.y=GH[col(Math.floor(x),Math.floor(z))]+1.3;c.o=.001}
     c.x+=dt*.18;c.z+=dt*.09*Math.sin(t*.0002+c.i);c.o+=((r<4||r>24?-.02:mi)-c.o)*Math.min(1,dt*.7);if(c.o<=0){c.o=0;continue}c.s.position.set(c.x,c.y+.15*Math.sin(t*.0004+c.i),c.z);c.s.scale.set(9,2.6,1);c.s.material.opacity=Math.min(.26,c.o*.26);c.s.material.color.copy(scene.fog.color).lerp(colA.set('#ffffff'),.35*sky.day);c.s.visible=true}
-  const fl=on&&sky.night&&sky.wet<.2&&waldAt(F.x,F.z);flies.visible=on&&(1-sky.day)>.4&&sky.wet<.2;
-  if(flies.visible){const P=fliesG.attributes.position.array,K=fliesG.attributes.color.array;flyL.forEach((f,i)=>{if(Math.hypot(f.x-F.x,f.z-F.z)>17){if(!fl)f.x=1e4;else{const a=Math.random()*6.3,q=2.5+Math.random()*10;f.x=F.x+Math.sin(a)*q;f.z=F.z+Math.cos(a)*q;f.y=waldAt(f.x,f.z)?GH[col(Math.floor(f.x),Math.floor(f.z))]+1.3+Math.random()*1.7:-99}}
+  const fl=on2&&sky.night&&sky.wet<.2&&mistAt(F.x,F.z);flies.visible=on2&&(1-sky.day)>.4&&sky.wet<.2;
+  if(flies.visible){const P=fliesG.attributes.position.array,K=fliesG.attributes.color.array;flyL.forEach((f,i)=>{if(Math.hypot(f.x-F.x,f.z-F.z)>17){if(!fl)f.x=1e4;else{const a=Math.random()*6.3,q=2.5+Math.random()*10;f.x=F.x+Math.sin(a)*q;f.z=F.z+Math.cos(a)*q;const wi=!waldAt(f.x,f.z);f.y=mistAt(f.x,f.z)&&(i<60||wi)?GH[col(Math.floor(f.x),Math.floor(f.z))]+(wi?1.25:1.3)+Math.random()*(wi?1.1:1.7):-99}}
       f.i+=dt*f.s;f.x+=Math.sin(f.i*.9)*dt*.35;f.z+=Math.cos(f.i*.7)*dt*.35;const g=1.5*Math.max(0,.15+.85*Math.sin(f.i*1.6));P[i*3]=f.x;P[i*3+1]=f.y+Math.sin(f.i*1.3)*.25;P[i*3+2]=f.z;K[i*3]=.85*g;K[i*3+1]=g;K[i*3+2]=.3*g});fliesG.attributes.position.needsUpdate=fliesG.attributes.color.needsUpdate=true}
 }

@@ -14,7 +14,7 @@ const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
 // Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
-const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant,B.bamb,B.iris,B.serose,B.leuchtp]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,...ids(B.amethyst,B.kranz)]), MODEL=new Set([...ids(B.zkO,B.kranz),...ids(B.amethyst,B.citrin),...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant,B.bamb,B.iris,B.serose,B.leuchtp]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,...ids(B.amethyst,B.strauss)]), MODEL=new Set([...ids(B.zkO,B.strauss),...ids(B.amethyst,B.citrin),...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.scare]:2,[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -145,14 +145,14 @@ function generate(){
   // Einzelne Vorkommen tief im Fels, etwa unter jedem zweiten Landstück
   for(const p of PARCELS){const[a,c]=pxz(p);if(hash(a*5,c*9,73)>.5)continue;const x=a*P+2+(hash(a,c,74)*12|0),z=c*P+2+(hash(c,a,75)*12|0),y=CAVE-1+(hash(a,c,76)*7|0);if(buried(x,y,z))gem(x,y,z)}
   // Wilde Bienenstöcke: nur vier in der ganzen Welt, an Baumstämmen: zwei im Kirschblütental, je einer auf einer fernen Wiese und im Herbstwald
-  HIVES=[];HTREE.clear();const tr=startTrees();for(const[b,min]of[[4,40],[4,40],[0,44],[8,40]]){let r=null,rv=9;for(let e=0;e<3&&!r;e++)for(const t of tr){const{x,z,y}=t;   // e: findet sich kein Baum, wird weniger Platz ringsum verlangt
-      if(GB[col(x,z)]!==b||old(x,z)||t.h<4||b===4&&!kiKeep(x,z)&&(pagD(x,z)<4||bachD(x,z)<6)||Math.hypot(x-24,z-24)<min-e*4||!hangable(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
+  const alteTanne=t=>{const r=hash(t.x,t.z,5);return r>=.42&&r<.66};HIVES=[];HTREE.clear();const tr=startTrees();for(const[b,min]of[[4,40],[4,40],[0,44],[8,40]]){let r=null,rv=9;for(let e=0;e<3&&!r;e++)for(const t of tr){const{x,z,y}=t;   // e: findet sich kein Baum, wird weniger Platz ringsum verlangt
+      if(GB[col(x,z)]!==b||old(x,z)||t.h<4||b===4&&!kiKeep(x,z)&&(pagD(x,z)<4||bachD(x,z)<6)||Math.hypot(x-24,z-24)<min-e*4||!hangable(t)||b===0&&alteTanne(t))continue;const v=hash(x*3,z*7,55);if(v>=rv)continue;
       if([[0,1],[0,2],[1,1],[-1,1]].some(([a,c])=>GH[col(x+a,z+c)]!==y-1||!free(W[idx(x+a,y,z+c)]))||W[idx(x,y+1,z+1)]||[4,5,6,7,8,9].some(c=>[-1,0,1].some(a=>GH[col(x+a,z+c)]>y-1+(c>>1)-1))||HIVES.some(i=>{const q=cellOf(i);return Math.hypot(q[0]-x,q[2]-z)<26})||tr.some(o=>o!==t&&(Math.hypot(o.x-x,o.z-z)<4||Math.abs(o.x-x)<4-e&&o.z>z&&o.z<z+9-e*2)))continue;rv=v;r=t}
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
-  carveLakes();carveBeach();waldWorld();bergWorld();wuesteWorld();kirschWorld();seeWorld();pilzWorld();kristallWorld();herbstWorld();
-  SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
+  carveLakes();carveBeach();waldWorld();bergWorld();wuesteWorld();kirschWorld();seeWorld();pilzWorld();kristallWorld();herbstWorld();sonneWorld();
+  SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||SWEGC.has(col(x,z))||wmOn&&wmD(x,z)<6||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();
 }
@@ -264,7 +264,7 @@ function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=id
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
-  const t=b===B.grass&&waldG(x,z)?WCUBE:b===B.grass&&pilzG(x,z)?PCUBE:b===B.grass&&herbG(x,z)?HCUBE:b===B.dirt&&BASE[idx(x,y,z)]===b&&pilzG(x,z)&&!(riesOn&&y<13&&rpD(x,z)<5.6)?PDIRT:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:b===B.stone&&GB[col(x,z)]===7&&(y>7||krBox(x,z))?KRST:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
+  const t=b===B.grass&&SWEGC.has(col(x,z))?WEGCUBE:b===B.grass&&waldG(x,z)?WCUBE:b===B.grass&&pilzG(x,z)?PCUBE:b===B.grass&&herbG(x,z)?HCUBE:b===B.dirt&&BASE[idx(x,y,z)]===b&&pilzG(x,z)&&!(riesOn&&y<13&&rpD(x,z)<5.6)?PDIRT:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:b===B.stone&&GB[col(x,z)]===7&&(y>7||krBox(x,z))?KRST:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
   for(let d=0;d<3;d++)for(let s=0;s<2;s++){
     const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<-DEEP||(q[1]<0&&!inW(q[0],q[2]))||hard(...q)||(b===B.glass&&see(...q)===b))continue;
     const u=(d+1)%3,v=(d+2)%3,N3={};for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const A=pos.slice(),Q=q.slice();A[u]+=a;A[v]+=c;Q[u]+=a;Q[v]+=c;N3[a+','+c]=[hard(...A)||(b===B.glass&&see(...A)===b),hard(...Q),A]}
@@ -307,6 +307,7 @@ function meshParcel(p,magic=true){
     if(ROUND[b]){roundModel(f,b,x,y,z,b===B.mill?0:turnOf(b,x,y,z));continue}
     if(BOX[b]){const k=FURN.has(b)?turnOf(b,x,y,z):0;BOX[b].forEach(q=>m.box(x,y,z,k?turned(q,k):q));continue}
     if(b===B.door){const a=doorAxis(x,y,z)===0,op=OPEN===idx(x,y,z);for(const o of cutAt(x,y+1,z)?[0]:[0,1])m.box(x,y+o,z,op?(a?[0,0,0,3,16,16,'door']:[0,0,0,16,16,3,'door']):a?[0,0,6,16,16,10,'door']:[6,0,0,10,16,16,'door']);continue}
+    if(b===B.fence&&BASE[idx(x,y,z)]===b&&!owned(x,z)){altZaun(f,x,y,z);continue}
     if(b===B.fence){f.add('taper','#b57a44',x+.5,y+.5,z+.5,.12,1,.12);f.add('ball','#e0ad76',x+.5,y+1.02,z+.5,.13,.1,.13);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,c])=>{const o=at(x+a,y,z+c);if(o!==B.fence&&o!==B.gate&&!opaque(o)&&o!==B.door)return;
       for(const h of[.38,.74])f.add('cyl','#dba56c',x+.5+a*.25,y+h,z+.5+c*.25,.055,.52,.055,c?Math.PI/2:0,a?Math.PI/2:0)});continue}
     if(b===B.gate){gateModel(f,x,y,z);continue}

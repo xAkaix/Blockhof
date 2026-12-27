@@ -8,7 +8,7 @@ const WT={deer:{n:3,see:8.5,run:5.6,go:.75,far:17,sp:[13,24]},hare:{n:3,see:5,ru
   panda:{b:4,n:3,see:1.7,run:2.1,go:.5,far:6,sp:[8,26],bam:1},sika:{m:'deer',b:4,n:4,see:6,run:5.4,go:.75,far:15,sp:[11,22]}};
 const wtiere=[],eulen=[];let wtT=0,wtTrees=[];
 const EYE_=(m,x,y,z,s=.022)=>{for(const e of[-1,1]){m.add('lo','#17110e',e*x,y,z,s*.7,s,s);m.add('lo','#ffffff',e*(x+s*.45),y+s*.4,z+s*.6,s*.28)}};
-const wtAt=(a,x,z)=>{x=Math.floor(x);z=Math.floor(z);return inW(x,z)&&!old(x,z)&&GB[col(x,z)]===(WT[a.c].b||1)}, wtAir=a=>WT[a.c].b===8?hwAir.k:WT[a.c].b===4?kiAir.k:WT[a.c].b===3?wuestAir.k:WT[a.c].b?bergAir.k:waldAir.wood;
+const wtAt=(a,x,z)=>{x=Math.floor(x);z=Math.floor(z);if(WT[a.c].b===9)return inSw(x,z);return inW(x,z)&&!old(x,z)&&GB[col(x,z)]===(WT[a.c].b||1)}, wtAir=a=>WT[a.c].b===9?swAir.k:WT[a.c].b===8?hwAir.k:WT[a.c].b===4?kiAir.k:WT[a.c].b===3?wuestAir.k:WT[a.c].b?bergAir.k:waldAir.wood;
 function wtModel(c_,i){const k=WT[c_].m||c_,ibex=c_==='ibex',kam=c_==='camel',fen=c_==='fenek',sika=c_==='sika',weiss=c_==='share'||c_==='pfox';
   const b=new Plain,h=new Plain,l=[],leg=(c,c2,x,y,z,r,L,foot)=>{const p=new Plain;p.add('ball',c,0,-L*.16,0,r*1.7,L*.27,r*1.9);p.add('taper',c2,0,-L*.66,0,r*.8,L*.62,r*.8,Math.PI);p.add('ball',foot,0,-L+.02,r*.35,r*1.05,r*.8,r*1.5);l.push([p,x,y,z])};let nk=null,neck=[0,0,0],tail=null,tp=null;
   if(k==='panda'){const w='#f7f4ec',d='#25232a';b.add('ball',w,0,.52,-.06,.3,.29,.4);b.add('ball',w,0,.5,-.26,.29,.28,.24);b.add('ball',d,0,.55,.23,.305,.28,.17);b.add('ball',w,0,.4,-.05,.24,.2,.32);neck=[0,.68,.36];h.add('ball',w,0,.05,.08,.225,.2,.2);h.add('ball',w,0,-.03,.235,.115,.09,.09);h.add('ball','#e9e2d4',0,-.055,.25,.09,.06,.08);h.add('lo','#1a171b',0,.012,.32,.042,.028,.024);for(const e of[-1,1]){h.add('ball',w,e*.12,-.02,.12,.1,.1,.1);h.add('ball',d,e*.088,.07,.225,.05,.066,.04,0,e*.55);h.add('lo','#0d0b0d',e*.082,.082,.262,.018);h.add('lo','#ffffff',e*.078,.091,.278,.006);h.add('ball',d,e*.165,.215,.03,.075,.075,.045)}
@@ -46,7 +46,7 @@ function wtMove(a,v,dt){ // geht in Blickrichtung, weicht Stämmen, Wasser und S
   for(const o of[0,.5,-.5,1,-1,1.7,-1.7]){const w=a.yaw+o,q=a.k==='deer'?.55:.25,x=a.x+Math.sin(w)*v*dt,z=a.z+Math.cos(w)*v*dt,X=x+Math.sin(w)*q,Z=z+Math.cos(w)*q,U=WT[a.c].up||1,y=wtY(X,Z,a.y,U),y0=wtY(x,z,a.y,U);if(y==null||y0==null||!wtAt(a,X,Z)||wtOwn(X,Z)&&!wtOwn(a.x,a.z)||wtNear(X,Z,a.k==='deer'?.75:.45)&&!a.tree)continue;
     a.yaw+=Math.max(-7*dt,Math.min(7*dt,o))+(o?Math.sign(o)*dt:0);a.x=x;a.z=z;a.gy=y0;return true}a.yaw+=dt*4;return false}
 function tierTick(dt,t){
-  const near=fp&&!below&&!deco&&Math.max(waldAir.wood,bergAir.k,wuestAir.k,kiAir.k,hwAir.k)>.05;if(!wtiere.length){if(!near)return;for(const k in WT)for(let i=0;i<WT[k].n;i++)wtiere.push(wtModel(k,i));for(let i=0;i<2;i++)eulen.push(newOwl(i))}
+  const near=fp&&!below&&!deco&&Math.max(waldAir.wood,bergAir.k,wuestAir.k,kiAir.k,hwAir.k,swAir.k)>.05;if(!wtiere.length){if(!near)return;for(const k in WT)for(let i=0;i<WT[k].n;i++)wtiere.push(wtModel(k,i));for(let i=0;i<2;i++)eulen.push(newOwl(i))}
   if((wtT-=dt)<=0){wtT=.8;wtTrees=near?S.trees.filter(t=>Math.abs(t.x-F.x)<30&&Math.abs(t.z-F.z)<30):[]}
   for(const a of wtiere){const m=a.m,c=WT[a.c],near=fp&&!below&&!deco&&wtAir(a)>.05;let d=Math.hypot(a.x-F.x,a.z-F.z);
     if(a.on&&(!near&&d>12||!fp||below||d>31||a.k==='squir'&&sky.night&&d>12||d>9&&wtOwn(a.x,a.z))){a.on=m.visible=false}

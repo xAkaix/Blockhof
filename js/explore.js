@@ -7,7 +7,7 @@ function farParcel(p){
   const m=new Plain,[a,c]=pxz(p),X=a*P,Z=c*P,hs=new Int8Array(324),bs=new Uint8Array(324);
   for(let z=-1;z<=P;z++)for(let x=-1;x<=P;x++){let y=H-1,b=0;const wx=X+x,wz=Z+z,k=(z+1)*18+x+1;if(!inW(wx,wz)){hs[k]=5;bs[k]=B.sand;continue}for(;y>=-DEEP;y--){b=at(wx,y,wz);if((b&&b!==B.water&&CUBE[b]&&!wild(b)&&!(b===B.rsand&&y>GH[col(wx,wz)]&&BOGC.has(col(wx,wz)))&&!(b===B.rotw&&pagOn&&y>GH[col(wx,wz)]&&wx>-40&&wx<-27&&Math.abs(wz-BRK)<2)))break}hs[k]=y;bs[k]=b}
   const quad=(v,n,col,l)=>{const b=m.p.length/3;for(const q of v){m.p.push(...q);m.n.push(...n);m.u.push(0,0);m.c.push(col[0]*l,col[1]*l,col[2]*l);m.lit.push(1,0,0,0);m.rn.push(0)}m.i.push(b,b+1,b+2,b,b+2,b+3)};
-  for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=b===B.grass&&waldG(X+x,Z+z)?WCUBE:b===B.grass&&pilzG(X+x,Z+z)?PCUBE:b===B.grass&&herbG(X+x,Z+z)?HCUBE:b===B.stone&&hs[k]>7&&GB[col(X+x,Z+z)]===2?FCUBE:b===B.stone&&GB[col(X+x,Z+z)]===7?KRST:CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
+  for(let z=0;z<P;z++)for(let x=0;x<P;x++){const k=(z+1)*18+x+1,b=bs[k],t=b===B.grass&&SWEGC.has(col(X+x,Z+z))?WEGCUBE:b===B.grass&&waldG(X+x,Z+z)?WCUBE:b===B.grass&&pilzG(X+x,Z+z)?PCUBE:b===B.grass&&herbG(X+x,Z+z)?HCUBE:b===B.stone&&hs[k]>7&&GB[col(X+x,Z+z)]===2?FCUBE:b===B.stone&&GB[col(X+x,Z+z)]===7?KRST:CUBE[b]||CUBE[B.dirt],wx=X+x,wz=Z+z,y=hs[k]+(b===B.water?.86:1),l=.97*soft(wx,wz);
     if((b===B.snow||b===B.sand)&&snOk(wx,wz)===hs[k]){const du=b===B.sand,w=tone(du?'dune':'snow'),f=tone(du?'sand':'fels');snowFaces(wx,wz,hs[k],Q=>quad(Q,snN(wx+.5|0,wz+.5|0,hs[k]),w,1),(p,q,u,v,n)=>{const deep=!(snOk(wx+n[0],wz+n[2])>=hs[k]-1),low=deep?Math.max(-6,Math.min(u,(inW(wx+n[0],wz+n[2])?topH(wx+n[0],wz+n[2]):5)+.5)):0;quad([p,[p[0],deep?low:u,p[2]],[q[0],deep?low:v,q[2]],q],n,deep?f:w,.95)});continue}
     quad([[wx,y,wz],[wx,y,wz+1],[wx+1,y,wz+1],[wx+1,y,wz]],[0,1,0],tone(t[0]),l);
     for(const[dx,dz,v]of[[1,0,[[1,0],[1,1]]],[-1,0,[[0,1],[0,0]]],[0,1,[[1,1],[0,1]]],[0,-1,[[0,0],[1,0]]]]){const o=k+dz*18+dx,w=hs[o]+(bs[o]===B.water?.86:1);if(w>=y)continue;const col=b===B.grass?tone(t===PCUBE?'pilzD':'dirt'):tone(t[2]||t[0]);
@@ -21,7 +21,7 @@ function farParcel(p){
 function farTree(m,t){const x=t.x+.5,z=t.z+.5,b=old(t.x,t.z)?0:bio(t.x,t.z),r=hash(t.x,t.z,5),T_=t.y+t.h;if(b!==6)m.add('blade','#9c6b45',x,t.y+t.h*.5,z,.3,t.h+1,.3);
   if(b===5&&treeKind(t)===9)return weideFern(m,t);
   if(b===3){for(let i=0;i<5;i++)m.add('blade','#5f9a45',x+Math.cos(i*1.257)*.9,T_+.9,z+Math.sin(i*1.257)*.9,.35,2.1,.35,Math.sin(i*1.257)*1.2,-Math.cos(i*1.257)*1.2);return}
-  if(b===6)return pilzFern(m,t);if(b===8)return herbstFern(m,t);if(b===7&&treeKind(t)===10)return kieferFern(m,t);
+  if(b===6)return pilzFern(m,t);if(b===8)return herbstFern(m,t);if(b===0&&t.h<10)return herbstFern(m,t,swPal(t),treeKind(t)===15);if(b===7&&treeKind(t)===10)return kieferFern(m,t);
   if(t.h>9){m.add('blade','#5f432e',x,t.y+t.h*.5,z,1.3,t.h+2,1.3);return m.add('lo','#478640',x,T_+.6,z,4.3,2.7,4.3)}
   if(b===1&&r<.75)return m.add('blade','#2f6a48',x,t.y+t.h*.5+2.6,z,2,t.h+3.4,2);
   if(b===2){if(treeKind(t)===6)return m.add('blade','#a29ca6',x,t.y+t.h*.5+.6,z,.9,t.h+1.4,.9);m.add('blade','#3d7466',x,t.y+t.h*.5+2,z,1.8,t.h+2.4,1.8);return m.add('blade','#f4faff',x,t.y+t.h*.5+3.3,z,1.25,t.h+.4,1.25)}
@@ -113,7 +113,7 @@ const nearOwn=(x,z)=>{for(let a=-3;a<4;a++)for(let c=-3;c<4;c++)if(owned(x+a,z+c
 function nearBuilt(x,y,z,r,h){for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(inW(x+a,z+c))for(let k=-1;k<=h&&y+k<H;k++){const i=idx(x+a,y+k,z+c),b=W[i];if(b&&b!==BASE[i]&&!wild(b)&&!FLORA.has(b))return true}return false}
 function regrow(){for(let i=S.regrow.length;i--;){const[x,y,z,h,e]=S.regrow[i];if(e>now()||Math.hypot(x-pos.x,z-pos.z)<9)continue;S.regrow.splice(i,1);if(nearBuilt(x,y,z,h?3:2,h?h+3:2)){S.regrow.push([x,y,z,h,now()+600000]);continue}
   if(!h){const u=BASE[idx(x,y,z)];if(BERRY[u]){if(at(x,y,z)===BERRY[u])set(x,y,z,u);continue}   // Beeren reifen nach
-    if(u>=B.zkO&&u<=B.kranz){if(!owned(x,z)&&!at(x,y,z)&&(u===B.kranz||at(x,y-1,z)===B.grass))set(x,y,z,u);continue}
+    if(u>=B.zkO&&u<=B.strauss){if(!owned(x,z)&&!at(x,y,z)&&(u===B.kranz||at(x,y-1,z)===B.grass))set(x,y,z,u);continue}
     if(!owned(x,z)&&!at(x,y,z)&&[B.hemp,B.bamb,B.tuft,B.sun,B.cep,B.chant,B.iris,B.serose,B.leuchtp].includes(BASE[idx(x,y,z)])&&(BASE[idx(x,y,z)]===B.serose?[B.water]:[B.grass,B.dirt]).includes(at(x,y-1,z)))set(x,y,z,BASE[idx(x,y,z)]);continue}   // Vogelhanf, wilder Weizen und Sonnenblumen
   if(nearOwn(x,z)||!free(at(x,y,z))||![B.grass,B.dirt,B.snow,...bio(x,z)===3?[B.sand]:[]].includes(at(x,y-1,z))||S.trees.some(t=>Math.hypot(t.x-x,t.z-z)<(t.h>9||h>9?5:2)))continue;const t={x,y,z,h};S.trees.push(t);growTree(t);for(const a of[-3,0,3])for(const c of[-3,0,3])if(inW(x+a,z+c))dirty.add(parcel(x+a,z+c))}}
 
