@@ -21,6 +21,7 @@ Reines HTML, CSS und JavaScript, ohne Installation oder Build-Schritt.
 | `js/sky.js` | Tag und Nacht, Himmel, Wetter |
 | `js/tasks.js` | Aufgabenbuch, Tagesaufgaben, große Projekte, Belohnungen |
 | `js/dschungel.js`, `js/dschungelbau.js`, `js/dschungeltiere.js` | Dschungelinsel ab Level 30: Gelände, Riesenbäume, Lianen, Überfahrt, Tiere |
+| `js/figur.js` | Die eigene Figur (Mann, Frau, Katze) und ihre Auswahl |
 | `js/affe.js` | Affen und der Affe als Begleiter |
 | `js/ui.js` | Menüs und Fenster |
 

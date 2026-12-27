@@ -77,11 +77,7 @@ const ball=part('ball'),cyl=part('cyl'),taper=part('taper'),cone=part('cone');
 const grp=(...o)=>{const g=new THREE.Group;if(o.length)g.add(...o);return g};
 const limb=(x,y,z,...o)=>{const g=grp(...o);g.position.set(x,y,z);return g};
 // Hauptfigur: rundlicher Hofgärtner mit Strohhut, grüner Schürze und Halstuch
-const me=(()=>{const leg=x=>limb(x,.36,0,cyl('#5fa87a',0,-.12,0,.12,.26,.12),ball('#8a5e3a',0,-.27,.05,.15,.1,.2)),sk='#ffd0a3';
-  const lL=leg(-.15),lR=leg(.15),aL=limb(-.33,.82,0,ball('#fff3df',-.03,-.12,0,.11,.2,.12),ball(sk,-.04,-.33,0,.1)),aR=limb(.33,.82,0,ball('#fff3df',.03,-.12,0,.11,.2,.12),ball(sk,.04,-.33,0,.1),cyl('#c98b52',.04,-.36,.18,.035,.62,.035,Math.PI/2),ball('#c9d0da',.04,-.28,.45,.05,.17,.12));
-  const head=grp(ball(sk,0,1.27,0,.34,.32,.33),ball('#4a3226',-.12,1.3,.3,.045,.065,.03),ball('#4a3226',.12,1.3,.3,.045,.065,.03),ball('#fff',-.105,1.325,.325,.016),ball('#fff',.135,1.325,.325,.016),ball('#ffab92',-.21,1.2,.25,.065,.045,.04),ball('#ffab92',.21,1.2,.25,.065,.045,.04),ball('#f7b888',0,1.23,.34,.05),ball('#b5733f',0,1.3,-.08,.36,.31,.31),
-    cyl('#f0c65a',0,1.47,0,.54,.05,.54),ball('#f7d47a',0,1.5,0,.33,.26,.33),cyl('#ee7a5f',0,1.53,0,.335,.07,.335));
-  return Object.assign(grp(lL,lR,aL,aR,ball('#fff3df',0,.72,0,.32,.34,.28),ball('#5fa87a',0,.6,.02,.335,.3,.3),ball('#6fbb8b',0,.8,.2,.17,.15,.1),ball('#ee7a5f',0,.99,0,.23,.09,.21),head),{lL,lR,aL,aR,head})})();
+const me=new THREE.Group;   // die Figur selbst baut figur.js
 scene.add(me); const pos={x:24.5,y:9,z:24.5,tx:24.5,tz:24.5}; let swing=0;
 const jobs=[]; let job=null; const jobBox=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,28),new THREE.MeshBasicMaterial({color:'#fff'}));jobBox.rotation.x=Math.PI/2;jobBox.visible=false;scene.add(jobBox);
 const ring=j=>{const q=1+Math.sin(performance.now()*.008)*.05;jobBox.scale.set(q,q,1);jobBox.position.set(j.x+.5,j.y+(j.tree?.12:1.06),j.z+.5)};
@@ -449,7 +445,7 @@ function tick(t){
   if(walk){const s=Math.min(d,dt*(S.master.boots?11.5:8));pos.x+=dx/d*s;pos.z+=dz/d*s;if(pos.follow&&!g){C.x+=dx/d*s;C.z+=dz/d*s}const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;me.rotation.y=Math.atan2(dx,dz)}
   else if(pos.lx!=null)me.rotation.y=Math.atan2(pos.lx-pos.x,pos.lz-pos.z);
   {const y=standY(pos.x,pos.z,Math.round(pos.y));if(y!=null)pos.gy=y;else if(at(Math.floor(pos.x),WATER,Math.floor(pos.z))===B.water&&free(at(Math.floor(pos.x),WATER+1,Math.floor(pos.z)))&&pos.y<11)pos.gy=7.25} pos.y+=((pos.gy??9)-pos.y)*Math.min(1,dt*14);
-  const w=walk?Math.sin(t*.016)*.8:0;me.visible=meDa=!deco&&!fp&&(walk||!!pos.path||led().length>0);me.lL.rotation.x=w;me.lR.rotation.x=-w;me.aL.rotation.x=-w;me.position.set(pos.x,pos.y+Math.abs(w)*.09,pos.z);me.rotation.z=w*.09;me.head.position.y=Math.sin(t*.003)*.012;napTick();
+  const w=walk?Math.sin(t*.016)*.8:0;me.visible=meDa=!deco&&!fp&&(walk||!!pos.path||led().length>0);me.lL.rotation.x=w;me.lR.rotation.x=-w;me.aL.rotation.x=-w;me.position.set(pos.x,pos.y+Math.abs(w)*.09,pos.z);me.rotation.z=w*.09;me.head.position.y=Math.sin(t*.003)*.012;if(me.tail)me.tail.rotation.y=.35*Math.sin(t*.0024);napTick();
   if(!fp&&!deco&&!walk&&checkBelow()){setView(true);tip('Du bist unter der Erde. Hier siehst du alles vom Gang aus.')}
   const bar=$('#bar');
   for(const o of me.aR.children.slice(2))o.visible=tool!=='hand';   // Werkzeug nur zeigen, wenn eins gewählt ist
@@ -491,6 +487,6 @@ function start(d){
   if(S.pos&&inW(S.pos[0],S.pos[2])&&!free(at(...S.pos.slice(0,3).map(Math.floor)))&&S.pos[1]<7)S.pos[1]=topOf(Math.floor(S.pos[0]),Math.floor(S.pos[2]))+1;   // stand in einer Höhle, die es dort nicht mehr gibt
   if(S.pos){[pos.x,pos.y,pos.z]=S.pos;pos.tx=pos.x;pos.tz=pos.z;pos.gy=pos.y;C.x=pos.x;C.z=pos.z}else pos.y=pos.gy=9;fit();new ResizeObserver(fit).observe(view);layout();if(low())C.d=21;readParts();syncGlass();offRoof();herdStart();syncDecor();signs();checkHomes();explore();stream(true);remesh();document.fonts?.load('400 34px "Lilita One"').then(signs,()=>{});bookStart();ui();
   setView(true);if(S.pos){F.yaw=S.pos[3];checkBelow()}
-  if(!S.intro&&!S.quest&&!S.stats.chop)introSheet();else fpHint();   // nur ganz am Anfang
+  setFigur();const neu_=!S.intro&&!S.quest&&!S.stats.chop;if(!S.fig)figurSheet(neu_?introSheet:null);else if(neu_)introSheet();else fpHint();   // nur ganz am Anfang
   requestAnimationFrame(t=>{last=t;tick(t);$('#load').remove()});
 }

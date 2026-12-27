@@ -106,7 +106,7 @@ function skyTick(dt,t){
   const so=(1-sm(-.3,.12,e))*vis;starP.visible=so>.01;starP.material.opacity=so*(.92+.08*Math.sin(t*.0021));starP.rotation.y=S.t*.0012;starP.material.size=7+1.4*sw.k;milchS.material.opacity=so*sw.k*.75;
   // Dinge ohne eigenes Licht mitfärben
   colB.setRGB(.34,.42,.68).lerp(colA.set('#ffffff'),day);colT.copy(colB).multiplyScalar(1-.18*g);cloudMat.color.set('#ffffff').lerp(SKC.grey,g).multiply(colT).multiplyScalar(.45+.55*day).lerp(SKC.gHor,gold*.4*(1-g)).lerp(H_,Math.max(sky.sand*.9,sky.fog*.6));flockM.material.color.copy(colB).lerp(colA,.25);
-  colT.lerp(colA,below?1:.35);armMat.color.copy(armCol).multiply(colT);if(held.material.color)held.material.color.copy(colT);
+  colT.lerp(colA,below?1:.35);armMat.color.copy(armCol.set(haut())).multiply(colT);if(held.material.color)held.material.color.copy(colT);
   if(fp){clouds.children.forEach((c,i)=>c.visible=i<5+9*cl);clouds.rotation.y=S.t*.0009}
   flockTick(dt,t);
   if((hudT+=dt)>1){hudT=0;const w=WTEXT[lv>1?k+lv:k],m=Math.floor(h*6)*10,ic=k==='clear'&&!light?'wMoon':w[0],e=$('#sky'),x=`<img src="${IC[ic]}" alt="">${m/60|0}:${String(m%60).padStart(2,'0')}`;if(e._x!==x){e._x=x;e.innerHTML=x}
