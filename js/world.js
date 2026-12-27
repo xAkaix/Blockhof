@@ -14,7 +14,7 @@ const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
 // Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
-const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant,B.bamb,B.iris,B.serose,B.leuchtp]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch]), MODEL=new Set([...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant,B.bamb,B.iris,B.serose,B.leuchtp]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,...ids(B.amethyst,B.citrin)]), MODEL=new Set([...ids(B.amethyst,B.citrin),...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.scare]:2,[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -151,7 +151,7 @@ function generate(){
     if(!r)continue;const{x,y,z}=r,i=idx(x,y+1,z+1);HIVES.push(i);HTREE.set(i,r);W[i]=B.hive;[[1,2],[-1,2],[0,3],[2,1],[-2,1]].forEach(([a,c],k)=>{const X=x+a,Z=z+c;if(GH[col(X,Z)]===y-1&&W[idx(X,y-1,Z)]===B.grass&&free(W[idx(X,y,Z)]))W[idx(X,y,Z)]=FLOWERS[k%FLOWERS.length]})}
   // Lithium: selten und nur tief im Fels. Kommt zuletzt, damit alles andere an seinem Platz bleibt
   for(let y=2-DEEP;y<3;y++)for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++)if(W[idx(x,y,z)]===B.stone&&hash(x*3,y*5,z*7)<.009)W[idx(x,y,z)]=B.lithium;
-  carveLakes();carveBeach();waldWorld();bergWorld();wuesteWorld();kirschWorld();seeWorld();pilzWorld();
+  carveLakes();carveBeach();waldWorld();bergWorld();wuesteWorld();kirschWorld();seeWorld();pilzWorld();kristallWorld();
   SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
   BASE=W.slice();
@@ -260,11 +260,11 @@ function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließ
 function relight(touch){if(!CHG)return;const c=CHG;CHG=null;lightArea(c[0]-15,c[1]-15,c[2]+15,c[3]+15,touch)}
 function lightParcel(p){if(LIT.has(p))return;LIT.add(p);const[a,c]=pxz(p);lightArea(a*P-1,c*P-1,a*P+P,c*P+P)}
 const dayOf=v=>.2+.8*(v/14)**1.3, glowOf=v=>.95*(v/14)**1.5;
-function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=idx(x,y,z);const o=[CUT&&CUT.in.has(col(x,z))?.8:dayOf(DAY[i]),0,0,0,0];for(let c=0;c<TINT.length;c++){const v=GLOW[c]?.[i];if(v){const g=glowOf(v),t=TINT[c][1];o[1]+=g*t[0];o[2]+=g*t[1];o[3]+=g*t[2];if(t[3])o[4]=g}}if(y<LH-DEEP&&CMAP[col(x,z)])addCave(o,x,y,z);const m=Math.max(o[1],o[2],o[3]);if(m>1.2)for(let k=1;k<4;k++)o[k]*=1.2/m;return o}
+function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=idx(x,y,z);const o=[CUT&&CUT.in.has(col(x,z))?.8:dayOf(DAY[i]),0,0,0,0];for(let c=0;c<TINT.length;c++){const v=GLOW[c]?.[i];if(v){const g=glowOf(v),t=TINT[c][1];o[1]+=g*t[0];o[2]+=g*t[1];o[3]+=g*t[2];if(t[3])o[4]=g}}if(y<LH-DEEP&&CMAP[col(x,z)])addCave(o,x,y,z);if(krOn&&y<14&&krBox(x,z)){o[1]+=.27;o[2]+=.24;o[3]+=.38}const m=Math.max(o[1],o[2],o[3]);if(m>1.2)for(let k=1;k<4;k++)o[k]*=1.2/m;return o}
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
-  const t=b===B.grass&&waldG(x,z)?WCUBE:b===B.grass&&pilzG(x,z)?PCUBE:b===B.dirt&&BASE[idx(x,y,z)]===b&&pilzG(x,z)&&!(riesOn&&y<13&&rpD(x,z)<5.6)?PDIRT:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
+  const t=b===B.grass&&waldG(x,z)?WCUBE:b===B.grass&&pilzG(x,z)?PCUBE:b===B.dirt&&BASE[idx(x,y,z)]===b&&pilzG(x,z)&&!(riesOn&&y<13&&rpD(x,z)<5.6)?PDIRT:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:b===B.stone&&GB[col(x,z)]===7&&(y>7||krBox(x,z))?KRST:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
   for(let d=0;d<3;d++)for(let s=0;s<2;s++){
     const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<-DEEP||(q[1]<0&&!inW(q[0],q[2]))||hard(...q)||(b===B.glass&&see(...q)===b))continue;
     const u=(d+1)%3,v=(d+2)%3,N3={};for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const A=pos.slice(),Q=q.slice();A[u]+=a;A[v]+=c;Q[u]+=a;Q[v]+=c;N3[a+','+c]=[hard(...A)||(b===B.glass&&see(...A)===b),hard(...Q),A]}
