@@ -3,7 +3,7 @@
 const PALS=[['#35f0ff','#ff48d6','#8f5bff','#5dff9b'],['#ff5ea8','#ffb23d','#b365ff','#4de1ff'],['#6dffa8','#2fd0ff','#e2ff52','#ff70ee'],['#a07fff','#5ce4ff','#ffe9ff','#ff7fcb'],['#ff8436','#ffd83d','#ff4775','#6fefff'],['#4a86ff','#35ffcb','#c974ff','#ff63c0']];
 const CAVEN=['Neonwald','Pilzreich','Sternengrotte','Kristallhain','Feuergarten','Korallentiefe','Mondgarten','Regenbogenhalle','Traumwald','Nordlichtsaal','Feengrotte'];
 const GT=[B.gtWillow,B.gtCrystal,B.gtRainbow,B.gtSpiral,B.gtStar,B.gtMush,B.gtTier,B.gtPalm], PL=[...MAGF], HG=[...HANG];
-let MAGIC=[];const CMAP=new Uint8Array(N*N);
+let MAGIC=[];const CMAP=new Uint8Array(N*N*2);
 const caveAt=(x,z)=>inW(x,z)?MAGIC[CMAP[col(x,z)]-1]:undefined;
 
 /* ---------- Aufbau ---------- */

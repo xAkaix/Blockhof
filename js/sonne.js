@@ -46,7 +46,7 @@ const SWP=[['#6fae4c','#578f3d','#97cf62'],['#94c45c','#7bab4a','#bfe07c'],['#5f
 const swPal=t=>{const k=treeKind(t)-14,h=(hash(t.x,t.z,9)-.5)*.05;return SWP[k].map(c=>'#'+new THREE.Color(c).offsetHSL(h,0,h*.6).getHexString())};
 function sonneBaum(m,t){const k=treeKind(t)-14,L=herbstBaum(m,t,[0,2,1][k],swPal(t),false,'#1f3d1c');if(k!==2||!m.p||!datReif(t))return;
   let n=0;for(let i=0;i<L.length&&n<22;i++){const[X,Y,Z,s]=L[i];for(let j=0;j<2;j++){const w=i*2.4+j*2.9+hash(i,t.x,1025)*2,X1=X+Math.cos(w)*s*.98,Z1=Z+Math.sin(w)*s*.98,Y1=Y-s*(.5+.22*j);n++;m.add('stem','#6b4f39',X1,Y1+.12,Z1,.008,.14,.008);m.add('perle',i%3?'#d8322a':'#e8584a',X1,Y1,Z1,.095,.09,.095);m.add('perle','#f3b04a',X1+.035,Y1+.035,Z1+.03,.045,.045,.045)}}}
-const frucht=t=>treeKind(t)===8?['kirsch','Kirschen']:treeKind(t)===16?['apfel','Äpfel']:['dattel','Datteln'];
+const frucht=t=>treeKind(t)===17?['kokos','Kokosnuss']:treeKind(t)===18?['banane','Bananen']:treeKind(t)===8?['kirsch','Kirschen']:treeKind(t)===16?['apfel','Äpfel']:['dattel','Datteln'];
 
 /* ---------- Blüten ---------- */
 // Ein einzelnes Blütenblatt: schmal am Grund, breit und nach oben gewölbt

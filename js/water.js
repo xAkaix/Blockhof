@@ -1,5 +1,5 @@
 // Wasser der Oberwelt: bewegte Seen und das Meer mit Meeresgrund, Algen, Seerosen, Schilf, Steinen, Fischen und Fröschen. Die Höhlenseen zeichnet magic.js.
-const WTOP=WATER+.86, WRIP=8, isSea=(x,z)=>!inW(x,z)||Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)<9;
+const WTOP=WATER+.86, WRIP=8, isSea=(x,z)=>rimD(x,z)<9;
 // Wassertiefe einer Zelle in Blöcken, 0 = kein Wasser an der Oberfläche
 function wetD(x,z){if(!inW(x,z))return Math.max(.6,WTOP-seaY(x+.5,z+.5));if(W[idx(x,WATER,z)]!==B.water||hallOn&&hallQ(x,z)<1.15)return 0;let y=WATER;while(y>-DEEP&&W[idx(x,y,z)]===B.water)y--;return WTOP-y-1}
 const wetF=(x,z)=>wetD(Math.floor(x),Math.floor(z));
@@ -49,24 +49,24 @@ void main(){
   f+=ring*.16;f=clamp(f,0.,1.);col=mix(col,(uLit*.85+.12*uSunC)*vec3(.98,1.,1.),f);al=max(al,f*.9);
   float h=smoothstep(uFar.x,uFar.y,vZ);gl_FragColor=vec4(mix(col,uFog,h),max(al,h));}`});
 // 16 Felder zu 52 × 52 Zellen und das Meer ringsum: So muss beim Bauen im Wasser nur ein kleines Stück neu berechnet werden
-const WREG=N/4, wasser=grp(...[...Array(17)].map(()=>{const o=new THREE.Mesh(new THREE.BufferGeometry,matWasser);o.frustumCulled=false;o.renderOrder=-1;return o}));scene.add(wasser);
-const wetReg=new Set([...Array(17).keys()]);let wripN=0;const wetDirty=new Set;
+const WREG=N/4, WRJ=48, WRN=17+12, wrBox=k=>k<17?[-OFF+(k%4)*WREG,-OFF+(k>>2)*WREG,WREG,WREG]:[JX0+(k-17)%4*WRJ,JZ0+((k-17)/4|0)*WRJ,Math.min(WRJ,JX1-JX0-(k-17)%4*WRJ),WRJ], wasser=grp(...[...Array(WRN)].map(()=>{const o=new THREE.Mesh(new THREE.BufferGeometry,matWasser);o.frustumCulled=false;o.renderOrder=-1;return o}));scene.add(wasser);
+const wetReg=new Set([...Array(WRN).keys()]);let wripN=0;const wetDirty=new Set;
 function wripple(x,z,s){WU.uRip.value[wripN++%WRIP].set(x,z,WU.uT.value,s)}
-function wetChanged(x,z){for(const a of[-1,0,1])for(const c of[-1,0,1]){wetDirty.add(((x+a)>>4)+','+((z+c)>>4));const X=x+a*3,Z=z+c*3;if(inW(X,Z))wetReg.add(((X+OFF)/WREG|0)+4*((Z+OFF)/WREG|0))}}
+function wetChanged(x,z){for(const a of[-1,0,1])for(const c of[-1,0,1]){wetDirty.add(((x+a)>>4)+','+((z+c)>>4));const X=x+a*3,Z=z+c*3;if(inJ(X,Z))wetReg.add(17+((X-JX0)/WRJ|0)+4*((Z-JZ0)/WRJ|0));else if(inW(X,Z))wetReg.add(((X+OFF)/WREG|0)+4*((Z+OFF)/WREG|0))}}
 function buildWater(k){wetReg.delete(k);
-  const p=[],w=[],bq=[],ix=[],X0=-OFF+(k%4)*WREG,Z0=-OFF+(k>>2)*WREG,w_=WREG+16,D=new Float32Array(w_*w_);if(k<16)for(let z=0;z<w_;z++)for(let x=0;x<w_;x++)D[z*w_+x]=wetD(X0-8+x,Z0-8+z);
+  const p=[],w=[],bq=[],ix=[],[X0,Z0,XL,ZL]=wrBox(k),w_=XL+16,D=new Float32Array(w_*(ZL+16));if(k!==16)for(let z=0;z<ZL+16;z++)for(let x=0;x<w_;x++)D[z*w_+x]=wetD(X0-8+x,Z0-8+z);
   const d=(x,z)=>D[(z-Z0+8)*w_+x-X0+8],cor=(x,z)=>(d(x,z)+d(x-1,z)+d(x,z-1)+d(x-1,z-1))/4,V=(x,z,a,b,c)=>{p.push(x,WTOP,z);w.push(a,b,c);const r=c?0:brookRun(x,z);if(r){const o=brookAt(x,z);bq.push(o[0],o[1],r)}else bq.push(0,0,0)};
   const quad=(b,n)=>{for(let c=0;c<n;c++)for(let a=0;a<n;a++){const q=b+c*(n+1)+a;ix.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2)}};
-  if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(!d(x,z))continue;const s=+isSea(x,z),K=s?6:2;let near=false;for(let c=-K;c<=K&&!near;c++)for(let a=-K;a<=K;a++)if(!d(x+a,z+c)){near=true;break}
+  if(k!==16)for(let z=Z0;z<Z0+ZL;z++)for(let x=X0;x<X0+XL;x++){if(!d(x,z))continue;const s=+isSea(x,z),K=s?6:2;let near=false;for(let c=-K;c<=K&&!near;c++)for(let a=-K;a<=K;a++)if(!d(x+a,z+c)){near=true;break}
     const n=near?2:1,b=p.length/3,K1=s?7:3,q=[cor(x,z),cor(x+1,z),cor(x,z+1),cor(x+1,z+1)];
     for(let c=0;c<=n;c++)for(let a=0;a<=n;a++){const u=a/n,v=c/n;let e=s?6:2.5;if(near)for(let C=-K1;C<=K1;C++)for(let A=-K1;A<=K1;A++)if(!d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));V(x+u,z+v,(q[0]*(1-u)+q[1]*u)*(1-v)+(q[2]*(1-u)+q[3]*u)*v,e,s)}
     quad(b,n)}
   // Auslaufende Wellen auf dem Sand: wa.x = -1, wa.y = Abstand vom Wasser
-  if(k<16)for(let z=Z0;z<Z0+WREG;z++)for(let x=X0;x<X0+WREG;x++){if(rimD(x,z)>9||d(x,z)||topOf(x,z)!==WATER||at(x,WATER,z)!==B.sand)continue;let hit=false;for(let c=-2;c<3;c++)for(let a=-2;a<3;a++)if(d(x+a,z+c))hit=true;if(!hit)continue;const b=p.length/3;
+  if(k!==16)for(let z=Z0;z<Z0+ZL;z++)for(let x=X0;x<X0+XL;x++){if(rimD(x,z)>9||d(x,z)||topOf(x,z)!==WATER||at(x,WATER,z)!==B.sand)continue;let hit=false;for(let c=-2;c<3;c++)for(let a=-2;a<3;a++)if(d(x+a,z+c))hit=true;if(!hit)continue;const b=p.length/3;
     for(let c=0;c<3;c++)for(let a=0;a<3;a++){const u=a/2,v=c/2;let e=3;for(let C=-3;C<4;C++)for(let A=-3;A<4;A++)if(d(x+A,z+C))e=Math.min(e,Math.hypot(Math.max(0,A-u,u-A-1),Math.max(0,C-v,v-C-1)));p.push(x+u,WATER+1.018,z+v);w.push(-1,e,1);bq.push(0,0,0)}quad(b,2)}
   // Meer rund um die Karte: innen feiner, draußen bis zum Horizont
-  if(k===16){const L=-OFF,R=N-OFF,f=(x,z)=>x<=L||z<=L||x>=R||z>=R?WTOP-seaY(x,z):3;for(let z=L-48;z<R+48;z+=4)for(let x=L-48;x<R+48;x+=4){if(x>=L&&x<R&&z>=L&&z<R)continue;const b=p.length/3;for(const[a,c]of[[0,0],[4,0],[0,4],[4,4]])V(x+a,z+c,f(x+a,z+c),6,1);quad(b,1)}
-  const o=[L-460,L-48,R+48,R+460];for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(i===1&&j===1)continue;const b=p.length/3;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])V(o[i+a],o[j+c],14,6,1);quad(b,1)}}
+  if(k===16){const L=-OFF,R=N-OFF,U=JZ1,f=(x,z)=>WTOP-seaY(x,z);for(let z=L-48;z<U+48;z+=4)for(let x=L-48;x<R+48;x+=4){if(inW(x,z))continue;const b=p.length/3;for(const[a,c]of[[0,0],[4,0],[0,4],[4,4]])V(x+a,z+c,f(x+a,z+c),6,1);quad(b,1)}
+  const o=[L-460,L-48,R+48,R+460],oz=[L-460,L-48,U+48,U+460];for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(i===1&&j===1)continue;const b=p.length/3;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])V(o[i+a],oz[j+c],14,6,1);quad(b,1)}}
   const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('wa',new THREE.Float32BufferAttribute(w,3));g.setAttribute('ba',new THREE.Float32BufferAttribute(bq,3));g.setIndex(ix);const m=wasser.children[k];m.geometry.dispose();m.geometry=g;m.visible=ix.length>0}
 
 /* ---------- Was im und am Wasser wächst ---------- */
@@ -150,8 +150,8 @@ function wfTick(dt,near){
     f.t.rotation.y=Math.sin(f.i*(5+f.v*6)-1)*.5;f.m.rotation.set(0,f.yaw+Math.sin(f.i*(5+f.v*6))*.08,0,'YXZ');f.m.position.set(f.x,f.y+Math.sin(f.i*1.3)*.02,f.z)}}
 
 /* ---------- Frösche: hocken am Ufer und auf Seerosen, hüpfen herum und springen ins Wasser ---------- */
-const frogs=[],FROGN=7,FROGC=[['#5fae3c','#d6e8a0','#3f7f2c'],['#7a8f3c','#e4dfae','#56682a'],['#4fa86a','#d9efc0','#2f7a4c'],['#8bbf3a','#f0f0b8','#5c8a2a']];let frogT=0,frogS=[];
-function newFrog(k){const[c,b,d]=FROGC[k%4],m=new Plain,l=new Plain;
+const frogs=[],FROGN=7,FROGC=[['#5fae3c','#d6e8a0','#3f7f2c'],['#7a8f3c','#e4dfae','#56682a'],['#4fa86a','#d9efc0','#2f7a4c'],['#8bbf3a','#f0f0b8','#5c8a2a'],['#4fd03a','#f4f7c0','#2a6fe0'],['#e0402a','#2a4fc8','#1c2f80'],['#ffc22e','#fff0a8','#1c1a1a']];let frogT=0,frogS=[];
+function newFrog(k){const[c,b,d]=FROGC[k>99?k-96:k%4],m=new Plain,l=new Plain;
   m.add('ball',c,0,.115,-.01,.105,.078,.14,-.28);m.add('ball',b,0,.09,.035,.09,.06,.105,-.2);m.add('ball',c,0,.155,.105,.088,.055,.075,-.1);m.add('lo',b,0,.132,.125,.075,.035,.062);
   for(const e of[-1,1]){m.add('lo',c,e*.056,.205,.095,.034,.034,.034);m.add('lo','#ffd84a',e*.066,.212,.108,.024,.026,.022);m.add('lo','#15130f',e*.074,.213,.119,.013,.019,.013);m.add('lo','#2c3a18',e*.02,.17,.176,.006,.005,.005);
     m.add('cyl',c,e*.085,.07,.085,.022,.12,.022,.25,e*.25);for(let i=-1;i<2;i++)m.add('lo',c,e*.1+i*.02,.01,.115,.01,.008,.03,0,0,i*.5);
@@ -225,11 +225,11 @@ function jellyTick(dt,near){const sea=near&&rimD(F.x,F.z)<22;if(!jellies.length)
 const diveC=new THREE.Color('#2a8fb0');let wwT=0,seaTold=false;
 function waterTick(dt,t){
   WU.uT.value+=dt;if(WU.uT.value>4000){WU.uT.value=0;WU.uRip.value.forEach(v=>v.z=-99)}
-  for(const k of wetReg)buildWater(k);const deep=fp&&below&&F.y<4;wasser.visible=!deep;if((wetT-=dt)<=0&&!deep){wetT=.1;wetStream()}
+  for(const k of wetReg){if(k<17)buildWater(k);else if(C.z>95){buildWater(k);break}}const deep=fp&&below&&F.y<4;wasser.visible=!deep;if((wetT-=dt)<=0&&!deep){wetT=.1;wetStream()}
   // Kopf unter Wasser: blau und trüb
   if(fp&&!deep&&F.eye<WTOP&&wetF(F.x,F.z)>.5){scene.fog.color.copy(diveC).multiplyScalar(.25+.75*sky.day);scene.fog.near=.5;scene.fog.far=20;scene.background.copy(scene.fog.color);skyG.visible=false}
   WU.uSun.value.copy(sky.dir);WU.uSunC.value.copy(sun.color).multiplyScalar(Math.min(1,sun.intensity*1.6));WU.uTop.value.copy(skyU.top.value);WU.uHor.value.copy(skyU.hor.value);WU.uLit.value.copy(colB).multiplyScalar(1-.3*sm(.3,1,sky.cloud));WU.uFog.value.copy(scene.fog.color);WU.uFar.value.set(scene.fog.near,scene.fog.far);WU.uRain.value=sky.wet;
   const near=fp&&!deep&&!deco;wfTick(dt,near);frogTick(dt,t,near);crabTick(dt,near);jellyTick(dt,near);
   if(near&&F.wet&&(wwT-=dt)<0){const go=Math.hypot(stick.x,stick.y)>.1||keys.size;wwT=go?.34:1.6;wripple(F.x,F.z,go?1:.5)}
   if(sky.wet>.2&&near&&Math.random()<dt*9){const x=F.x+(Math.random()-.5)*12,z=F.z+(Math.random()-.5)*12;if(wetF(x,z))wripple(x,z,.4)}
-  if(!seaTold&&Math.max(-OFF-F.x,F.x-N+OFF,-OFF-F.z,F.z-N+OFF)>SEAW-1){seaTold=true;tip('Weiter draußen ist das Meer noch unerforscht.')}}
+  if(!seaTold&&(rimD(F.x,F.z)<1-SEAW||F.z>JZ0-11&&F.z<JZ0-8.5)){seaTold=true;tip('Weiter draußen ist das Meer noch unerforscht.')}}

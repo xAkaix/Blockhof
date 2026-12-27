@@ -20,6 +20,8 @@ Reines HTML, CSS und JavaScript, ohne Installation oder Build-Schritt.
 | `js/animals.js`, `js/bees.js`, `js/birds.js` | Tiere, Bienen, Vögel (nur Zierde) |
 | `js/sky.js` | Tag und Nacht, Himmel, Wetter |
 | `js/tasks.js` | Aufgabenbuch, Tagesaufgaben, große Projekte, Belohnungen |
+| `js/dschungel.js`, `js/dschungelbau.js`, `js/dschungeltiere.js` | Dschungelinsel ab Level 30: Gelände, Riesenbäume, Lianen, Überfahrt, Tiere |
+| `js/affe.js` | Affen und der Affe als Begleiter |
 | `js/ui.js` | Menüs und Fenster |
 
 Bei jeder Änderung die Zahl hinter `?v=` in `index.html` erhöhen, damit Browser alle Dateien zusammen neu laden.

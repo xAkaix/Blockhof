@@ -39,7 +39,7 @@ function birdOk(){return!!deco||tool==='build'||tool==='field'||tool==='mine'}
 const builtBy=h=>{const i=idx(h.x,h.y,h.z);return W[i]!==BASE[i]&&!wild(h.b)&&!S.crops[i]};
 function eyeShow(){const e=$('#eye');e.hidden=!!deco||fp&&(below||tool!=='build'&&tool!=='field');if(e.hidden)$('#eyehint').hidden=true}
 function setView(on){
-  if(on===fp)return;if(BT.in)bootAus();if(SCH.in)schAus();if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
+  if(on===fp||BF.in)return;if(LK.o)liaAus();if(BT.in)bootAus();if(SCH.in)schAus();if(on&&deco){leave();if(fp)return}fp=on;jobs.length=0;job=null;pts.clear();g=null;clearTimeout(hold);stick.id=null;stick.x=stick.y=0;keys.clear();
   if(on){ // freien Platz in der Nähe suchen
     let best=null;for(let r=0;r<6&&!best;r++)for(let a=-r;a<=r&&!best;a++)for(let c=-r;c<=r&&!best;c++){if(Math.max(Math.abs(a),Math.abs(c))!==r)continue;const x=Math.floor(pos.x)+a+.5,z=Math.floor(pos.z)+c+.5,y=standY(x,z,Math.round(pos.y));if(y!=null&&!blocked(x,y,z))best=[x,y,z]}
     if(!best){let y=9;while(y<H&&blocked(pos.x,y,pos.z))y++;best=[pos.x,y,pos.z]}
@@ -48,7 +48,7 @@ function setView(on){
   arm.visible=clouds.visible=on;signM.forEach(s=>s.visible=!on);document.body.classList.toggle('fp',on);$('#eye').setAttribute('aria-pressed',!on);eyeShow();fit();stickDraw();
 }
 const markDoor=i=>{const[x,,z]=cellOf(i);dirty.add(parcel(x,z))};
-function jump(){if(BT.in)return bootAus();if(SCH.in)return schAus();if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
+function jump(){if(BF.in)return fahrAus();if(LK.o)return liaAus();if(BT.in)return bootAus();if(SCH.in)return schAus();if(fp&&(F.ground||F.wet)){F.vy=7.4;F.ground=false}}
 
 // Sich nach oben bauen: springen und den Block unter die Füße setzen. Tippt man zu früh, wartet der Block, bis man hoch genug ist.
 // Im engen Schacht zählt auch ein Tipp an die Wand. Tippt man schon vor dem Landen wieder, geht es nach dem Landen weiter.
@@ -70,13 +70,14 @@ function fpTick(dt){
   // Bewegung
   let mx=stick.x+(keys.has('d')||keys.has('ArrowRight'))-(keys.has('a')||keys.has('ArrowLeft')), mz=stick.y+(keys.has('s')||keys.has('ArrowDown'))-(keys.has('w')||keys.has('ArrowUp'));
   if(!$('#shade').hidden)mx=mz=0;const q=Math.hypot(mx,mz);if(q>1){mx/=q;mz/=q}
+  if(BF.in||LK.o){BF.in?fahrt(dt):liaTick(dt,mx,mz);clouds.position.set(F.x-24,0,F.z-24);return fpRest(dt,0)}
   if(BT.in){bootRudern(dt,mx,mz);clouds.position.set(F.x-24,0,F.z-24);return fpRest(dt,0)}
   if(SCH.in){schaukeln(dt,mx,mz);clouds.position.set(F.x-24,0,F.z-24);return fpRest(dt,0)}
   F.wet=at(Math.floor(F.x),Math.floor(F.y+.4),Math.floor(F.z))===B.water;
   const sp=(F.wet?3.4:4.4)*(S.master.boots?1.4:1)*dt,s=Math.sin(F.yaw),c=Math.cos(F.yaw);let wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp;
   // Auf Eis rutscht man: Die Geschwindigkeit ändert sich nur langsam
   {const e=F.ground&&at(Math.floor(F.x),Math.floor(F.y-.1),Math.floor(F.z))===B.ice,u=Math.min(1,dt*1.5);if(e){F.sx+=(wx/dt*1.25-F.sx)*u;F.sz+=(wz/dt*1.25-F.sz)*u;wx=F.sx*dt;wz=F.sz*dt;if(Math.hypot(F.sx,F.sz)<.05&&!q)wx=wz=0}else if(F.ground||F.wet){F.sx=wx/dt;F.sz=wz/dt}}const ox=F.x,oz=F.z;
-  const go=(nx,nz)=>{nx=Math.min(N-OFF+SEAW,Math.max(-OFF-SEAW,nx));nz=Math.min(N-OFF+SEAW,Math.max(-OFF-SEAW,nz));if(!blocked(nx,F.y,nz)){F.x=nx;F.z=nz;return}
+  const J_=F.z>JZ0-9.5,go=(nx,nz)=>{nx=Math.min((J_?JX1:N-OFF)+SEAW,Math.max((J_?JX0:-OFF)-SEAW,nx));nz=J_?Math.min(JZ1+SEAW,Math.max(JZ0-9,nz)):Math.min(JZ0-10,Math.max(-OFF-SEAW,nz));if(!blocked(nx,F.y,nz)){F.x=nx;F.z=nz;return}
     if(F.ground||F.wet)for(let u=1;u<=(F.wet?2:1);u++){const y=Math.floor(F.y+.01)+u;if(!blocked(nx,y,nz)&&!blocked(F.x,y,F.z)){F.x=nx;F.z=nz;F.y=y;F.vy=0;return}}};
   if(wx)go(F.x+wx,F.z);if(wz)go(F.x,F.z+wz);if(wx&&F.x===ox)F.sx=0;if(wz&&F.z===oz)F.sz=0;
   // Fallen, Schwimmen
@@ -106,7 +107,7 @@ function fpRest(dt,q){
   arm.scale.setScalar(Math.min(.55,hw));arm.position.set(Math.min(hw*.66,.66)-w*.12,-hh*.36+Math.sin(F.bob*2)*.012-w*.1,-1);arm.rotation.set(-w*.9,-.25,w*.25);
 }
 function fpAim(){const c=Math.cos(F.pitch);cam.position.set(F.x,F.eye+Math.sin(F.bob*2)*.03,F.z);cam.lookAt(F.x-Math.sin(F.yaw)*c,cam.position.y+Math.sin(F.pitch),F.z-Math.cos(F.yaw)*c);cam.updateMatrixWorld()}
-function fpAct(px,py){if(ballNow())return throwBall(px,py);
+function fpAct(px,py){if(BF.in)return;if(tool==='hand'&&(affeTap(px,py)||fahrTap(px,py)||liaTap(px,py)))return;if(LK.o)return;if(ballNow())return throwBall(px,py);
   if(tool==='hand'||tool==='weapon'){const mob=mobAt(px,py);if(mob)return hitMob(mob)}else if(tool==='mine'){const mob=mobAt(px,py);if(mob?.gift&&mob.w<.5)return wakeGift(mob)}
   // Unter der Erde im Sprung: Der Block kommt immer unter die Füße, egal wohin man tippt
   if(tool==='build'&&below&&!F.ground&&!F.wet&&buildUp(Math.floor(F.x),F.base,Math.floor(F.z),[0,1,0])){F.swing=.01;return}

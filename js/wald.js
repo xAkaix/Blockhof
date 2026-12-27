@@ -121,12 +121,12 @@ const beams=[...Array(9)].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometr
 const mists=[...Array(9)].map((_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:soft_glow,transparent:true,depthWrite:false,fog:false,opacity:0}));s.visible=false;scene.add(s);return{s,i:i*1.7,x:0,z:0,o:0}});
 const FLYN=95,fliesG=new THREE.BufferGeometry;fliesG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));fliesG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(FLYN*3),3));
 const flies=new THREE.Points(fliesG,new THREE.PointsMaterial({map:soft_glow,size:.5,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));flies.frustumCulled=false;flies.visible=false;scene.add(flies);const flyL=[...Array(FLYN)].map((_,i)=>({x:1e4,y:0,z:0,i:i*2.4,s:.6+Math.random()*.8}));
-const waldAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return inW(x,z)&&!old(x,z)&&(GB[col(x,z)]===1||GB[col(x,z)]===8)};
+const waldAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return inW(x,z)&&!old(x,z)&&(GB[col(x,z)]===1||GB[col(x,z)]===8||GB[col(x,z)]===9&&!GS[col(x,z)])};
 const mistAt=(x,z)=>waldAt(x,z)||inSw(Math.floor(x),Math.floor(z));
 const _bx=new THREE.Vector3,_by=new THREE.Vector3,_bz=new THREE.Vector3,_bm=new THREE.Matrix4;
 function waldTick(dt,t){
   const near=!below&&!deco;if((waldT-=dt)<=0){waldT=.12;if(near)waldStream()}for(const l of waldCh.values())for(const o of l)o.visible=!below;
-  const w=Math.max(waldAir.wood,hwAir.k*(.75+.25*hwAir.gold)),nb=Math.max(waldAir.mist,hwAir.mist),on=near&&fp&&w>.05,d=sky.dir,lit=on&&!sky.night?w*sm(.12,.35,d.y)*(1-sm(.25,.7,sky.cloud))*(1+.8*nb+.7*hwAir.gold):0;
+  const w=Math.max(waldAir.wood,djAir.k,hwAir.k*(.75+.25*hwAir.gold)),nb=Math.max(waldAir.mist,djAir.mist,hwAir.mist),on=near&&fp&&w>.05,d=sky.dir,lit=on&&!sky.night?w*sm(.12,.35,d.y)*(1-sm(.25,.7,sky.cloud))*(1+.8*nb+.7*hwAir.gold):0;
   for(const b of beams){const r=Math.hypot(b.x-F.x,b.z-F.z);
     if(b.o<=0){b.m.visible=false;if(lit<.03||Math.random()>.2)continue;const a=Math.random()*6.3,q=4+Math.random()*13,x=F.x+Math.sin(a)*q,z=F.z+Math.cos(a)*q;if(!waldAt(x,z)||beams.some(o=>o!==b&&o.o>0&&Math.hypot(o.x-x,o.z-z)<2.6))continue;b.x=x;b.z=z;b.y=GH[col(Math.floor(x),Math.floor(z))]+.8;b.k=.5+.9*Math.random();b.L=8+Math.random()*3;b.s=6+Math.random()*9;b.o=.001}
     b.s-=dt;b.o+=((r<2.4||r>19||b.s<0?-.02:lit)-b.o)*Math.min(1,dt*1.1);if(b.o<=0){b.o=0;continue}

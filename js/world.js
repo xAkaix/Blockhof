@@ -1,20 +1,23 @@
 // Insel, Vermessung (Meshing) und Strahltest
 // Schutz vor halb aktualisierten Dateien im Browser: game.js prüft WORLD_V, und eine game.js von vor Version 9 scheitert am belegten Namen cropSig
 const WORLD_V = 10, cropSig = null;
-const VOL = N*N*(H+DEEP), W = new Uint8Array(VOL); let BASE;
+const VOL = N*N*(H+DEEP), W = new Uint8Array(VOL*2); let BASE;   // zweite Hälfte: die Dschungelinsel südlich der alten Welt (siehe dschungel.js)
 // Weltkoordinaten laufen von -OFF bis N-OFF. Der Hof und seine Insel liegen weiter bei 0 bis 47.
-const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF, idx=(x,y,z)=>((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:y>=H?0:!inW(x,z)?seaAt(x,y,z):W[idx(x,y,z)];
+// Die Dschungelinsel liegt dahinter im Meer: x von JX0 bis JX1, z von JZ0 bis JZ1. In den Säulenfeldern (col) schließt sie einfach unten an.
+const JX0=-64, JX1=112, JZ0=176, JZ1=320, inJ=(x,z)=>z>=JZ0&&z<JZ1&&x>=JX0&&x<JX1;
+const inW=(x,z)=>x>=-OFF&&z>=-OFF&&x<N-OFF&&z<N-OFF||inJ(x,z), idx=(x,y,z)=>z>=N-OFF?((y+DEEP)*N+z-N+OFF)*N+x+OFF+VOL:((y+DEEP)*N+z+OFF)*N+x+OFF, at=(x,y,z)=>y<-DEEP?B.bed:y>=H?0:!inW(x,z)?seaAt(x,y,z):W[idx(x,y,z)];
 // Rund um die Karte liegt das Meer. Es wird nicht gespeichert, sondern berechnet: Der Grund fällt nach draußen langsam ab. SEAW = so weit kann man hinausschwimmen
-const SEAW=40, seaY=(x,z)=>{const d=Math.max(-OFF-x,x-N+OFF,-OFF-z,z-N+OFF),u=Math.min(1,Math.max(0,(d-2)/34));return 6-10.5*u*u*(3-2*u)+(noise(x,z,9,151)-.5)*3*Math.min(1,Math.max(0,d)/9)};
+const SEAW=40, seaY=(x,z)=>{const d=Math.min(Math.max(-OFF-x,x-N+OFF,-OFF-z,z-N+OFF),Math.max(JX0-x,x-JX1,JZ0-z,z-JZ1)),u=Math.min(1,Math.max(0,(d-2)/34));return 6-10.5*u*u*(3-2*u)+(noise(x,z,9,151)-.5)*3*Math.min(1,Math.max(0,d)/9)};
 const seaAt=(x,y,z)=>y>WATER?0:y<seaY(x+.5,z+.5)-.5?B.sand:B.water;
-const cellOf=i=>[i%N-OFF,(i/(N*N)|0)-DEEP,(i/N|0)%N-OFF], col=(x,z)=>x+OFF+(z+OFF)*N;
+const cellOf=i=>i<VOL?[i%N-OFF,(i/(N*N)|0)-DEEP,(i/N|0)%N-OFF]:[(i-VOL)%N-OFF,((i-VOL)/(N*N)|0)-DEEP,((i-VOL)/N|0)%N-OFF+N], spalte=i=>i<VOL?i%(N*N):(i-VOL)%(N*N)+N*N, col=(x,z)=>x+OFF+(z+OFF)*N;
 // Landstücke: 0 bis 8 ist die alte Insel (4 = Zuhause), ab 9 die weite Welt
 const PN=N/P, PO=OFF/P, parcel=(x,z)=>{const a=Math.floor(x/P),c=Math.floor(z/P);return a>=0&&c>=0&&a<3&&c<3?a+3*c:9+a+PO+(c+PO)*PN};
 const pxz=p=>p<9?[p%3,p/3|0]:[(p-9)%PN-PO,((p-9)/PN|0)-PO], PARCELS=[];
 for(let c=-PO;c<PN-PO;c++)for(let a=-PO;a<PN-PO;a++)PARCELS.push(parcel(a*P,c*P));
+const ALLP=[...PARCELS];for(let c=JZ0/P;c<JZ1/P;c++)for(let a=JX0/P;a<JX1/P;a++)ALLP.push(parcel(a*P,c*P));   // samt Dschungel: der ist nicht zu kaufen, wird aber gezeichnet
 // Magische Höhlen: MAGF = Pflanzen und Pilze am Boden, HANG = hängen von der Decke
 const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), MAGF=new Set(ids(B.mFern,B.sRing)), HANG=new Set(ids(B.hVine,B.hJelly));
-const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant,B.bamb,B.iris,B.serose,B.leuchtp]), BLOOM=b=>FLORA.has(b), THING=new Set([B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,...ids(B.amethyst,B.strauss)]), MODEL=new Set([...ids(B.zkO,B.strauss),...ids(B.amethyst,B.citrin),...ids(B.gstem,B.gtPalm),...HANG,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
+const FLORA=new Set([...MAGF,B.hemp,B.shroom,B.tuft,B.flower,B.flowerY,B.flowerB,B.roseR,B.roseP,B.roseW,B.roseY,B.roseK,B.sun,B.blueb,B.raspb,B.bushB,B.bushR,B.cep,B.chant,B.bamb,B.iris,B.serose,B.leuchtp,...ids(B.orchP,B.kanne)]), BLOOM=b=>FLORA.has(b), THING=new Set([B.goldaffe,B.hive,B.diamond,B.cactus,B.crystal,B.chest,B.gnome,B.goldhen,B.goldcow,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,...ids(B.amethyst,B.strauss)]), MODEL=new Set([...ids(B.zkO,B.strauss),...ids(B.amethyst,B.citrin),...ids(B.gstem,B.gtPalm),...HANG,B.goldaffe,B.part,B.hive,B.diamond,B.sty,B.fold,B.well,B.glasshouse,B.tower,B.gnome,B.scare,B.rock,B.logX,B.logZ,B.stump,...ids(B.icec,B.klar),B.knoch,B.goldhen,B.goldcow,B.fountain,B.balloon,B.castle,B.cactus,B.crystal,B.chest,B.mill,B.dairy,B.coop,B.barn,B.fence,B.gate,B.lamp,B.door,B.doorTop,B.oven,...FLORA]), FURN=new Set([B.table,B.chair,B.bed2,B.shelf,B.rug,B.stove,B.barrel,B.hearth,B.pot,B.pic]);
 FURN.forEach(b=>MODEL.add(b));
 const TALL=new Set([B.fold,B.sty,B.mill,B.coop,B.barn,B.part,B.well,B.glasshouse,B.tower,B.fountain,B.balloon,B.castle]), TALLH={[B.scare]:2,[B.mill]:5,[B.coop]:2,[B.barn]:2};   // Höhe in Blöcken, belegt ist nur das unterste Feld
 // Ställe und Molkerei stehen auf mehreren Feldern: Breite, Tiefe, Höhe. Der Block selbst sitzt vorn in der Mitte, die übrigen Zellen sind B.part.
@@ -42,13 +45,13 @@ const hash=(x,y,z=0)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;retur
 // Gegenden: Mittelpunkt, Name, Höhe über Grund. bio(x,z) liefert die Nummer.
 const BIO=[
   {n:'Sonnenwiese',x:24,z:24,c:'#8fd062'}, {n:'Tiefer Wald',x:-38,z:26,c:'#4f9a4e'}, {n:'Schneeberge',x:20,z:-48,c:'#eef4fa'}, {n:'Goldwüste',x:98,z:12,c:'#f3dfa8'},
-  {n:'Kirschblütental',x:-34,z:92,c:'#f4b0c8'}, {n:'Spiegelsee',x:38,z:96,c:'#62c6dd'}, {n:'Pilzwald',x:-48,z:-46,c:'#c98ac0'}, {n:'Kristallhügel',x:94,z:-48,c:'#9d8fe0'}, {n:'Herbstwald',x:102,z:94,c:'#e8953f'} ];
+  {n:'Kirschblütental',x:-34,z:92,c:'#f4b0c8'}, {n:'Spiegelsee',x:38,z:96,c:'#62c6dd'}, {n:'Pilzwald',x:-48,z:-46,c:'#c98ac0'}, {n:'Kristallhügel',x:94,z:-48,c:'#9d8fe0'}, {n:'Herbstwald',x:102,z:94,c:'#e8953f'}, {n:'Dschungel',x:24,z:248,c:'#3f9a4a',insel:1} ], LANDB=BIO.filter(b=>!b.insel);
 const smooth=t=>t*t*(3-2*t);
 function noise(x,z,q,s){const X=x/q,Z=z/q,a=Math.floor(X),c=Math.floor(Z),u=smooth(X-a),v=smooth(Z-c),h=(i,k)=>hash(a+i,c+k,s);return(h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v}
 const old=(x,z)=>x>=0&&z>=0&&x<48&&z<48;
 const RISE=[(x,z)=>noise(x,z,14,1)*2.4-.4,(x,z)=>noise(x,z,12,2)*5-1,(x,z)=>noise(x,z,22,3)**1.4*17+noise(x,z,8,4)*3,(x,z)=>1.5+2.2*Math.sin(x*.16+noise(x,z,18,5)*5)+noise(x,z,10,5)*1.5,
   (x,z)=>noise(x,z,13,6)*3.4-.6,(x,z)=>noise(x,z,15,7)*13-9.5,(x,z)=>noise(x,z,11,8)*4-.8,(x,z)=>Math.floor(noise(x,z,14,9)*4.2)*2.6+noise(x,z,6,9),(x,z)=>noise(x,z,13,10)*5-1];
-const GH=new Uint8Array(N*N), GB=new Uint8Array(N*N), GS=new Uint8Array(N*N);   // Höhe, Gegend, 1 = Sand, 2 = früherer Inselrand
+const GH=new Uint8Array(N*N*2), GB=new Uint8Array(N*N*2), GS=new Uint8Array(N*N*2);   // Höhe, Gegend, 1 = Sand, 2 = früherer Inselrand
 function shape(x,z){
   if(old(x,z)){
     const c=x>15&&z>15&&x<32&&z<32, d=Math.min(x,z,47-x,47-z)+hash(x>>1,z>>1)*1.6;
@@ -57,7 +60,7 @@ function shape(x,z){
     const pond=Math.min(Math.hypot(x-28.5,z-27.5),Math.hypot(x-40,z-20)/1.5);
     if(pond<2.2)h=6; else if(d<3||pond<3.3)h=Math.min(h,8);
     return[h,0,pond<3.3?1:d<3?2:0]}
-  const wx=x+(noise(x,z,17,21)-.5)*26,wz=z+(noise(x,z,17,22)-.5)*26,D=BIO.map(b=>Math.hypot(wx-b.x,wz-b.z)),m=Math.min(...D);let sum=0,up=0,b=D.indexOf(m);
+  const wx=x+(noise(x,z,17,21)-.5)*26,wz=z+(noise(x,z,17,22)-.5)*26,D=LANDB.map(b=>Math.hypot(wx-b.x,wz-b.z)),m=Math.min(...D);let sum=0,up=0,b=D.indexOf(m);
   D.forEach((d,i)=>{const w=Math.max(0,1-(d-m)/16);if(w){sum+=w*w;up+=w*w*RISE[i](x,z)}});
   const out=Math.max(-x,x-47,-z,z-47),edge=Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z)+hash(x>>1,z>>1)*1.6;
   let h=Math.round(8+up/sum*Math.min(1,Math.max(0,out-1)/12));h=Math.min(27,Math.max(4,h));if(edge<9)h=Math.min(h,8);if(edge<5)h=5;
@@ -83,7 +86,7 @@ const sunRow=(x,z)=>SUNF.some(([X,Z,a,c])=>Math.abs(x-X)<=a&&Math.abs(z-Z)<=c&&(
 const LAKES=[[36,54,7,4.6],[2.5,-7,4.8,3.9]];let KEEP=new Set;
 const lakeQ=([X,Z,a,c],x,z)=>Math.hypot((x+.5-X)/a,(z+.5-Z)/c)+(noise(x,z,4,141)-.5)*.42;
 // Breiter Sandstrand rund um das Land: bis etwa 13 Felder vom Rand flacher Sand, dahinter steigt das Land sanft an. BEACH = geänderte Säulen
-const BEACH=new Set, rimD=(x,z)=>Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z);
+const BEACH=new Set, rimD=(x,z)=>Math.max(Math.min(x+OFF,z+OFF,N-OFF-1-x,N-OFF-1-z),Math.min(x-JX0,z-JZ0,JX1-1-x,JZ1-1-z));   // Abstand zum Kartenrand, nach draußen negativ
 function carveBeach(){BEACH.clear();const fix=[...RUINS,...HIVES].map(cellOf).filter(q=>rimD(q[0],q[2])<26);
   for(let z=-OFF;z<N-OFF;z++)for(let x=-OFF;x<N-OFF;x++){const e=rimD(x,z);if(e<5||e>24)continue;const c=col(x,z);if(KEEP.has('b'+c)||KEEP.has('P'+parcel(x,z)))continue;
     const d=e+hash(x>>1,z>>1)*1.6,w=GB[c]===2?10:11.5+(noise(x,z,13,171)-.5)*6,o=GH[c],sand=d<w,h=Math.min(o,8+Math.max(0,Math.ceil((d-w)*.85)));
@@ -154,7 +157,7 @@ function generate(){
   carveLakes();carveBeach();waldWorld();bergWorld();wuesteWorld();kirschWorld();seeWorld();pilzWorld();kristallWorld();herbstWorld();sonneWorld();
   SUNOLD.clear();for(const[X,Z,a,c]of SUNF)for(let z=Z-c;z<=Z+c;z++)for(let x=X-a;x<=X+a;x++){if(!inW(x,z)||old(x,z)||!inSunF(x,z)||!sunRow(x,z)||SWEGC.has(col(x,z))||wmOn&&wmD(x,z)<6||hash(x,z,62)<.07||GB[col(x,z)]!==0||GS[col(x,z)])continue;
     const y=GH[col(x,z)]+1,i=idx(x,y,z);if(y<=WATER||W[idx(x,y-1,z)]!==B.grass||W[i]&&!FLORA.has(W[i]))continue;SUNOLD.set(i,W[i]);W[i]=B.sun}
-  BASE=W.slice();
+  dschWorld();BASE=W.slice();
 }
 const WOOD=[[.05,5],[.3,3],[.07,4],[0,9],[.045,5],[.06,5],[.12,4],[.012,6],[.17,4]];
 function startTrees(onlyNew){
@@ -186,7 +189,7 @@ function growTree(t){for(const[x,y,z,b]of treeCells(t))if(inW(x,z)&&y<H&&(free(a
 
 const CUBE={[B.grass]:['grass','dirt','grassS'],[B.dirt]:['dirt'],[B.stone]:['stone'],[B.sand]:['sand'],[B.water]:['water'],[B.log]:['logT','logT','logS'],[B.tree]:['logT','logT','logS'],
  [B.leaves]:['leaves'],[B.plank]:['plank'],[B.farm]:['farm','dirt','dirt'],[B.cobble]:['cobble'],[B.glass]:['glass'],[B.brick]:['brick'],[B.straw]:['straw'],[B.coal]:['coal'],[B.iron]:['iron'],[B.lithium]:['lithium'],
- [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.ice]:['ice'],[B.rsand]:['rsand'],[B.sstein]:['sstein'],[B.glyph]:['sstein','glyph','glyph'],[B.bambw]:['bambw'],[B.rotw]:['rotw'],[B.dach]:['dach'],[B.gold]:['gold'],[B.moss]:['moss','moss','moss'],[B.gwood]:['gwood']};
+ [B.bed]:['bed'],[B.plaster]:['plaster'],[B.path]:['path','dirt','dirt'],[B.bench]:['benchT','plank','benchS'],[B.oven]:['cobble','cobble','oven'],[B.roof]:['roof'],[B.wool]:['wool'],[B.woolW]:['woolW'],[B.woolR]:['woolR'],[B.woolY]:['woolY'],[B.snow]:['snow'],[B.ice]:['ice'],[B.rsand]:['rsand'],[B.sstein]:['sstein'],[B.glyph]:['sstein','glyph','glyph'],[B.bambw]:['bambw'],[B.rotw]:['rotw'],[B.dach]:['dach'],[B.gold]:['gold'],[B.moss]:['moss','moss','moss'],[B.gwood]:['gwood'],[B.mstein]:['mstein']};
 // Modelle: Quader in Sechzehnteln [x0,y0,z0,x1,y1,z1,Kachel]
 const BOX={
  [B.mill]:[[1,0,1,15,16,15,'cobble'],[2,16,2,14,24,14,'plaster'],[1,24,1,15,27,15,'roof'],[4,27,4,12,30,12,'roof'],[5,0,15,11,11,16,'dark']],
@@ -236,11 +239,11 @@ const wild=b=>b===B.tree||b===B.leaves;   // Bäume liegen in einem eigenen Netz
 /* Licht: Tageslicht fällt von oben ein und wird in Gängen schnell schwächer, Leuchtkugeln strahlen etwa 12 Blöcke weit.
    Gerechnet wird nur ein Ausschnitt: um eine Änderung herum oder für ein Landstück, das gerade in Sicht kommt. */
 TINT.push(['eis',[.42,.78,1.02],'#8fdcff']);   // Schein der Eiskristalle, keine eigene Leuchtkugel
-const DAY=new Uint8Array(VOL).fill(14), GLOW=TINT.map(()=>null), ORBS=new Set, LIT=new Set;let CHG=null;
+const DAY=new Uint8Array(VOL*2).fill(14), GLOW=TINT.map(()=>null), ORBS=new Set, LIT=new Set;let CHG=null;
 function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließlich)
-  const lo=v=>Math.max(-OFF,v),hi=v=>Math.min(N-OFF-1,v);x0=lo(x0);z0=lo(z0);x1=hi(x1);z1=hi(z1);
+  const J=z1>=JZ0,lo=v=>Math.max(J?JX0:-OFF,v),hi=v=>Math.min(J?JX1-1:N-OFF-1,v),lz=v=>Math.max(J?JZ0:-OFF,v),hz=v=>Math.min(J?JZ1-1:N-OFF-1,v);x0=lo(x0);z0=lz(z0);x1=hi(x1);z1=hz(z1);if(x1<x0||z1<z0)return;
   const orbs=[];for(const L of[ORBS,GLIM])for(const i of L){const[x,,z]=cellOf(i);if(x>=x0-14&&x<=x1+14&&z>=z0-14&&z<=z1+14)orbs.push(i)}
-  const m=orbs.length?14:8,X=lo(x0-m),Z=lo(z0-m),w=hi(x1+m)-X+1,d=hi(z1+m)-Z+1,A=w*d;
+  const m=orbs.length?14:8,X=lo(x0-m),Z=lz(z0-m),w=hi(x1+m)-X+1,d=hz(z1+m)-Z+1,A=w*d;
   let hi_=1,bot=-DEEP;for(let y=H-1;y>0&&hi_===1;y--)for(let z=0;z<d&&hi_===1;z++){const i=idx(X,y,Z+z);for(let x=0;x<w;x++)if(W[i+x]){hi_=y;break}}
   find:for(;bot<0;bot++)for(let z=0;z<d;z++){const i=idx(X,bot,Z+z);for(let x=0;x<w;x++)if(!ROCKY[W[i+x]])break find}   // massiver Fels ganz unten muss nicht gerechnet werden
   const top=Math.min(H,hi_+3)-bot;   // Schichten im Ausschnitt, Schicht 0 liegt auf Höhe bot
@@ -250,7 +253,7 @@ function lightArea(x0,z0,x1,z1,touch){   // schreibt x0..x1, z0..z1 (einschließ
   const S_=[1,-1,w,-w,A,-A],nb=(i,k)=>{const x=i%w,z=(i/w|0)%d;if((k===0&&x===w-1)||(k===1&&!x)||(k===2&&z===d-1)||(k===3&&!z))return -1;const j=i+S_[k];return j<0||j>=pass.length?-1:j};
   const run=(L,q,loss)=>{for(let h=0;h<q.length;h++){const i=q[h],v=L[i]-loss;if(v<=0)continue;for(let k=0;k<6;k++){const j=nb(i,k);if(j>=0&&pass[j]&&L[j]<v){L[j]=v;q.push(j)}}}};
   for(let i=0;i<day.length;i++)if(day[i]===14)for(let k=0;k<4;k++){const j=nb(i,k);if(j>=0&&pass[j]&&!day[j]){q.push(i);break}} run(day,q,2);
-  const glow=TINT.map((_,c)=>{const l=[];for(const i of orbs)if((KLICHT[W[i]]??ORBC[W[i]])===c){const[x,y,z]=cellOf(i);if(y>=bot)l.push(((y-bot)*d+z-Z)*w+x-X)}if(!l.length)return null;const L=new Uint8Array(A*top);for(const i of l)L[i]=TINT[c][0].startsWith('eis')?12:14;run(L,l,1);GLOW[c]=GLOW[c]||new Uint8Array(VOL);return L});
+  const glow=TINT.map((_,c)=>{const l=[];for(const i of orbs)if((KLICHT[W[i]]??ORBC[W[i]])===c){const[x,y,z]=cellOf(i);if(y>=bot)l.push(((y-bot)*d+z-Z)*w+x-X)}if(!l.length)return null;const L=new Uint8Array(A*top);for(const i of l)L[i]=TINT[c][0].startsWith('eis')?12:14;run(L,l,1);GLOW[c]=GLOW[c]||new Uint8Array(VOL*2);return L});
   const hit=new Set;
   for(let y=-bot-DEEP;y<H-bot;y++)for(let z=z0;z<=z1;z++){const g=idx(x0,y+bot,z),o=(y*d+z-Z)*w+x0-X;for(let k=0;k<=x1-x0;k++){let c=false;const v=y<0?0:y<top?day[o+k]:14;if(DAY[g+k]!==v){DAY[g+k]=v;c=true}
     for(let t=0;t<TINT.length;t++)if(GLOW[t]){const u=y>=0&&y<top&&glow[t]?glow[t][o+k]:0;if(GLOW[t][g+k]!==u){GLOW[t][g+k]=u;c=true}}
@@ -264,7 +267,7 @@ function lightAt(x,y,z){if(!inW(x,z)||y>=H||y<-DEEP)return[1,0,0,0,0];const i=id
 const hard=(x,y,z)=>{const b=see(x,y,z);return opaque(b)&&!wild(b)}, soft=(x,z)=>.95+.05*Math.sin(x*.55+Math.sin(z*.4)*1.7)*Math.cos(z*.47+1);
 // Block mit weichen Kanten: außen rund, zwischen gebauten Blöcken eine feine Fuge
 function softBlock(m,x,y,z,b){
-  const t=b===B.grass&&SWEGC.has(col(x,z))?WEGCUBE:b===B.grass&&waldG(x,z)?WCUBE:b===B.grass&&pilzG(x,z)?PCUBE:b===B.grass&&herbG(x,z)?HCUBE:b===B.dirt&&BASE[idx(x,y,z)]===b&&pilzG(x,z)&&!(riesOn&&y<13&&rpD(x,z)<5.6)?PDIRT:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:b===B.stone&&GB[col(x,z)]===7&&(y>7||krBox(x,z))?KRST:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
+  const t=b===B.grass&&SWEGC.has(col(x,z))?WEGCUBE:b===B.grass&&waldG(x,z)?WCUBE:b===B.grass&&pilzG(x,z)?PCUBE:b===B.grass&&herbG(x,z)?HCUBE:b===B.grass&&dschG(x,z)?DCUBE:b===B.dirt&&BASE[idx(x,y,z)]===b&&pilzG(x,z)&&!(riesOn&&y<13&&rpD(x,z)<5.6)?PDIRT:b===B.stone&&y>7&&GB[col(x,z)]===2?FCUBE:b===B.stone&&GB[col(x,z)]===7&&(y>7||krBox(x,z))?KRST:CUBE[b],nat=NATUR.has(b),r=nat?.24:.17,g=nat?0:.035,pos=[x,y,z];
   for(let d=0;d<3;d++)for(let s=0;s<2;s++){
     const q=[x,y,z];q[d]+=s?1:-1;if(q[1]<-DEEP||(q[1]<0&&!inW(q[0],q[2]))||hard(...q)||(b===B.glass&&see(...q)===b))continue;
     const u=(d+1)%3,v=(d+2)%3,N3={};for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const A=pos.slice(),Q=q.slice();A[u]+=a;A[v]+=c;Q[u]+=a;Q[v]+=c;N3[a+','+c]=[hard(...A)||(b===B.glass&&see(...A)===b),hard(...Q),A]}

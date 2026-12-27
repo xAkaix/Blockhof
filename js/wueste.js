@@ -63,7 +63,7 @@ function wuestTrees(neu){const mine=t=>inWu(t.x,t.z)&&!wuKeep(t.x,t.z);if(neu&&o
 
 /* ---------- Dattelpalmen ---------- */
 GEO.palm=(()=>{const P=[],k=[],n=11,q=(a,b,c)=>{for(const o of[[a,b,c],[a,c,b]])for(const v of o){k.push(P.length/3);P.push(...v)}},M=u=>[0,.42*Math.sin(u*2.35)-.52*u*u,u];for(let i=0;i<n;i++){const u=i/n,v=(i+.85)/n,A=M(u),D=M(v),w=.3*Math.sin(.35+u*2.6);for(const s of[-1,1]){const T_=[s*w,A[1]-.12*w-.05,A[2]+.16];q(A,D,T_)}q([-.012,A[1],A[2]],[.012,A[1],A[2]],D)}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(k);g.computeVertexNormals();const N_=g.attributes.normal;for(let i=0;i<N_.count;i++)if(N_.getY(i)<0)N_.setXYZ(i,-N_.getX(i),-N_.getY(i),-N_.getZ(i));return g})();
-const DATK=t=>t.x+','+t.z, datReif=t=>(treeKind(t)===7||apReif(t)||kiReif(t))&&!(S.dat?.[DATK(t)]>now());
+const DATK=t=>t.x+','+t.z, datReif=t=>(treeKind(t)===7||kokReif(t)||apReif(t)||kiReif(t))&&!(S.dat?.[DATK(t)]>now());
 function palmeModel(m,t){const x=t.x+.5,z=t.z+.5,y=t.y,a=hash(t.z,t.x)*6.283,L=.35+.55*hash(t.x,t.z,541),H_=t.h+.9,n=t.h*2+2,at_=u=>[x+Math.cos(a)*L*u*u,y+H_*u,z+Math.sin(a)*L*u*u];
   for(let i=0;i<n;i++){const u=(i+.5)/n,[X,Y,Z]=at_(u),r=.2-.07*u+(i?0:.06);m.add('taper',i%2?'#c79c69':'#b08656',X,Y,Z,r*1.12,H_/n*1.12,r*1.12,-Math.sin(a)*L*u*-.35,-Math.cos(a)*L*u*.35)}
   const[X,Y,Z]=at_(1);m.add('ball','#7c8f45',X,Y,Z,.2,.24,.2);

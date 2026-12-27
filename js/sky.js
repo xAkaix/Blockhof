@@ -3,10 +3,11 @@
 const DAYLEN=1200, LIGHT=840, SLOT=150;
 const hourOf=t=>{const u=t%DAYLEN;return u<LIGHT?6+u/60:(20+(u-LIGHT)/36)%24};
 // Wetter: jede Gegend hat ihr eigenes, es wechselt alle 2,5 Minuten. Anteile für klar, wolkig, leicht, stark
-const KLIMA=[[.52,.2,.16,.12],[.44,.2,.2,.16],[.4,.12,.34,.14],[.6,.08,.12,.2],[.45,.3,.15,.1],[.42,.22,.2,.16],[.32,.26,.27,.15],[.5,.25,.15,.1],[.4,.3,.18,.12]];
+const KLIMA=[[.52,.2,.16,.12],[.44,.2,.2,.16],[.4,.12,.34,.14],[.6,.08,.12,.2],[.45,.3,.15,.1],[.42,.22,.2,.16],[.32,.26,.27,.15],[.5,.25,.15,.1],[.4,.3,.18,.12],[.42,.14,.3,.14]];
 function weather(r){
   const t=S.t+r*37,n=Math.floor(t/SLOT),v=hash(n,r*13+5,77),k=KLIMA[r];if(n<2)return{lv:0,ramp:1};   // am Anfang scheint die Sonne
-  let lv=0,s=k[0];while(v>=s&&lv<3)s+=k[++lv];return{lv,ramp:Math.min(1,(t%SLOT)/8)}}
+  let lv=0,s=k[0];while(v>=s&&lv<3)s+=k[++lv];if(r===9&&lv>1&&t%SLOT>70)lv=1;   // im Dschungel sind die Schauer kurz
+  return{lv,ramp:Math.min(1,(t%SLOT)/8)}}
 const KIND_=(r,lv)=>lv<2?(lv===1&&r===6?'fog':lv===1&&r===4?'petal':lv===1&&r===8?'leaf':lv?'cloud':'clear'):r===2?'snow':r===3?'sand':'rain';
 const WTEXT={clear:['wSun','Klarer Himmel'],cloud:['wCloud','Wolkig'],fog:['wFog','Nebel zieht durch den Pilzwald'],petal:['wCloud','Der Wind trägt Kirschblüten durch die Luft'],leaf:['wCloud','Der Wind wirbelt bunte Blätter auf'],
   rain2:['wDriz','Es nieselt'],rain3:['wRain','Es regnet'],snow2:['wSnow','Es schneit leicht'],snow3:['wSnow','Es schneit kräftig'],sand2:['wSand','Der Wind treibt Sand vor sich her'],sand3:['wSand','Ein Sandsturm! Die Sicht ist schlechter']};
@@ -75,7 +76,7 @@ function skyTick(dt,t){
   // Wetter dort, wo man gerade ist, weich überblendet; in Höhlen und im Haus gibt es keinen Sandsturm
   const X=Math.floor(fp?F.x:C.x),Z=Math.floor(fp?F.z:C.z),r=inW(X,Z)?bio(X,Z):0,{lv}=weather(r),k=KIND_(r,lv),q=Math.min(1,dt/4),to=(n,v)=>sky[n]+=(v-sky[n])*q,inside=fp&&(below||topOf(X,Z)>F.y+1)?.15:1,st=lv===3?1:.5;
   to('cloud',[.1,.55,.8,1][lv]);to('wet',k==='rain'?st:0);to('sand',k==='sand'?st*inside:0);to('snow',k==='snow'?st*inside:0);to('fog',k==='fog'?inside:0);
-  bergMood(dt,X,Z);wuestMood(dt,X,Z);kiMood(dt,X,Z);seMood(dt,X,Z);pzMood(dt,X,Z);krMood(dt,X,Z);const hw=hwMood(dt,X,Z,h),sw=swMood(dt,X,Z,h);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
+  bergMood(dt,X,Z);wuestMood(dt,X,Z);kiMood(dt,X,Z);seMood(dt,X,Z);pzMood(dt,X,Z);krMood(dt,X,Z);const hw=hwMood(dt,X,Z,h),sw=swMood(dt,X,Z,h);const dj=djMood(dt,X,Z,h);const wa=waldMood(dt,X,Z,h),cl=sky.cloud,dim=1-.45*sm(.3,1,cl);
   // Sonne und Mond ziehen von Osten über Süden nach Westen
   const y=s*(light?.92:.72),d=sky.dir.set(Math.cos(p*Math.PI),y,.6).normalize();
   sun.color.copy(light?SKC.sun:SKC.moon);if(light)sun.color.lerp(SKC.low,sm(.55,.05,s)*.85);
@@ -88,6 +89,7 @@ function skyTick(dt,t){
   for(const[n,c,m]of[['sand',SKC.sand,.92],['snow',SKC.snow,.6],['fog',SKC.fog,.9]])if(sky[n]>.01){colT.copy(c).multiplyScalar(br);H_.lerp(colT,Math.min(1,sky[n])*m);T_.lerp(colT,Math.min(1,sky[n])*m*.85)}
   if(wa.wood>.01){H_.lerp(colT.set('#a9c4a4').multiplyScalar(br),wa.wood*(1-g)*.42);H_.lerp(colT.set('#e4ebe4').multiplyScalar(br),wa.mist*.6)}
   if(hw.k>.01){H_.lerp(colT.set('#e6c08f').multiplyScalar(br),hw.k*(1-g)*.22+hw.gold*(1-g)*.3);H_.lerp(colT.set('#efe6da').multiplyScalar(br),hw.mist*.6);hemi.color.lerp(colT.set('#ffd9a0'),hw.gold*.3)}
+  if(dj.k>.01){H_.lerp(colT.set('#a8cfae').multiplyScalar(br),dj.k*(1-g)*.4);H_.lerp(colT.set('#e6efe2').multiplyScalar(br),dj.mist*.6);T_.lerp(colT.set('#8fcfd8').multiplyScalar(br),dj.k*(1-g)*.25);hemi.color.lerp(colT.set('#d8f0c8'),dj.k*day*.25)}
   if(sw.k>.01){H_.lerp(colT.set('#f2ce93').multiplyScalar(br),sw.gold*(1-g)*.42);H_.lerp(colT.set('#f1ece0').multiplyScalar(br),sw.mist*.5);T_.lerp(colT.set('#f0cfa6').multiplyScalar(br),sw.gold*(1-g)*.16);hemi.color.lerp(colT.set('#ffd596'),sw.gold*.38)}
   skyU.glow.value.copy(light?SKC.low:SKC.moon).multiplyScalar((light?.35+gold*.75:.18)*(1-g)*(1-sky.sand));skyU.dir.value.copy(d);
   scene.fog.color.copy(H_);scene.background.copy(H_);
@@ -95,6 +97,7 @@ function skyTick(dt,t){
   const v=Math.max(sky.sand,sky.fog,sky.snow*.62,sky.wet*.4),D=fp?0:C.d;scene.fog.near=(fp?40:80)*(1-v)+(fp?5:D*.72)*v;scene.fog.far=(fp?125:165)*(1-v)+(fp?52-14*sky.fog:D+38-10*sky.fog)*v;
   if(fp&&wa.wood>.01){scene.fog.near*=1-.6*wa.wood-.3*wa.mist;scene.fog.far*=1-.34*wa.wood-.3*wa.mist}
   if(fp&&hw.k>.01){const n=hw.k*(1-day)*.25;scene.fog.near*=1-.25*hw.k-.4*hw.mist-n;scene.fog.far*=1-.12*hw.k-.4*hw.mist-n}
+  if(fp&&dj.k>.01){scene.fog.near*=1-.45*dj.k-.35*dj.mist;scene.fog.far*=1-.22*dj.k-.4*dj.mist}
   if(fp&&sw.mist>.01){scene.fog.near*=1-.35*sw.mist;scene.fog.far*=1-.3*sw.mist}
   // Sonne, Mond, Sterne
   const vis=(1-sm(.35,.95,cl))*(1-sky.sand),at_=(o,z,a)=>{o.position.copy(d).multiplyScalar(186);o.scale.setScalar(z);o.material.opacity=a;o.visible=a>.01};

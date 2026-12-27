@@ -3,7 +3,7 @@
 // S.proj = Projekte {s Etappe, g abgegeben}, S.rew = geholte Belohnungen, S.hat = Hut
 const nf=n=>n.toLocaleString('de-DE'), herdN=k=>S.herd.filter(r=>r.k===k).length, sumS=l=>l.reduce((s,k)=>s+(S.stats[k]||0),0);
 // Stockwerke: Zimmer, die übereinander liegen
-function storeys(){const l=ROOMS.map(r=>{const c=new Set;for(const i of r.cells)c.add(i%(N*N));return{lo:r.lo,hi:r.hi,c}}).sort((a,b)=>a.lo-b.lo);let m=0;
+function storeys(){const l=ROOMS.map(r=>{const c=new Set;for(const i of r.cells)c.add(spalte(i));return{lo:r.lo,hi:r.hi,c}}).sort((a,b)=>a.lo-b.lo);let m=0;
   l.forEach((r,i)=>{r.n=1;for(let k=0;k<i;k++){const o=l[k];if(o.hi<r.lo&&r.lo-o.hi<4&&[...r.c].some(c=>o.c.has(c)))r.n=Math.max(r.n,o.n+1)}m=Math.max(m,r.n)});return m}
 const FURNK=Object.keys(ITEMS).filter(k=>FURN.has(ITEMS[k].b));
 // Aufgabe: [Kürzel, Bild, Text (# = Ziel), Zähler oder Funktion, Ziele für 1, 2, 3 Sterne, ab Level]
@@ -122,7 +122,7 @@ const PROJ=[
 const projPay=(p,end)=>end?[p.l*100,p.l*20]:[p.l*30,p.l*6];
 function balloonSheet(){
   if(fp&&stuck())return;const l=BIO.map((b,i)=>[b,i]).filter(([,i])=>!i||S.stats['da:'+i]);
-  sheet('Heißluftballon',`<p>Wohin möchtest du fliegen? ${l.length<BIO.length?`${BIO.length-l.length} Gegenden musst du erst zu Fuß entdecken.`:''} Zurück kommst du über die Karte mit „Nach Hause“.</p>`+l.map(([b,i])=>`<div class="row">${img('balloon')}<div><b>${i?b.n:'Nach Hause'}</b></div>${btn('fly',i,'Fliegen')}</div>`).join(''),(d,v)=>{const b=BIO[v];if(+v)goHome(b.x,b.z,`Gelandet: ${b.n}`,40);else goHome()},null)}
+  sheet('Heißluftballon',`<p>Wohin möchtest du fliegen? ${l.length<LANDB.length?`${LANDB.length-l.length} Gegenden musst du erst zu Fuß entdecken.`:''} Zurück kommst du über die Karte mit „Nach Hause“.</p>`+l.map(([b,i])=>`<div class="row">${img('balloon')}<div><b>${i?b.n:'Nach Hause'}</b></div>${btn('fly',i,'Fliegen')}</div>`).join(''),(d,v)=>{const b=BIO[v];if(+v===9)goHome(24,184,`Gelandet: ${b.n}`,40);else if(+v)goHome(b.x,b.z,`Gelandet: ${b.n}`,40);else goHome()},null)}
 const hasBig=b=>Object.keys(S.big).some(i=>W[i]===b);
 function climb(i){
   const[x,y,z]=cellOf(i),b=W[i],l=floorOf(x,z,b,S.big[i]),cx=l.reduce((s,c)=>s+c[0],0)/l.length+.5,cz=l.reduce((s,c)=>s+c[1],0)/l.length+.5;
